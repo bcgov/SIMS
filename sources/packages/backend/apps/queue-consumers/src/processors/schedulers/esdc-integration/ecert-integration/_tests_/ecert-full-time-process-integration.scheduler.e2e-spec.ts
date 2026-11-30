@@ -2526,10 +2526,13 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: { disbursementId: disbursement.id },
+            metadata: Raw((alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`),
           },
           loadEagerRelations: false,
         });
+        console.log("Printing notification starts: ");
+        console.log(notification);
+        console.log("Printing notification ends: ");
         expect(notification).toBeDefined();
         expect((notification?.metadata as any)?.restrictionCode).toBe(
           RestrictionCode.SUS,
@@ -2639,7 +2642,7 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: { disbursementId: disbursement.id },
+            metadata: Raw((alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`),
           },
           loadEagerRelations: false,
         });

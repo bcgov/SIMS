@@ -37,7 +37,7 @@ import {
   createFakeStudentScholasticStanding,
 } from "@sims/test-utils";
 import { getUploadedFile } from "@sims/test-utils/mocks";
-import { ArrayContains, In, IsNull, Like, Not } from "typeorm";
+import { ArrayContains, In, IsNull, Like, Not, Raw } from "typeorm";
 import MockDate from "mockdate";
 import {
   createTestingAppModule,
@@ -1969,7 +1969,7 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: { disbursementId: disbursement.id },
+            metadata: Raw((alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`),
           },
           loadEagerRelations: false,
         });
