@@ -1,2 +1,0 @@
-node_modules/@camunda8/orchestration-cluster-api/dist/index-BvRQQCn2.d.ts(14768,21): error TS2304: Cannot find name 'RequestInfo'.
-node_modules/@types/papaparse/index.d.ts(347,34): error TS2304: Cannot find name 'BufferSource'.

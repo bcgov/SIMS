@@ -1,8 +1,0 @@
-No tests found, exiting with code 1
-Run with `--passWithNoTests` to exit with code 0
-In C:\Users\SHSHEKHA\SIMS Project\SIMS\sources\packages\backend
-  157 files checked.
-  testMatch:  - 0 matches
-  testPathIgnorePatterns: \\node_modules\\ - 157 matches
-  testRegex: (\.e2e-spec|\.spec)\.ts$ - 35 matches
-Pattern: InstitutionRestrictionBlocking\ --verbose - 0 matches
