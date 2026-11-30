@@ -1,4 +1,4 @@
-import { RestrictionCode } from "@sims/test-utils";
+import { RestrictionCode } from "@sims/services";
 
 /**
  * Metadata for notification.
