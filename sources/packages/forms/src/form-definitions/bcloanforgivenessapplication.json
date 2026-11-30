@@ -13,7 +13,8 @@
       "persistent": "client-only",
       "key": "underservedCommunities",
       "tags": [
-        "supplementary-data"
+        "supplementary-data",
+        "supplementary-data-read-only"
       ],
       "type": "hidden",
       "input": true,
@@ -24,7 +25,8 @@
       "persistent": "client-only",
       "key": "employerCategories",
       "tags": [
-        "supplementary-data"
+        "supplementary-data",
+        "supplementary-data-read-only"
       ],
       "type": "hidden",
       "input": true,
@@ -35,7 +37,8 @@
       "persistent": "client-only",
       "key": "worksWithChildrenOccupations",
       "tags": [
-        "supplementary-data"
+        "supplementary-data",
+        "supplementary-data-read-only"
       ],
       "type": "hidden",
       "input": true,
@@ -46,7 +49,8 @@
       "persistent": "client-only",
       "key": "worksInUnderservedCommunitiesOccupations",
       "tags": [
-        "supplementary-data"
+        "supplementary-data",
+        "supplementary-data-read-only"
       ],
       "type": "hidden",
       "input": true,
@@ -155,21 +159,31 @@
         },
         {
           "label": "Please select the appropriate option below that matches your employer.",
-          "widget": "choicesjs",
-          "placeholder": "Select employer",
-          "tableView": true,
-          "dataSrc": "custom",
-          "data": {
-            "custom": "values = (data.employerCategories || []).map((employerCategory) => ({\r\n  label: employerCategory.lookupValue,\r\n  value: employerCategory.lookupKey,\r\n}));"
-          },
-          "valueProperty": "value",
-          "refreshOn": "employerCategories",
+          "optionsLabelPosition": "right",
+          "inline": false,
+          "tableView": false,
           "validate": {
             "required": true
           },
           "validateWhenHidden": false,
           "key": "employerCategory",
-          "type": "select",
+          "logic": [
+            {
+              "name": "Populate employer category radio options",
+              "trigger": {
+                "type": "javascript",
+                "javascript": "result = !!data.employerCategories;"
+              },
+              "actions": [
+                {
+                  "name": "Populate employer category options",
+                  "type": "customAction",
+                  "customAction": "component.values = data.employerCategories.map((employerCategory) => ({\r\n  value: employerCategory.lookupKey,\r\n  label: employerCategory.lookupValue,\r\n}));"
+                }
+              ]
+            }
+          ],
+          "type": "radio",
           "input": true
         },
         {

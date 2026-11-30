@@ -148,15 +148,14 @@ export default defineComponent({
      */
     const formLoaded = async (form: FormIOForm, formKey: number) => {
       forms.set(formKey, form);
-      if (props.readOnly) {
-        formsLoadedCount.value = forms.size;
-        return;
-      }
+      const supplementaryTag = props.readOnly
+        ? "supplementary-data-read-only"
+        : "supplementary-data";
       // Check if the form has any known supplementary key that must be loaded.
       const supplementaryComponentsSearch = recursiveSearch(
         form,
         (component: FormIOComponent) =>
-          component.component.tags?.includes("supplementary-data"),
+          component.component.tags?.includes(supplementaryTag),
       );
       if (!supplementaryComponentsSearch.length) {
         formsLoadedCount.value = forms.size;

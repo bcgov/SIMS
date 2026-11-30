@@ -65,7 +65,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.ProgramYear} when the application exists.`, async () => {
       // Arrange
       const application = await saveFakeApplication(db.dataSource);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -84,7 +87,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       const application = await saveFakeApplication(db.dataSource);
 
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -108,7 +114,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.ProgramYear} and an application ID was not provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -144,7 +152,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       );
       await db.supportingUser.save([parent1, parent2]);
 
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -169,7 +180,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.Parents} for an application that has no supporting users.`, async () => {
       // Arrange
       const application = await saveFakeApplication(db.dataSource);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -190,7 +204,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.Parents} and an application ID was not provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -231,7 +247,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       application.currentAssessment.studentScholasticStanding =
         savedScholasticStanding;
       await db.studentAssessment.save(application.currentAssessment);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -282,7 +300,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         application.currentAssessment.studentScholasticStanding =
           savedScholasticStanding;
         await db.studentAssessment.save(application.currentAssessment);
-        const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+        const endpoint = getEndpoint({
+          dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+        });
         const studentToken = await getStudentToken(
           FakeStudentUsersTypes.FakeStudentUserType1,
         );
@@ -321,7 +341,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       application.currentAssessment.studentScholasticStanding =
         savedScholasticStanding;
       await db.studentAssessment.save(application.currentAssessment);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -385,7 +407,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         application.currentAssessment.studentScholasticStanding =
           savedScholasticStanding;
         await db.studentAssessment.save(application.currentAssessment);
-        const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+        const endpoint = getEndpoint({
+          dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+        });
         const studentToken = await getStudentToken(
           FakeStudentUsersTypes.FakeStudentUserType1,
         );
@@ -407,7 +431,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data validations for ${KnownSupplementaryDataKey.UnderservedCommunities}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunities} when the data key is requested and no application is provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.UnderservedCommunities}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.UnderservedCommunities],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -439,7 +465,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data validations for ${KnownSupplementaryDataKey.EmployerCategories}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.EmployerCategories} ordered by priority when the data key is requested and no application is provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.EmployerCategories}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.EmployerCategories],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -472,7 +500,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data validations for ${KnownSupplementaryDataKey.WorksWithChildrenOccupations}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.WorksWithChildrenOccupations} when the data key is requested and no application is provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.WorksWithChildrenOccupations}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.WorksWithChildrenOccupations],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -501,7 +531,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data validations for ${KnownSupplementaryDataKey.UnderservedCommunityOccupations}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunityOccupations} when the data key is requested and no application is provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.UnderservedCommunityOccupations}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.UnderservedCommunityOccupations],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -544,7 +576,13 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       );
       await db.supportingUser.save([parent]);
 
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents},${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [
+          KnownSupplementaryDataKey.Parents,
+          KnownSupplementaryDataKey.ProgramYear,
+        ],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -566,7 +604,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it("Should throw a bad request exception when no dataKeys are provided.", async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?applicationId=9999`;
+      const endpoint = getEndpoint({ applicationId: 9999 });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -589,7 +627,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it("Should throw a bad request exception when an invalid dataKey is provided.", async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=invalidKey`;
+      const endpoint = getEndpoint({ dataKeys: ["invalidKey"] });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -613,3 +651,24 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     await app?.close();
   });
 });
+
+/**
+ * Gets the endpoint to load the supplementary data for the form submissions.
+ * @param options endpoint options.
+ * - `dataKeys` supplementary data keys to be loaded.
+ * - `applicationId` application associated with the supplementary data.
+ * @returns the endpoint with the query string for the provided options.
+ */
+function getEndpoint(options?: {
+  dataKeys?: string[];
+  applicationId?: number;
+}): string {
+  const queryParams: string[] = [];
+  if (options?.dataKeys) {
+    queryParams.push(`dataKeys=${options.dataKeys.join(",")}`);
+  }
+  if (options?.applicationId) {
+    queryParams.push(`applicationId=${options.applicationId}`);
+  }
+  return `/students/form-submission/supplementary-data?${queryParams.join("&")}`;
+}

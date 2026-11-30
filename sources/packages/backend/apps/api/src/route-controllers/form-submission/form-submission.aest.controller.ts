@@ -32,6 +32,8 @@ import { AuthorizedParties, MinistryUserToken, UserGroups } from "../../auth";
 import {
   FormSubmissionCompletionAPIInDTO,
   FormSubmissionItemDecisionAPIInDTO,
+  FormSupplementaryDataAESTAPIInDTO,
+  FormSupplementaryDataAPIOutDTO,
   FormSubmissionMinistryAPIOutDTO,
   FormSubmissionPendingSummaryAPIOutDTO,
   FormSubmissionsAPIOutDTO,
@@ -42,6 +44,7 @@ import {
   PaginatedResultsAPIOutDTO,
 } from "../models/pagination.dto";
 import { FormSubmissionControllerService } from "./form-submission.controller.service";
+import { SupplementaryDataLoader } from "../../services/form-submission/form-supplementary-data/form-supplementary-data-loader";
 
 @AllowAuthorizedParty(AuthorizedParties.aest)
 @Groups(UserGroups.AESTUser)
@@ -52,6 +55,7 @@ export class FormSubmissionAESTController extends BaseController {
     private readonly formSubmissionApprovalService: FormSubmissionApprovalService,
     private readonly formSubmissionService: FormSubmissionService,
     private readonly formSubmissionControllerService: FormSubmissionControllerService,
+    private readonly supplementaryDataLoader: SupplementaryDataLoader,
   ) {
     super();
   }
@@ -84,6 +88,27 @@ export class FormSubmissionAESTController extends BaseController {
         applicationNumber: submission.applicationNumber,
       })),
       count: pendingSubmissions.count,
+    };
+  }
+
+  /**
+   * Get the supplementary data needed to display the form submissions.
+   * Only the data loaded from the system lookup configurations is available
+   * because the request is not associated with a student or an application.
+   * @param query data keys to retrieve the supplementary data for.
+   * @returns supplementary data for the given data keys.
+   */
+  @Get("supplementary-data")
+  async getSupplementaryData(
+    @Query() query: FormSupplementaryDataAESTAPIInDTO,
+  ): Promise<FormSupplementaryDataAPIOutDTO> {
+    const formData = await this.supplementaryDataLoader.getSupplementaryData(
+      query.dataKeys,
+      undefined,
+      undefined,
+    );
+    return {
+      formData,
     };
   }
 

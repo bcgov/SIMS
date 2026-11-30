@@ -22,6 +22,18 @@ export enum KnownSupplementaryDataKey {
 }
 
 /**
+ * Supplementary data keys loaded from the system lookup configurations.
+ * This data is not specific to a student or an application.
+ */
+export const SYSTEM_LOOKUP_SUPPLEMENTARY_DATA_KEYS: KnownSupplementaryDataKey[] =
+  [
+    KnownSupplementaryDataKey.UnderservedCommunities,
+    KnownSupplementaryDataKey.EmployerCategories,
+    KnownSupplementaryDataKey.WorksWithChildrenOccupations,
+    KnownSupplementaryDataKey.UnderservedCommunityOccupations,
+  ];
+
+/**
  * Expected structure of the supplementary data in the dynamic forms
  * that can be loaded for form submissions.
  */

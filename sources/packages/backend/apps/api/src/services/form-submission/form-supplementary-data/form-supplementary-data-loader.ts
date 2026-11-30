@@ -84,7 +84,7 @@ export class SupplementaryDataLoader {
   async getSupplementaryData(
     knownSupplementaryDataKeys: KnownSupplementaryDataKey[],
     applicationId: number | undefined,
-    studentId: number,
+    studentId: number | undefined,
   ): Promise<KnownSupplementaryData> {
     const supplementaryData: KnownSupplementaryData = {};
     // Load all supplementary data in parallel.
