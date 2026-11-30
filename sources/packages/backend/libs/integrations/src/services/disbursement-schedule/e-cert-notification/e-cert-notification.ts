@@ -1,4 +1,4 @@
-import { EntityManager } from "typeorm";
+import { EntityManager, Raw } from "typeorm";
 import { EligibleECertDisbursement } from "../disbursement-schedule.models";
 import { ProcessSummary } from "@sims/utilities/logger";
 import { Notification, NotificationMessageType } from "@sims/sims-db";
@@ -60,9 +60,10 @@ export abstract class ECertNotification {
         notificationMessage: {
           id: this.notificationMessageType,
         },
-        metadata: {
-          disbursementId: eCertDisbursement.disbursement.id,
-        },
+        metadata: Raw(
+          (alias) =>
+            `${alias}->>'disbursementId' = '${eCertDisbursement.disbursement.id}'`,
+        ),
       },
     });
   }

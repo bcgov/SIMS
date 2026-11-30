@@ -9,7 +9,7 @@ import {
   NotificationMessageType,
   Notification,
 } from "@sims/sims-db";
-import { EntityManager } from "typeorm";
+import { EntityManager, Raw } from "typeorm";
 import { ECertNotification } from "../e-cert-notification";
 import {
   ECertFailedValidation,
@@ -117,9 +117,10 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
         notificationMessage: {
           id: this.notificationMessageType,
         },
-        metadata: {
-          disbursementId: eCertDisbursement.disbursement.id,
-        },
+        metadata: Raw(
+          (alias) =>
+            `${alias}->>'disbursementId' = '${eCertDisbursement.disbursement.id}'`,
+        ),
       },
     });
     const sentCodes: RestrictionCode[] = [];

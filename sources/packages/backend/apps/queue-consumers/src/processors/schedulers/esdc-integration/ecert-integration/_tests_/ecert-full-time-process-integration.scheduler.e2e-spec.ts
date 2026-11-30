@@ -2458,7 +2458,7 @@ describe(
       },
     );
 
-    it.only(
+    it(
       "Should block the disbursement and log the information when the institution" +
         ` has multiple effective institution restrictions with action type ${BLOCK_DISBURSEMENT_ACTION_TYPE}.`,
       async () => {
@@ -2518,7 +2518,7 @@ describe(
           },
         });
         expect(scheduleIsPending).toBe(true);
-        // Assert that the notification was created for the disbursement.
+        // Assert that the notification was created for the disbursement and SUS restriction.
         // Find all unsent notifications for this disbursement.
         const allNotifications = await db.notification.find({
           select: {
@@ -2539,9 +2539,6 @@ describe(
         });
 
         expect(allNotifications).toHaveLength(1);
-        console.log("Printing notification starts: ");
-        console.log(allNotifications[0]);
-        console.log("Printing notification ends: ");
         const [notification] = allNotifications;
         const student = application.student;
         expect(notification).toEqual({
@@ -2585,7 +2582,7 @@ describe(
     );
 
     it(
-      "Should block the disbursement and create program suspension blocking application notification" +
+      "Should block the disbursement and create institution restriction blocking application notification" +
         ` when the application location and program has effective institution restriction ${RestrictionCode.SUS}.`,
       async () => {
         // Arrange
@@ -2634,7 +2631,8 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that the notification was created for the disbursement.
-        const notification = await db.notification.findOne({
+        // Find all unsent notifications for this disbursement.
+        const allNotifications = await db.notification.find({
           select: {
             id: true,
             messagePayload: true,
@@ -2644,15 +2642,15 @@ describe(
             metadata: true,
           },
           where: {
-            dateSent: IsNull(),
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: Raw((alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`),
+            dateSent: IsNull(),
+            user: { id: systemUsersService.systemUser.id },
           },
-          loadEagerRelations: false,
         });
         const student = application.student;
+        const [notification] = allNotifications;
         expect(notification).toEqual({
           id: expect.any(Number),
           messagePayload: {
@@ -2694,7 +2692,7 @@ describe(
     );
 
     it(
-      "Should block the disbursement but not create a program suspension blocking application notification" +
+      "Should block the disbursement but not create an institution restriction blocking application notification" +
         ` when the application location and program has effective institution restriction ${RestrictionCode.SUS}` +
         " and the notification already exists for the disbursement.",
       async () => {
@@ -2729,6 +2727,7 @@ describe(
             initialValue: {
               metadata: {
                 disbursementId: disbursement.id,
+                restrictionCode: RestrictionCode.SUS,
               },
               dateSent: new Date(),
             },
@@ -2764,7 +2763,9 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: { disbursementId: disbursement.id },
+            metadata: Raw(
+              (alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`,
+            ),
           },
         });
         expect(isNewNotificationCreated).toBe(false);
@@ -3589,6 +3590,26 @@ describe(
           },
         },
       );
+    }
+
+    /**
+     * Helper function to check if a notification exists for assertions.
+     * @param messageType The type of notification message to check.
+     * @returns True if the notification exists, otherwise false.
+     */
+    async function notificationExists(
+      messageType: NotificationMessageType,
+      userId: number = systemUsersService.systemUser.id,
+    ): Promise<boolean> {
+      return await db.notification.exists({
+        where: {
+          notificationMessage: {
+            id: messageType,
+          },
+          dateSent: IsNull(),
+          user: { id: userId },
+        },
+      });
     }
 
     afterAll(async () => {
