@@ -16,6 +16,7 @@ import {
   ECertPreValidator,
   ECertPreValidatorResult,
 } from "@sims/integrations/services/disbursement-schedule/e-cert-calculation/e-cert-pre-validation-service-models";
+import { FeatureTogglesService } from "@sims/services";
 
 /**
  * Specific e-Cert validations for full-time.
@@ -25,6 +26,10 @@ export class ValidateDisbursementFullTimeStep
   extends ValidateDisbursementBase
   implements ECertProcessStep, ECertPreValidator
 {
+  constructor(featureTogglesService: FeatureTogglesService) {
+    super(featureTogglesService);
+  }
+
   /**
    * Validate full-time disbursements.
    * @param eCertDisbursement eligible disbursement to be potentially added to an e-Cert.

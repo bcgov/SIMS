@@ -6,11 +6,13 @@ import {
   DisbursementSchedule,
   DisbursementValue,
   DisbursementValueType,
+  InstitutionClassification,
   OfferingIntensity,
   Student,
 } from "@sims/sims-db";
 import {
   createFakeDisbursementValue,
+  createFakeInstitution,
   createFakeMSFAANumber,
   E2EDataSources,
   MSFAAStates,
@@ -312,6 +314,58 @@ export async function createEligibleECertApplication(
       },
       firstDisbursementInitialValues: {
         ...eligibleDisbursement,
+        disbursementDate: getISODateOnlyString(addDays(1)),
+      },
+    },
+  );
+}
+
+/**
+ * Create application with a disbursement schedule eligible for e-Cert
+ * for an institution with the given classification.
+ * @param db e2e data sources.
+ * @param offeringIntensity offering intensity.
+ * @param classification institution classification.
+ * @returns application with a disbursement schedule eligible for e-Cert.
+ */
+export async function saveApplicationDisbursementForInstitutionClassification(
+  db: E2EDataSources,
+  offeringIntensity: OfferingIntensity,
+  classification: InstitutionClassification,
+): Promise<Application> {
+  const institution = await db.institution.save(
+    createFakeInstitution(undefined, {
+      initialValues: { classification },
+    }),
+  );
+  // Student with valid SIN.
+  const student = await saveFakeStudent(db.dataSource);
+  // Valid MSFAA Number.
+  const msfaaNumber = await db.msfaaNumber.save(
+    createFakeMSFAANumber(
+      { student },
+      {
+        msfaaState: MSFAAStates.Signed,
+        msfaaInitialValues: {
+          offeringIntensity,
+        },
+      },
+    ),
+  );
+  // Student application eligible for e-Cert.
+  return saveFakeApplicationDisbursements(
+    db.dataSource,
+    { institution, student, msfaaNumber },
+    {
+      offeringIntensity,
+      applicationStatus: ApplicationStatus.Completed,
+      currentAssessmentInitialValues: {
+        assessmentData: { weeks: 5 } as Assessment,
+        assessmentDate: new Date(),
+      },
+      firstDisbursementInitialValues: {
+        coeStatus: COEStatus.completed,
+        coeUpdatedAt: new Date(),
         disbursementDate: getISODateOnlyString(addDays(1)),
       },
     },
