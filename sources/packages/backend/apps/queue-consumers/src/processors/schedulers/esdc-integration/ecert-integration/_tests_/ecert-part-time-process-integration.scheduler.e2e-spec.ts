@@ -1972,7 +1972,6 @@ describe(
           },
           loadEagerRelations: false,
         });
-        expect(notification).toBeDefined();
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
