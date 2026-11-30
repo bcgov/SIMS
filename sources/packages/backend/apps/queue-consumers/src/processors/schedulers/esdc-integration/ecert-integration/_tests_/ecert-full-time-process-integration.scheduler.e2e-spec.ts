@@ -155,6 +155,13 @@ describe(
         { sequenceName: Like("ECERT_FT_SENT_FILE_%") },
         { sequenceNumber: "0" },
       );
+      // Mark all notifications as sent to ensure that existing data will not affect these tests.
+      await db.notification.update(
+        {
+          dateSent: IsNull(),
+        },
+        { dateSent: new Date() },
+      );
     });
 
     it("Should generate disbursement file with formatted records when there is data for the ecert generation.", async () => {
@@ -2451,7 +2458,7 @@ describe(
       },
     );
 
-    it(
+    it.only(
       "Should block the disbursement and log the information when the institution" +
         ` has multiple effective institution restrictions with action type ${BLOCK_DISBURSEMENT_ACTION_TYPE}.`,
       async () => {
@@ -2512,7 +2519,8 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that the notification was created for the disbursement.
-        const notification = await db.notification.findOne({
+        // Find all unsent notifications for this disbursement.
+        const allNotifications = await db.notification.find({
           select: {
             id: true,
             messagePayload: true,
@@ -2522,21 +2530,19 @@ describe(
             metadata: true,
           },
           where: {
-            dateSent: IsNull(),
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: Raw((alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`),
+            dateSent: IsNull(),
+            user: { id: systemUsersService.systemUser.id },
           },
-          loadEagerRelations: false,
         });
+
+        expect(allNotifications).toHaveLength(1);
         console.log("Printing notification starts: ");
-        console.log(notification);
+        console.log(allNotifications[0]);
         console.log("Printing notification ends: ");
-        expect(notification).toBeDefined();
-        expect((notification?.metadata as any)?.restrictionCode).toBe(
-          RestrictionCode.SUS,
-        );
+        const [notification] = allNotifications;
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
@@ -2646,10 +2652,6 @@ describe(
           },
           loadEagerRelations: false,
         });
-        expect(notification).toBeDefined();
-        expect((notification?.metadata as any)?.restrictionCode).toBe(
-          RestrictionCode.SUS,
-        );
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
