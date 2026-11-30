@@ -1962,6 +1962,7 @@ describe(
             templateId: true,
             recipients: true,
             messageContent: true,
+            metadata: true,
           },
           where: {
             dateSent: IsNull(),
@@ -1977,7 +1978,7 @@ describe(
           id: expect.any(Number),
           messagePayload: {
             email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
             personalisation: {
               dateTime: getPCTDateTimeWithTimezone(now),
               lastName: student.user.lastName,

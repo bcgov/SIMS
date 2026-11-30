@@ -2526,18 +2526,20 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
+            metadata: { disbursementId: disbursement.id },
           },
           loadEagerRelations: false,
         });
         expect(notification).toBeDefined();
-        expect((notification?.metadata as any)?.disbursementId).toBe(disbursement.id);
-        expect((notification?.metadata as any)?.restrictionCode).toBe(RestrictionCode.SUS);
+        expect((notification?.metadata as any)?.restrictionCode).toBe(
+          RestrictionCode.SUS,
+        );
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
           messagePayload: {
             email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
             personalisation: {
               applicationNumber: application.applicationNumber,
               birthDate: getDateOnlyFormat(student.birthDate),
@@ -2637,18 +2639,20 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
+            metadata: { disbursementId: disbursement.id },
           },
           loadEagerRelations: false,
         });
         expect(notification).toBeDefined();
-        expect((notification?.metadata as any)?.disbursementId).toBe(disbursement.id);
-        expect((notification?.metadata as any)?.restrictionCode).toBe(RestrictionCode.SUS);
+        expect((notification?.metadata as any)?.restrictionCode).toBe(
+          RestrictionCode.SUS,
+        );
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
           messagePayload: {
             email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
             personalisation: {
               applicationNumber: application.applicationNumber,
               birthDate: getDateOnlyFormat(student.birthDate),

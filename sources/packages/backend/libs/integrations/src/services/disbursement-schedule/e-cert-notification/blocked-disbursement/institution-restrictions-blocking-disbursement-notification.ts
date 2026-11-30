@@ -63,6 +63,9 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
     const restrictionCodesToSend = blockingRestrictions.filter(
       (code) => !sentRestrictionCodes.includes(code),
     );
+    if (!restrictionCodesToSend.length) {
+      return { shouldCreateNotification: false };
+    }
     return {
       shouldCreateNotification: restrictionCodesToSend.length > 0,
       additionalInfo: restrictionCodesToSend as T,
