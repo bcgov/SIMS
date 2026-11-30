@@ -32,7 +32,7 @@ import { AuthorizedParties, MinistryUserToken, UserGroups } from "../../auth";
 import {
   FormSubmissionCompletionAPIInDTO,
   FormSubmissionItemDecisionAPIInDTO,
-  FormSupplementaryDataAESTAPIInDTO,
+  FormSupplementaryDataMinistryAPIInDTO,
   FormSupplementaryDataAPIOutDTO,
   FormSubmissionMinistryAPIOutDTO,
   FormSubmissionPendingSummaryAPIOutDTO,
@@ -100,7 +100,7 @@ export class FormSubmissionAESTController extends BaseController {
    */
   @Get("supplementary-data")
   async getSupplementaryData(
-    @Query() query: FormSupplementaryDataAESTAPIInDTO,
+    @Query() query: FormSupplementaryDataMinistryAPIInDTO,
   ): Promise<FormSupplementaryDataAPIOutDTO> {
     const formData = await this.supplementaryDataLoader.getSupplementaryData(
       query.dataKeys,

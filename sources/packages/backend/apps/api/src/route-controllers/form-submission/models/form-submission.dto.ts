@@ -202,7 +202,7 @@ export class FormSupplementaryDataAPIInDTO {
  * Only the data loaded from the system lookup configurations is allowed because
  * the Ministry request is not associated with a student or an application.
  */
-export class FormSupplementaryDataAESTAPIInDTO {
+export class FormSupplementaryDataMinistryAPIInDTO {
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
   @Transform(({ value }) => value.split(","))
