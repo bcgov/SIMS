@@ -37,7 +37,7 @@ interface ProgramRenewalActionProps {
   programYearId: number;
   /**
    * Indicates if the renew action can be displayed. When not allowed, only the
-   * renewal status is displayed, as for users not allowed to modify programs.
+   * renewal status is displayed, the same as for users who cannot modify programs.
    */
   allowRenewal?: boolean;
 }
@@ -63,8 +63,9 @@ const canRenew = computed(
 /**
  * Icon displayed along with the renewal status when the renew action
  * is not displayed.
- * Inactive programs not renewed cannot be renewed, hence the "X" icon
- * instead of the one used while the renewal is not yet available.
+ * An inactive program that was not renewed can no longer be renewed, so it
+ * shows the "X" icon instead of the clock icon used while renewal is not yet
+ * available.
  */
 const renewalStatusIcon = computed(() => {
   switch (props.renewalStatus) {

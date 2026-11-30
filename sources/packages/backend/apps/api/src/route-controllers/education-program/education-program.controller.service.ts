@@ -247,7 +247,7 @@ export class EducationProgramControllerService {
   }
 
   /**
-   * Gets the renewal status of an education program into the next program year.
+   * Gets the status of an education program's renewal into the next program year.
    * Only active programs can be renewed.
    * @param program education program to get the renewal status for.
    * @param hasNextProgramConfigurationForRenewal indicates if the next program

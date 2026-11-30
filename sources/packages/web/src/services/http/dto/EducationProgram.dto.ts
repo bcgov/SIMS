@@ -139,10 +139,10 @@ export enum ProgramRenewalStatus {
    */
   Available = "Available",
   /**
-   * Program is not renewed yet and it cannot be renewed, either because it is inactive
-   * or because there is no next program configuration available for the renewal.
-   * The latter can happen for a newly created program year that has not yet been configured for the next program year
-   * or for an education program year that has reached the end of its lifecycle and it was marked as inactive.
+   * Program is not renewed yet and cannot be renewed, either because the program
+   * is inactive or because no next program configuration is available for the renewal.
+   * The latter can happen when the next program year has not been configured yet,
+   * or when the program year has reached the end of its lifecycle and was marked as inactive.
    */
   NotAvailable = "Not available",
 }
@@ -164,7 +164,7 @@ export interface EducationProgramManagerDetailsAPIOutDTO {
   /**
    * Renewal status of the education program into the next program year.
    * Only active programs are available for renewal into the next program year,
-   * independently of their current status.
+   * regardless of their approval status.
    */
   renewalStatus: ProgramRenewalStatus;
 }

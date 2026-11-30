@@ -66,7 +66,7 @@ const filtersChanged = async (programYearId?: number | null) => {
 
 // The page is reused when navigating to another location, for instance, from
 // the sidebar, whose route does not provide the program year. The table keeps
-// the current selection, hence the route is updated to keep it in sync.
+// the current selection, so the route is updated to keep it in sync.
 watch(
   () => props.locationId,
   async () => {

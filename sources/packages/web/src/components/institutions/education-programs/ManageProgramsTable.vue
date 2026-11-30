@@ -128,7 +128,7 @@ interface ManageProgramsTableProps {
   getViewProgramRoute: (programId: number) => RouteLocationRaw;
   /**
    * Indicates if the renew action can be displayed. When not allowed, only the
-   * renewal status is displayed, as for users not allowed to modify programs.
+   * renewal status is displayed, the same as for users who cannot modify programs.
    */
   allowRenewal?: boolean;
   /**
