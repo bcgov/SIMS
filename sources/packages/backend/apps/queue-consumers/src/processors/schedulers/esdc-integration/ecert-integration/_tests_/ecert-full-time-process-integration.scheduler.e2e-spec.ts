@@ -43,7 +43,7 @@ import {
   createFakeStudentScholasticStanding,
 } from "@sims/test-utils";
 import { getUploadedFile } from "@sims/test-utils/mocks";
-import { ArrayContains, In, IsNull, Like, Not } from "typeorm";
+import { ArrayContains, In, IsNull, Like, Not, Raw } from "typeorm";
 import MockDate from "mockdate";
 import {
   createTestingAppModule,
