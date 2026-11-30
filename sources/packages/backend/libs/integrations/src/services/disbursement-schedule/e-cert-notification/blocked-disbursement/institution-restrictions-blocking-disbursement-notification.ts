@@ -9,7 +9,7 @@ import {
   NotificationMessageType,
   Notification,
 } from "@sims/sims-db";
-import { EntityManager, Raw } from "typeorm";
+import { EntityManager } from "typeorm";
 import { ECertNotification } from "../e-cert-notification";
 import {
   ECertFailedValidation,
@@ -111,18 +111,19 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
   ): Promise<RestrictionCode[]> {
-    const notifications = await entityManager.getRepository(Notification).find({
-      select: { id: true, metadata: true },
-      where: {
-        notificationMessage: {
-          id: this.notificationMessageType,
-        },
-        metadata: Raw(
-          (alias) =>
-            `${alias}->>'disbursementId' = '${eCertDisbursement.disbursement.id}'`,
-        ),
-      },
-    });
+    // The metadata also contains the restriction code, hence an exact JSON match cannot be used.
+    const notifications = await entityManager
+      .getRepository(Notification)
+      .createQueryBuilder("notification")
+      .select(["notification.id", "notification.metadata"])
+      .innerJoin("notification.notificationMessage", "notificationMessage")
+      .where("notificationMessage.id = :notificationMessageId", {
+        notificationMessageId: this.notificationMessageType,
+      })
+      .andWhere("notification.metadata->>'disbursementId' = :disbursementId", {
+        disbursementId: eCertDisbursement.disbursement.id,
+      })
+      .getMany();
     const sentCodes: RestrictionCode[] = [];
     for (const notification of notifications) {
       const restrictionCode = (notification.metadata as Record<string, unknown>)

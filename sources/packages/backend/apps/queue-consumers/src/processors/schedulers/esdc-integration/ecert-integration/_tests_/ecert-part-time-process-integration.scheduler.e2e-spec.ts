@@ -132,6 +132,13 @@ describe(
         { sequenceName: Like("ECERT_PT_SENT_FILE%") },
         { sequenceNumber: "0" },
       );
+      // Mark all notifications as sent to ensure that existing data will not affect these tests.
+      await db.notification.update(
+        {
+          dateSent: IsNull(),
+        },
+        { dateSent: new Date() },
+      );
     });
 
     it("Should create a notification for the ministry and student for a blocked disbursement when there are no previously existing notifications for the disbursement.", async () => {
@@ -1906,7 +1913,7 @@ describe(
     );
 
     it(
-      "Should block the disbursement and create program suspension blocking application notification" +
+      "Should block the disbursement and create institution restriction blocking application notification" +
         ` when the application location and program has effective institution restriction ${RestrictionCode.SUS}.`,
       async () => {
         // Arrange
@@ -1942,7 +1949,7 @@ describe(
           mockedJob.containLogMessages([
             `Institution has effective restrictions: ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
             "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
-            `Program suspension blocking application notification created for disbursement ID ${disbursement.id}.`,
+            `Institution restriction blocking application notification created for disbursement ID ${disbursement.id}.`,
           ]),
         ).toBe(true);
         // Assert that the disbursement is still in status 'Pending' with date sent null.
@@ -1955,7 +1962,8 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that the notification was created for the disbursement.
-        const notification = await db.notification.findOne({
+        // The metadata also has the restriction code, hence it cannot be filtered by an exact JSON match.
+        const unsentNotifications = await db.notification.find({
           select: {
             id: true,
             messagePayload: true,
@@ -1969,10 +1977,11 @@ describe(
             notificationMessage: {
               id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
             },
-            metadata: { disbursementId: disbursement.id },
+            user: { id: systemUsersService.systemUser.id },
           },
           loadEagerRelations: false,
         });
+        const [notification] = unsentNotifications;
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
@@ -2015,7 +2024,7 @@ describe(
     );
 
     it(
-      "Should block the disbursement but not create a program suspension blocking application notification" +
+      "Should block the disbursement but not create an institution restriction blocking application notification" +
         ` when the application location and program has effective institution restriction ${RestrictionCode.SUS}` +
         " and the notification already exists for the disbursement.",
       async () => {
@@ -2050,6 +2059,7 @@ describe(
             initialValue: {
               metadata: {
                 disbursementId: disbursement.id,
+                restrictionCode: RestrictionCode.SUS,
               },
               dateSent: new Date(),
             },
@@ -2079,15 +2089,9 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that new notification was not created for the disbursement.
-        const isNewNotificationCreated = await db.notification.exists({
-          where: {
-            dateSent: IsNull(),
-            notificationMessage: {
-              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
-            },
-            metadata: { disbursementId: disbursement.id },
-          },
-        });
+        const isNewNotificationCreated = await notificationExists(
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
+        );
         expect(isNewNotificationCreated).toBe(false);
       },
     );
@@ -2907,6 +2911,26 @@ describe(
         },
       );
     });
+
+    /**
+     * Helper function to check if a notification exists for assertions.
+     * @param messageType The type of notification message to check.
+     * @returns True if the notification exists, otherwise false.
+     */
+    async function notificationExists(
+      messageType: NotificationMessageType,
+      userId: number = systemUsersService.systemUser.id,
+    ): Promise<boolean> {
+      return await db.notification.exists({
+        where: {
+          notificationMessage: {
+            id: messageType,
+          },
+          dateSent: IsNull(),
+          user: { id: userId },
+        },
+      });
+    }
 
     /**
      * Helper function to get the uploaded file name.

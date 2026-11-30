@@ -43,7 +43,7 @@ import {
   createFakeStudentScholasticStanding,
 } from "@sims/test-utils";
 import { getUploadedFile } from "@sims/test-utils/mocks";
-import { ArrayContains, In, IsNull, Like, Not, Raw } from "typeorm";
+import { ArrayContains, In, IsNull, Like, Not } from "typeorm";
 import MockDate from "mockdate";
 import {
   createTestingAppModule,
@@ -2757,17 +2757,9 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that new notification was not created for the disbursement.
-        const isNewNotificationCreated = await db.notification.exists({
-          where: {
-            dateSent: IsNull(),
-            notificationMessage: {
-              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
-            },
-            metadata: Raw(
-              (alias) => `${alias}->>'disbursementId' = '${disbursement.id}'`,
-            ),
-          },
-        });
+        const isNewNotificationCreated = await notificationExists(
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
+        );
         expect(isNewNotificationCreated).toBe(false);
       },
     );
