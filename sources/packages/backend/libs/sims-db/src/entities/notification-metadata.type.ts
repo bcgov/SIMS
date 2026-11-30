@@ -1,5 +1,3 @@
-import { RestrictionCode } from "@sims/services";
-
 /**
  * Metadata for notification.
  */
@@ -8,5 +6,9 @@ export interface NotificationMetadata {
   applicationNumber?: string;
   parentApplicationId?: number;
   assessmentId?: number;
-  restrictionCode?: RestrictionCode;
+  /**
+   * Restriction code that originated the notification. Kept as a string to avoid
+   * the entities depending on the services layer, which owns the RestrictionCode enum.
+   */
+  restrictionCode?: string;
 }
