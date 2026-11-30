@@ -82,6 +82,7 @@ describe(
     let systemUsersService: SystemUsersService;
     let sharedMinistryUser: User;
     let susRestriction: Restriction;
+    let lscRestriction: Restriction;
     const OFFERING_INTENSITY = OfferingIntensity.partTime;
     const BLOCK_DISBURSEMENT_ACTION_TYPE =
       RestrictionActionType.StopPartTimeDisbursement;
@@ -108,12 +109,20 @@ describe(
       );
       // Create a Ministry user to b used, for instance, for audit.
       sharedMinistryUser = await db.user.save(createFakeUser());
-      susRestriction = await db.restriction.findOne({
-        select: { id: true },
-        where: {
-          restrictionCode: RestrictionCode.SUS,
-        },
-      });
+      [susRestriction, lscRestriction] = await Promise.all([
+        db.restriction.findOne({
+          select: { id: true },
+          where: {
+            restrictionCode: RestrictionCode.SUS,
+          },
+        }),
+        db.restriction.findOne({
+          select: { id: true },
+          where: {
+            restrictionCode: RestrictionCode.LSC,
+          },
+        }),
+      ]);
     });
 
     beforeEach(async () => {
@@ -2089,6 +2098,535 @@ describe(
         });
         expect(scheduleIsPending).toBe(true);
         // Assert that new notification was not created for the disbursement.
+        const isNewNotificationCreated = await notificationExists(
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
+        );
+        expect(isNewNotificationCreated).toBe(false);
+      },
+    );
+
+    it(
+      "Should block the disbursement and create institution restriction blocking application notification" +
+        ` when the application location and program has effective institution restriction ${RestrictionCode.LSC}.`,
+      async () => {
+        // Arrange
+        const application = await createEligibleECertApplication(
+          db,
+          OFFERING_INTENSITY,
+        );
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+        // Add institution restriction for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+        const now = new Date();
+        MockDate.set(now);
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        // Assert log messages.
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        // Assert log messages for the blocked disbursement.
+        expect(
+          mockedJob.containLogMessages([
+            `Institution has effective restrictions: ${RestrictionCode.LSC} and the disbursement calculation will not proceed.`,
+            "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
+            `Institution restriction blocking application notification created for disbursement ID ${disbursement.id}.`,
+          ]),
+        ).toBe(true);
+        // Assert that the disbursement is still in status 'Pending' with date sent null.
+        const scheduleIsPending = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            dateSent: IsNull(),
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(scheduleIsPending).toBe(true);
+        // Assert that the notification was created for the disbursement.
+        const unsentNotifications = await db.notification.find({
+          select: {
+            id: true,
+            messagePayload: true,
+            templateId: true,
+            recipients: true,
+            messageContent: true,
+            metadata: true,
+          },
+          where: {
+            dateSent: IsNull(),
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            },
+            user: { id: systemUsersService.systemUser.id },
+          },
+          loadEagerRelations: false,
+        });
+        expect(unsentNotifications).toHaveLength(1);
+        const [notification] = unsentNotifications;
+        const student = application.student;
+        expect(notification).toEqual({
+          id: expect.any(Number),
+          messagePayload: {
+            email_address: MINISTRY_NOTIFICATION_EMAIL,
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+            personalisation: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+          recipients: [MINISTRY_NOTIFICATION_EMAIL],
+          messageContent: {
+            params: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          metadata: {
+            disbursementId: disbursement.id,
+            restrictionCode: RestrictionCode.LSC,
+          },
+        });
+      },
+    );
+
+    it(
+      "Should block the disbursement but not create an institution restriction blocking application notification" +
+        ` when the application location and program has effective institution restriction ${RestrictionCode.LSC}` +
+        " and the notification already exists for the disbursement.",
+      async () => {
+        // Arrange
+        const application = await createEligibleECertApplication(
+          db,
+          OFFERING_INTENSITY,
+        );
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+        // Add institution restriction for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        // Create a sent notification.
+        const existingNotification = createFakeNotification(
+          {
+            user: systemUsersService.systemUser,
+            auditUser: systemUsersService.systemUser,
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            } as NotificationMessage,
+          },
+          {
+            initialValue: {
+              metadata: {
+                disbursementId: disbursement.id,
+                restrictionCode: RestrictionCode.LSC,
+              },
+              dateSent: new Date(),
+            },
+          },
+        );
+        await db.notification.save(existingNotification);
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        // Assert log messages for the blocked disbursement.
+        expect(
+          mockedJob.containLogMessages([
+            `Institution restriction blocking application notification should not be created at this moment for disbursement ID ${disbursement.id}.`,
+          ]),
+        ).toBe(true);
+        // Assert that the disbursement is still in status 'Pending' with date sent null.
+        const scheduleIsPending = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            dateSent: IsNull(),
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(scheduleIsPending).toBe(true);
+        // Assert that new notification was not created for the disbursement.
+        const isNewNotificationCreated = await notificationExists(
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
+        );
+        expect(isNewNotificationCreated).toBe(false);
+      },
+    );
+
+    it(
+      "Should block the disbursement and create one institution restriction blocking application notification per restriction" +
+        ` when the application location and program has both effective institution restrictions ${RestrictionCode.SUS} and ${RestrictionCode.LSC}` +
+        " and no notification was previously created for the disbursement.",
+      async () => {
+        // Arrange
+        const application = await createEligibleECertApplication(
+          db,
+          OFFERING_INTENSITY,
+        );
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+        // Add both institution restrictions for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: susRestriction,
+          institution,
+          program,
+          location,
+        });
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+        const now = new Date();
+        MockDate.set(now);
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        // Assert log messages.
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        // Assert log messages for the blocked disbursement.
+        expect(
+          mockedJob.containLogMessages([
+            `Institution has effective restrictions: ${RestrictionCode.LSC}, ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
+            "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
+            `Institution restriction blocking application notification created for disbursement ID ${disbursement.id}.`,
+          ]),
+        ).toBe(true);
+        // Assert that the disbursement is still in status 'Pending' with date sent null.
+        const scheduleIsPending = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            dateSent: IsNull(),
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(scheduleIsPending).toBe(true);
+        // Assert that one notification was created for each restriction.
+        const unsentNotifications = await db.notification.find({
+          select: {
+            id: true,
+            messagePayload: true,
+            templateId: true,
+            recipients: true,
+            messageContent: true,
+            metadata: true,
+          },
+          where: {
+            dateSent: IsNull(),
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            },
+            user: { id: systemUsersService.systemUser.id },
+          },
+          loadEagerRelations: false,
+        });
+        expect(unsentNotifications).toHaveLength(2);
+        const student = application.student;
+        const expectedNotifications = [
+          RestrictionCode.LSC,
+          RestrictionCode.SUS,
+        ].map((restrictionCode) => ({
+          id: expect.any(Number),
+          messagePayload: {
+            email_address: MINISTRY_NOTIFICATION_EMAIL,
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+            personalisation: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+          recipients: [MINISTRY_NOTIFICATION_EMAIL],
+          messageContent: {
+            params: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          metadata: {
+            disbursementId: disbursement.id,
+            restrictionCode,
+          },
+        }));
+        expect(unsentNotifications).toEqual(
+          expect.arrayContaining(expectedNotifications),
+        );
+      },
+    );
+
+    it(
+      "Should block the disbursement and create only the institution restriction blocking application notification for the missing restriction" +
+        ` when the application location and program has both effective institution restrictions ${RestrictionCode.SUS} and ${RestrictionCode.LSC}` +
+        ` and the notification already exists for the disbursement and ${RestrictionCode.SUS}.`,
+      async () => {
+        // Arrange
+        const application = await createEligibleECertApplication(
+          db,
+          OFFERING_INTENSITY,
+        );
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+        // Add both institution restrictions for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: susRestriction,
+          institution,
+          program,
+          location,
+        });
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        // Create a sent notification for the SUS restriction only.
+        const existingNotification = createFakeNotification(
+          {
+            user: systemUsersService.systemUser,
+            auditUser: systemUsersService.systemUser,
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            } as NotificationMessage,
+          },
+          {
+            initialValue: {
+              metadata: {
+                disbursementId: disbursement.id,
+                restrictionCode: RestrictionCode.SUS,
+              },
+              dateSent: new Date(),
+            },
+          },
+        );
+        await db.notification.save(existingNotification);
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+        const now = new Date();
+        MockDate.set(now);
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        // Assert log messages for the blocked disbursement.
+        expect(
+          mockedJob.containLogMessages([
+            `Institution has effective restrictions: ${RestrictionCode.LSC}, ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
+            "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
+            `Institution restriction blocking application notification created for disbursement ID ${disbursement.id}.`,
+          ]),
+        ).toBe(true);
+        // Assert that the disbursement is still in status 'Pending' with date sent null.
+        const scheduleIsPending = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            dateSent: IsNull(),
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(scheduleIsPending).toBe(true);
+        // Assert that only the LSC notification was created, since the SUS one was already sent.
+        const unsentNotifications = await db.notification.find({
+          select: {
+            id: true,
+            messagePayload: true,
+            templateId: true,
+            recipients: true,
+            messageContent: true,
+            metadata: true,
+          },
+          where: {
+            dateSent: IsNull(),
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            },
+            user: { id: systemUsersService.systemUser.id },
+          },
+          loadEagerRelations: false,
+        });
+        expect(unsentNotifications).toHaveLength(1);
+        const [notification] = unsentNotifications;
+        const student = application.student;
+        expect(notification).toEqual({
+          id: expect.any(Number),
+          messagePayload: {
+            email_address: MINISTRY_NOTIFICATION_EMAIL,
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+            personalisation: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+          recipients: [MINISTRY_NOTIFICATION_EMAIL],
+          messageContent: {
+            params: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              givenNames: student.user.firstName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              programName: program.name,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+            },
+          },
+          metadata: {
+            disbursementId: disbursement.id,
+            restrictionCode: RestrictionCode.LSC,
+          },
+        });
+      },
+    );
+
+    it(
+      "Should block the disbursement but not create any institution restriction blocking application notification" +
+        ` when the application location and program has both effective institution restrictions ${RestrictionCode.SUS} and ${RestrictionCode.LSC}` +
+        " and the notifications already exist for the disbursement for both restrictions.",
+      async () => {
+        // Arrange
+        const application = await createEligibleECertApplication(
+          db,
+          OFFERING_INTENSITY,
+        );
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+        // Add both institution restrictions for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: susRestriction,
+          institution,
+          program,
+          location,
+        });
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        // Create sent notifications for both restrictions.
+        const existingNotifications = [
+          RestrictionCode.SUS,
+          RestrictionCode.LSC,
+        ].map((restrictionCode) =>
+          createFakeNotification(
+            {
+              user: systemUsersService.systemUser,
+              auditUser: systemUsersService.systemUser,
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              } as NotificationMessage,
+            },
+            {
+              initialValue: {
+                metadata: {
+                  disbursementId: disbursement.id,
+                  restrictionCode,
+                },
+                dateSent: new Date(),
+              },
+            },
+          ),
+        );
+        await db.notification.save(existingNotifications);
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        // Assert log messages for the blocked disbursement.
+        expect(
+          mockedJob.containLogMessages([
+            `Institution has effective restrictions: ${RestrictionCode.LSC}, ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
+            `Institution restriction blocking application notification should not be created at this moment for disbursement ID ${disbursement.id}.`,
+          ]),
+        ).toBe(true);
+        // Assert that the disbursement is still in status 'Pending' with date sent null.
+        const scheduleIsPending = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            dateSent: IsNull(),
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(scheduleIsPending).toBe(true);
+        // Assert that no new notification was created for the disbursement.
         const isNewNotificationCreated = await notificationExists(
           NotificationMessageType.InstitutionRestrictionBlockingApplication,
         );
