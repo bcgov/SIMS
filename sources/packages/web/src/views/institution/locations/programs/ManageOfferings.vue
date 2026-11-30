@@ -27,7 +27,9 @@ import { useInstitutionState } from "@/composables";
 
 interface ManageOfferingsProps {
   locationId: number;
-  // Program year to be selected by default, when provided.
+  /**
+   * Program year to be selected by default, when provided.
+   */
   programYearId?: number;
 }
 

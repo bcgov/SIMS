@@ -214,10 +214,15 @@ watch(
 // for instance, when the route changes while the page is reused. Before the
 // program years are loaded, the initial validation handles the selection.
 watch(programYearId, (id) => {
-  if (
-    !educationProgramYearsLoaded.value ||
-    (id ?? undefined) === selectedProgramYear.value?.id
-  ) {
+  // Before the first load, the initial validation handles the selection.
+  if (!educationProgramYearsLoaded.value) {
+    return;
+  }
+  // Skips the updates made by this component, where the selected program
+  // year is already set. A cleared select provides null, hence the
+  // normalization to undefined, which represents no selection.
+  const isAlreadySelected = (id ?? undefined) === selectedProgramYear.value?.id;
+  if (isAlreadySelected) {
     return;
   }
   selectedProgramYear.value = findProgramYear(id);
