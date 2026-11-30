@@ -49,7 +49,7 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
     entityManager: EntityManager,
   ): Promise<{ shouldCreateNotification: boolean; additionalInfo?: T }> {
     const blockingRestrictions =
-      this.getBlockingRestrictionCodes(eCertDisbursement);
+      this.getBlockingRestrictionCodesForNotification(eCertDisbursement);
     if (!blockingRestrictions.length) {
       return { shouldCreateNotification: false };
     }
@@ -74,7 +74,7 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
    * @param eCertDisbursement eligible disbursement to check.
    * @returns array of restriction codes that block the disbursement.
    */
-  private getBlockingRestrictionCodes(
+  private getBlockingRestrictionCodesForNotification(
     eCertDisbursement: EligibleECertDisbursement,
   ): RestrictionCode[] {
     const blockingCodes: RestrictionCode[] = [];

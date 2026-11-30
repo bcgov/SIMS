@@ -1972,6 +1972,7 @@ describe(
           },
           loadEagerRelations: false,
         });
+        expect(notification).toBeDefined();
         const student = application.student;
         expect(notification).toEqual({
           id: expect.any(Number),
@@ -1987,6 +1988,7 @@ describe(
               applicationNumber: application.applicationNumber,
               programName: program.name,
               institutionOperatingName: institution.operatingName,
+              locationName: location.name,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -2001,7 +2003,12 @@ describe(
               applicationNumber: application.applicationNumber,
               programName: program.name,
               institutionOperatingName: institution.operatingName,
+              locationName: location.name,
             },
+          },
+          metadata: {
+            disbursementId: disbursement.id,
+            restrictionCode: RestrictionCode.SUS,
           },
         });
       },

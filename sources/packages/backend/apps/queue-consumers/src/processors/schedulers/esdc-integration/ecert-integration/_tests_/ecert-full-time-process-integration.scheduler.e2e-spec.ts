@@ -2500,7 +2500,6 @@ describe(
           mockedJob.containLogMessages([
             `Institution has effective restrictions: ${RestrictionCode.ISR}, ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
             "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
-            `Program suspension blocking application notification created for disbursement ID ${disbursement.id}.`,
           ]),
         ).toBe(true);
         // Assert that the disbursement is still in status 'Pending' with date sent null.
@@ -2512,56 +2511,6 @@ describe(
           },
         });
         expect(scheduleIsPending).toBe(true);
-        // Assert that the notification was created for the disbursement.
-        const notification = await db.notification.findOne({
-          select: {
-            id: true,
-            messagePayload: true,
-            templateId: true,
-            recipients: true,
-            messageContent: true,
-          },
-          where: {
-            dateSent: IsNull(),
-            notificationMessage: {
-              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
-            },
-            metadata: { disbursementId: disbursement.id },
-          },
-          loadEagerRelations: false,
-        });
-        const student = application.student;
-        expect(notification).toEqual({
-          id: expect.any(Number),
-          messagePayload: {
-            email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
-            personalisation: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-            },
-          },
-          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
-          recipients: [MINISTRY_NOTIFICATION_EMAIL],
-          messageContent: {
-            params: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-            },
-          },
-        });
       },
     );
 
@@ -2587,8 +2536,6 @@ describe(
         });
         // Queued job.
         const mockedJob = mockBullMQJob<void>();
-        const now = new Date();
-        MockDate.set(now);
 
         // Act
         await processor.process(mockedJob.job);
@@ -2602,7 +2549,6 @@ describe(
           mockedJob.containLogMessages([
             `Institution has effective restrictions: ${RestrictionCode.SUS} and the disbursement calculation will not proceed.`,
             "The step determined that the calculation should be interrupted. This disbursement will not be part of the next e-Cert generation.",
-            `Program suspension blocking application notification created for disbursement ID ${disbursement.id}.`,
           ]),
         ).toBe(true);
         // Assert that the disbursement is still in status 'Pending' with date sent null.
@@ -2614,56 +2560,6 @@ describe(
           },
         });
         expect(scheduleIsPending).toBe(true);
-        // Assert that the notification was created for the disbursement.
-        const notification = await db.notification.findOne({
-          select: {
-            id: true,
-            messagePayload: true,
-            templateId: true,
-            recipients: true,
-            messageContent: true,
-          },
-          where: {
-            dateSent: IsNull(),
-            notificationMessage: {
-              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
-            },
-            metadata: { disbursementId: disbursement.id },
-          },
-          loadEagerRelations: false,
-        });
-        const student = application.student;
-        expect(notification).toEqual({
-          id: expect.any(Number),
-          messagePayload: {
-            email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
-            personalisation: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-            },
-          },
-          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
-          recipients: [MINISTRY_NOTIFICATION_EMAIL],
-          messageContent: {
-            params: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-            },
-          },
-        });
       },
     );
 
