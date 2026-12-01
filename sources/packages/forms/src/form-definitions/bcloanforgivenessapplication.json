@@ -305,9 +305,10 @@
           "tableView": true,
           "dataSrc": "custom",
           "data": {
-            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfUnderservedCommunityOccupations;\r\n}\r\n\r\nvalues = (occupations || []).map((occupation) => ({\r\n  label: occupation.lookupValue,\r\n  value: occupation.lookupKey,\r\n}));"
+            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfUnderservedCommunityOccupations;\r\n}\r\n\r\nvalues = occupations || [];"
           },
-          "valueProperty": "value",
+          "valueProperty": "lookupKey",
+          "template": "<span>{{ item.lookupValue }}</span>",
           "calculateValue": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfUnderservedCommunityOccupations;\r\n}\r\n\r\nvalue =\r\n  !occupations?.length ||\r\n  occupations.some((occupation) => occupation.lookupKey === data.occupation)\r\n    ? data.occupation\r\n    : \"\";",
           "customOptions": {
             "searchResultLimit": -1
@@ -328,9 +329,10 @@
           "tableView": true,
           "dataSrc": "custom",
           "data": {
-            "custom": "return (data.bclfUnderservedCommunities || []).map((underservedCommunity) => ({\r\n  label: underservedCommunity.lookupValue,\r\n  value: underservedCommunity.lookupKey,\r\n}));"
+            "custom": "values = data.bclfUnderservedCommunities || [];"
           },
-          "valueProperty": "value",
+          "valueProperty": "lookupKey",
+          "template": "<span>{{ item.lookupValue }}</span>",
           "refreshOn": "bclfUnderservedCommunities",
           "customOptions": {
             "searchResultLimit": -1
