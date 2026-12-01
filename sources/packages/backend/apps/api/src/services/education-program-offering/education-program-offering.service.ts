@@ -947,14 +947,13 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         "offering.offeringType",
         "offering.assessedDate",
         "offering.submittedDate",
+        "offering.offeringStatus",
         "offering.courseLoad",
         "offering.onlineInstructionMode",
         "offering.isOnlineDurationSameAlways",
         "offering.totalOnlineDuration",
         "offering.minimumOnlineDuration",
         "offering.maximumOnlineDuration",
-        "offering.offeringStatus",
-        "precedingOffering.id",
         "assessedBy.firstName",
         "assessedBy.lastName",
         "submittedBy.firstName",
@@ -1275,11 +1274,16 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       .select("application.id")
       .addSelect("application.applicationStatus")
       .addSelect("assessment.id")
+      .addSelect("assessment.studentAssessmentStatus")
       .addSelect("studentAppeal.id")
       .addSelect("formSubmission.id")
+      .addSelect("originalAssessment.id")
+      .addSelect("originalAssessment.triggerType")
+      .addSelect("originalAssessment.assessmentDate")
       .innerJoin("application.currentAssessment", "assessment")
       .leftJoin("assessment.studentAppeal", "studentAppeal")
       .leftJoin("assessment.formSubmission", "formSubmission")
+      .leftJoin("application.studentAssessments", "originalAssessment")
       .innerJoin(
         EducationProgramOffering,
         "offering",
@@ -1354,7 +1358,20 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       applications = await this.getApplicationsToSubmitReassessment(offeringId);
 
       for (const application of applications) {
-        if (application.applicationStatus === ApplicationStatus.Completed) {
+        const hasCompletedOriginalAssessment =
+          application.studentAssessments?.some(
+            (studentAssessment) =>
+              studentAssessment.triggerType ===
+                AssessmentTriggerType.OriginalAssessment &&
+              !!studentAssessment.assessmentDate,
+          ) ?? false;
+        const hasReachedAssessment = [
+          ApplicationStatus.Assessment,
+          ApplicationStatus.Enrolment,
+          ApplicationStatus.Completed,
+        ].includes(application.applicationStatus);
+
+        if (hasReachedAssessment && hasCompletedOriginalAssessment) {
           application.currentAssessment = {
             application: { id: application.id } as Application,
             triggerType: AssessmentTriggerType.OfferingChange,
@@ -1366,11 +1383,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
             studentAppeal: application.currentAssessment.studentAppeal,
             formSubmission: application.currentAssessment.formSubmission,
           } as StudentAssessment;
-        }
-
-        // If the application which is affected by offering change is not completed
-        // then set the application as cancelled as it cannot be re-assessed.
-        else {
+        } else {
           application.applicationStatus = ApplicationStatus.Cancelled;
           application.applicationStatusUpdatedOn = currentDate;
           cancelledApplicationIds.push(application.id);
@@ -1435,6 +1448,17 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
           await transactionalEntityManager
             .getRepository(Application)
             .save(applications);
+          const assessmentsToUpdate = applications
+            .filter(
+              (application) =>
+                application.applicationStatus === ApplicationStatus.Cancelled,
+            )
+            .map((application) => application.currentAssessment);
+          if (assessmentsToUpdate.length > 0) {
+            await transactionalEntityManager
+              .getRepository(StudentAssessment)
+              .save(assessmentsToUpdate);
+          }
         }
       });
     } catch (error: unknown) {
