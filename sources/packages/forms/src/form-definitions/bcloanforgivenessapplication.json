@@ -47,7 +47,7 @@
     {
       "label": "Works in underserved communities occupations",
       "persistent": "client-only",
-      "key": "bclfWorksInUnderservedCommunitiesOccupations",
+      "key": "bclfUnderservedCommunityOccupations",
       "tags": [
         "supplementary-data",
         "supplementary-data-read-only"
@@ -305,10 +305,10 @@
           "tableView": true,
           "dataSrc": "custom",
           "data": {
-            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfWorksInUnderservedCommunitiesOccupations;\r\n}\r\n\r\nvalues = (occupations || []).map((occupation) => ({\r\n  label: occupation.lookupValue,\r\n  value: occupation.lookupKey,\r\n}));"
+            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfUnderservedCommunityOccupations;\r\n}\r\n\r\nvalues = (occupations || []).map((occupation) => ({\r\n  label: occupation.lookupValue,\r\n  value: occupation.lookupKey,\r\n}));"
           },
           "valueProperty": "value",
-          "calculateValue": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfWorksInUnderservedCommunitiesOccupations;\r\n}\r\n\r\nvalue =\r\n  !occupations?.length ||\r\n  occupations.some((occupation) => occupation.lookupKey === data.occupation)\r\n    ? data.occupation\r\n    : \"\";",
+          "calculateValue": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfUnderservedCommunityOccupations;\r\n}\r\n\r\nvalue =\r\n  !occupations?.length ||\r\n  occupations.some((occupation) => occupation.lookupKey === data.occupation)\r\n    ? data.occupation\r\n    : \"\";",
           "customOptions": {
             "searchResultLimit": -1
           },

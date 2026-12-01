@@ -9,9 +9,9 @@ export interface ApplicationWithdrawal {
 }
 
 /**
- * System lookup item, as loaded by the supplementary data loaders.
+ * System lookup entry, as loaded by the supplementary data loaders.
  */
-export interface SystemLookupItem {
+export interface SystemLookupEntry {
   lookupKey: string;
   lookupValue: string;
 }

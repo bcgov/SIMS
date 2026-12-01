@@ -2,7 +2,7 @@ import {
   DynamicFormConfiguration,
   FormSubmissionDecisionStatus,
 } from "@sims/sims-db";
-import { ApplicationWithdrawal, Parent, SystemLookupItem } from "../../types";
+import { ApplicationWithdrawal, Parent, SystemLookupEntry } from "../../types";
 
 /**
  * Optional data that can be loaded as part of the form.
@@ -14,7 +14,7 @@ export enum KnownSupplementaryDataKey {
   BCLFUnderservedCommunities = "bclfUnderservedCommunities",
   BCLFEmployerCategories = "bclfEmployerCategories",
   BCLFWorksWithChildrenOccupations = "bclfWorksWithChildrenOccupations",
-  BCLFUnderservedCommunityOccupations = "bclfWorksInUnderservedCommunitiesOccupations",
+  BCLFUnderservedCommunityOccupations = "bclfUnderservedCommunityOccupations",
 }
 
 /**
@@ -37,10 +37,10 @@ export interface KnownSupplementaryData {
   [KnownSupplementaryDataKey.ProgramYear]?: string;
   [KnownSupplementaryDataKey.Parents]?: Parent[];
   [KnownSupplementaryDataKey.ScholasticStandingWithdrawals]?: ApplicationWithdrawal[];
-  [KnownSupplementaryDataKey.BCLFUnderservedCommunities]?: SystemLookupItem[];
-  [KnownSupplementaryDataKey.BCLFEmployerCategories]?: SystemLookupItem[];
-  [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations]?: SystemLookupItem[];
-  [KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations]?: SystemLookupItem[];
+  [KnownSupplementaryDataKey.BCLFUnderservedCommunities]?: SystemLookupEntry[];
+  [KnownSupplementaryDataKey.BCLFEmployerCategories]?: SystemLookupEntry[];
+  [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations]?: SystemLookupEntry[];
+  [KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations]?: SystemLookupEntry[];
 }
 
 /**

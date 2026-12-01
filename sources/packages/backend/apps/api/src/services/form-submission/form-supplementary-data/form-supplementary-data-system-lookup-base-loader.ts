@@ -7,15 +7,14 @@ import {
   KnownSupplementaryData,
   KnownSupplementaryDataKey,
 } from "../form-submission.models";
-import { SystemLookupItem } from "../../../types";
+import { SystemLookupEntry } from "../../../types";
 
 /**
  * Supplementary data keys that are loaded from a system lookup category.
  */
 type SystemLookupSupplementaryDataKey = {
   [K in KnownSupplementaryDataKey]: KnownSupplementaryData[K] extends
-    | SystemLookupItem[]
-    | undefined
+    SystemLookupEntry[] | undefined
     ? K
     : never;
 }[KnownSupplementaryDataKey];
@@ -27,7 +26,7 @@ type SystemLookupSupplementaryDataKey = {
 @Injectable()
 export abstract class SupplementaryDataSystemLookupBaseLoader<
   K extends SystemLookupSupplementaryDataKey,
-> extends SupplementaryDataBaseLoader<K, SystemLookupItem[]> {
+> extends SupplementaryDataBaseLoader<K, SystemLookupEntry[]> {
   constructor(
     private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
   ) {
@@ -40,9 +39,9 @@ export abstract class SupplementaryDataSystemLookupBaseLoader<
   protected abstract get lookupCategory(): SystemLookupCategory;
 
   /**
-   * Loads the system lookup items for the form submissions that have the data key property.
-   * @param submissionConfig form submission configuration for which the items should be loaded.
-   * @param resultSupplementaryData object that will also be updated with the loaded items.
+   * Loads the system lookup entries for the form submissions that have the data key property.
+   * @param submissionConfig form submission configuration for which the entries should be loaded.
+   * @param resultSupplementaryData object that will also be updated with the loaded entries.
    * @param studentId student ID associated with the form submission.
    */
   async loadSupplementaryData(
@@ -63,10 +62,10 @@ export abstract class SupplementaryDataSystemLookupBaseLoader<
   }
 
   /**
-   * Gets the system lookup items of the category, ordered by the system lookup configuration.
-   * @returns system lookup items of the category.
+   * Gets the system lookup entries of the category, ordered by the system lookup configuration.
+   * @returns system lookup entries of the category.
    */
-  async getSupplementaryData(): Promise<SystemLookupItem[]> {
+  async getSupplementaryData(): Promise<SystemLookupEntry[]> {
     return this.systemLookupConfigurationService
       .getLookupByCategory(this.lookupCategory)
       .map((lookup) => ({
