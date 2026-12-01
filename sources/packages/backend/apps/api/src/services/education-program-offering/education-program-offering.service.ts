@@ -948,6 +948,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         "offering.assessedDate",
         "offering.submittedDate",
         "offering.offeringStatus",
+        "precedingOffering.id",
         "offering.courseLoad",
         "offering.onlineInstructionMode",
         "offering.isOnlineDurationSameAlways",
