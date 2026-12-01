@@ -381,19 +381,6 @@
   }
 }
 
-.alert-banner-container.alert-banner-error {
-  .card-body {
-    color: $banner-color-error;
-    background: $banner-background-error;
-  }
-  .fa-ban:before {
-    color: $banner-color-error;
-  }
-  .alert {
-    background: $banner-background-error;
-  }
-}
-
 /**
 * When columns are displayed side by side and the labels
 * are long enough the columns have different heights.

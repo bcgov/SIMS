@@ -351,43 +351,22 @@
           "input": true
         },
         {
-          "label": "Not eligible panel",
-          "title": "Not eligible panel",
-          "customClass": "alert-banner-container alert-banner-error",
-          "collapsible": false,
-          "hideLabel": true,
-          "key": "panel",
-          "customConditional": "show = data.worksWithChildren === \"no\" && data.worksInUnderservedCommunity === \"no\";",
-          "type": "panel",
-          "input": false,
-          "tableView": false,
-          "components": [
+          "label": "Not eligible banner",
+          "className": "alert alert-danger fa fa-ban w-100",
+          "attrs": [
             {
-              "label": "Not eligible banner",
-              "className": "alert alert-error fa fa-ban w-100",
-              "attrs": [
-                {
-                  "attr": "",
-                  "value": ""
-                }
-              ],
-              "content": "<strong> Not eligible for BC Loan Forgiveness</strong>\r\n<br/>\r\nBased on your answers to the above questions you do not qualify for the BC Loan Forgiveness please cancel your application.",
-              "refreshOnChange": false,
-              "key": "html3",
-              "type": "htmlelement",
-              "input": false,
-              "tableView": false
+              "attr": "",
+              "value": ""
             }
           ],
-          "breadcrumbClickable": true,
-          "buttonSettings": {
-            "previous": true,
-            "cancel": true,
-            "next": true
-          },
-          "navigateOnEnter": false,
-          "saveOnEnter": false,
-          "scrollToTop": false
+          "content": "<strong> Not eligible for BC Loan Forgiveness</strong>\r\n<br/>\r\nBased on your answers to the above questions you do not qualify for the BC Loan Forgiveness please cancel your application.",
+          "refreshOnChange": false,
+          "customClass": "banner-alert",
+          "customConditional": "show = data.worksWithChildren === \"no\" && data.worksInUnderservedCommunity === \"no\";",
+          "key": "html3",
+          "type": "htmlelement",
+          "input": false,
+          "tableView": false
         }
       ]
     },
