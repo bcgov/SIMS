@@ -16,7 +16,7 @@ CREATE TABLE
     file_name VARCHAR(50) NOT NULL,
     file_sequence_number INT NOT NULL,
     file_creation_date DATE NOT NULL,
-    loan_type VARCHAR(2),
+    loan_type CHAR(2),
     loan_agreement_type VARCHAR(6),
     issuing_province CHAR(2),
     education_institution_code CHAR(4),

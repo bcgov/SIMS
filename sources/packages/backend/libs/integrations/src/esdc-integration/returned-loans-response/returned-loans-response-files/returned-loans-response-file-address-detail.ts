@@ -1,5 +1,5 @@
+import { COUNTRY_CANADA } from "../models/returned-loans-response.model";
 import { ReturnedLoansResponseFileDetail } from "./returned-loans-response-file-detail";
-
 /**
  * Returned loan response file address detail.
  * In all the comment blocks, "Customer" refers to the individual associated with the returned loan.
@@ -112,9 +112,13 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
 
   /**
    * Validates the address detail fields.
+   * @param params
    * @returns validation errors as an array of strings.
    */
-  validate(): string[] {
+  validate(params: {
+    genderValues: string[];
+    provinceCodeValues: string[];
+  }): string[] {
     // Get validation errors from the parent class.
     const errors: string[] = super.validate();
     if (!this.lastName) {
@@ -123,8 +127,16 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
     if (!this.dateOfBirth) {
       errors.push("Invalid birth date");
     }
-    if (!this.gender) {
+    if (!this.gender || !params.genderValues.includes(this.gender)) {
       errors.push("Invalid gender");
+    }
+    if (this.country === COUNTRY_CANADA) {
+      if (
+        !this.provinceCode ||
+        !params.provinceCodeValues.includes(this.provinceCode)
+      ) {
+        errors.push("Invalid province code");
+      }
     }
     return errors;
   }

@@ -17,18 +17,18 @@ export class ReturnedLoansResponseFileFooter extends ReturnedLoansResponseFileRe
   }
 
   /**
-   * Validate the footer record against the expected context.
-   * @param context Context containing the expected total detail records.
+   * Validate the footer record.
+   * @param params parameter containing the expected total detail records.
    * @returns validation errors if any, otherwise an empty array.
    */
-  validate(context: { actualTotalDetailRecords: number }): string[] {
+  validate(params: { actualTotalDetailRecords: number }): string[] {
     const errors: string[] = [];
     if (this.recordType !== ReturnedLoansResponseRecordType.Footer) {
       errors.push(`Invalid record type ${this.recordType}`);
     }
-    if (this.totalDetailRecords !== context.actualTotalDetailRecords) {
+    if (this.totalDetailRecords !== params.actualTotalDetailRecords) {
       errors.push(
-        `Total details records provided ${this.totalDetailRecords} do not match the actual total ${context.actualTotalDetailRecords}`,
+        `Total details records provided ${this.totalDetailRecords} do not match the actual total ${params.actualTotalDetailRecords}`,
       );
     }
     return errors;

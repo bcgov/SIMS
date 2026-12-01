@@ -6,12 +6,15 @@ import {
   IndividualReturnedLoan,
   ReturnedLoansDownloadResponse,
   ReturnedLoansResponseResult,
+  ReturnedLoansResponseValidationLookups,
 } from "./models/returned-loans-response.model";
 import { ReturnedLoansResponseIntegrationService } from "./returned-loans-response.integration.service";
 import { ReturnedLoansResponseFileAddressDetail } from "./returned-loans-response-files/returned-loans-response-file-address-detail";
 import { ReturnedLoansResponseFileReturnedLoanDetail } from "./returned-loans-response-files/returned-loans-response-file-returned-loan-detail";
 import { DefaultedStudentLoansProcessingService } from "../../finance";
 import { FeatureTogglesService } from "@sims/services";
+import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
+import { SystemLookupCategory } from "@sims/sims-db";
 import { DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE } from "@sims/integrations/constants";
 
 /**
@@ -28,6 +31,7 @@ export class ReturnedLoansResponseProcessingService {
     private readonly defaultedStudentLoansProcessingService: DefaultedStudentLoansProcessingService,
     private readonly logger: LoggerService,
     featureToggleService: FeatureTogglesService,
+    private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
   ) {
     this.esdcConfig = configService.esdcIntegration;
     this.featureToggles = featureToggleService.featureToggles;
@@ -65,22 +69,46 @@ export class ReturnedLoansResponseProcessingService {
     processSummary.info(
       `Received ${remoteFilePaths.length} returned loans response file(s) to process.`,
     );
+    // Lookup keys used to validate the records, shared by all the files.
+    const validationLookups = this.getValidationLookups();
     // Process all the files in parallel.
     await processInParallel<void, string>(
       (remoteFilePath: string) =>
-        this.processFile(remoteFilePath, processSummary),
+        this.processFile(remoteFilePath, validationLookups, processSummary),
       remoteFilePaths,
     );
     return { receivedFiles: remoteFilePaths.length };
   }
 
   /**
+   * Gets the system lookup keys used to validate the returned loans response records.
+   * @returns valid keys for customer gender, province code and return reason.
+   */
+  private getValidationLookups(): ReturnedLoansResponseValidationLookups {
+    const getLookupKeys = (category: SystemLookupCategory): string[] =>
+      this.systemLookupConfigurationService
+        .getLookupByCategory(category)
+        .map((lookup) => lookup.lookupKey);
+    return {
+      genderValues: getLookupKeys(
+        SystemLookupCategory.ReturnedLoanCustomerGender,
+      ),
+      provinceCodeValues: getLookupKeys(SystemLookupCategory.Province),
+      validReturnReasons: getLookupKeys(
+        SystemLookupCategory.ReturnedLoanReasons,
+      ),
+    };
+  }
+
+  /**
    * Processes a returned loans response file.
    * @param remoteFilePath remote file path.
+   * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary.
    */
   private async processFile(
     remoteFilePath: string,
+    validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): Promise<void> {
     // Create a child process summary for logging.
@@ -141,6 +169,7 @@ export class ReturnedLoansResponseProcessingService {
         returnedLoanDetailRecord,
         returnedLoanAddressDetailRecordsMap,
         individualReturnedLoans,
+        validationLookups,
         recordProcessSummary,
       );
     }
@@ -167,6 +196,7 @@ export class ReturnedLoansResponseProcessingService {
    * @param returnedLoanDetailRecord returned loan detail record to process.
    * @param returnedLoanAddressDetailRecordsMap map of returned loan address detail records keyed by SIN.
    * @param individualReturnedLoans array to collect processed individual returned loans.
+   * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary for logging the processing steps and errors.
    */
   private processReturnedLoan(
@@ -176,6 +206,7 @@ export class ReturnedLoansResponseProcessingService {
       ReturnedLoansResponseFileAddressDetail
     >,
     individualReturnedLoans: IndividualReturnedLoan[],
+    validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): void {
     processSummary.info(
@@ -184,6 +215,7 @@ export class ReturnedLoansResponseProcessingService {
     const canProcess = this.validateReturnedLoanDetail(
       returnedLoanDetailRecord,
       returnedLoanAddressDetailRecordsMap,
+      validationLookups,
       processSummary,
     );
     if (!canProcess) {
@@ -204,6 +236,7 @@ export class ReturnedLoansResponseProcessingService {
    * Validates a returned loan detail and it's associated address detail record to identify if it can be processed.
    * @param returnedLoanDetailRecord returned loan detail record to validate.
    * @param returnedLoanAddressDetailRecordsMap map of returned loan address detail records keyed by SIN.
+   * @param validationLookups lookup keys for gender, province code and return reason.
    * @param processSummary process summary for logging the validation steps and errors.
    * @returns true if the returned loan detail record can be processed, false otherwise.
    */
@@ -213,6 +246,7 @@ export class ReturnedLoansResponseProcessingService {
       string,
       ReturnedLoansResponseFileAddressDetail
     >,
+    validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): boolean {
     const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
@@ -224,13 +258,18 @@ export class ReturnedLoansResponseProcessingService {
       );
       return false;
     }
-    const validationErrors = returnedLoanDetailRecord.validate();
+    const validationErrors = returnedLoanDetailRecord.validate({
+      validReturnReasons: validationLookups.validReturnReasons,
+    });
     if (validationErrors.length) {
       processSummary.error(
         `Validation errors for returned loan detail record at line ${returnedLoanDetailRecord.lineNumber}: ${validationErrors.join(", ")}.`,
       );
     }
-    const addressValidationErrors = addressDetailRecord.validate();
+    const addressValidationErrors = addressDetailRecord.validate({
+      genderValues: validationLookups.genderValues,
+      provinceCodeValues: validationLookups.provinceCodeValues,
+    });
     if (addressValidationErrors.length) {
       processSummary.error(
         `Validation errors for address detail record at line ${addressDetailRecord.lineNumber}: ${addressValidationErrors.join(", ")}.`,

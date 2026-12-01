@@ -38,12 +38,35 @@ export enum ReturnedLoanInterestRateType {
 export const RETURNED_LOANS_RESPONSE_DATE_FORMAT = "YYYYMMDD";
 
 /**
+ * Country value for Canada.
+ */
+export const COUNTRY_CANADA = "CANADA";
+
+/**
  * Returned loans response downloaded file.
  */
 export interface ReturnedLoansDownloadResponse {
   addressDetailRecords: ReturnedLoansResponseFileAddressDetail[];
   returnedLoanDetailRecords: ReturnedLoansResponseFileReturnedLoanDetail[];
   unknownRecords: ReturnedLoansResponseFileDetail[];
+}
+
+/**
+ * System lookup keys used to validate the returned loans response records.
+ */
+export interface ReturnedLoansResponseValidationLookups {
+  /**
+   * Valid customer gender keys.
+   */
+  genderValues: string[];
+  /**
+   * Valid Canadian province codes.
+   */
+  provinceCodeValues: string[];
+  /**
+   * Valid returned loan return reasons.
+   */
+  validReturnReasons: string[];
 }
 
 /**
