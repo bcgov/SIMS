@@ -8,8 +8,9 @@ import {
   Application,
   NotificationMessageType,
   Notification,
+  Restriction,
 } from "@sims/sims-db";
-import { EntityManager } from "typeorm";
+import { EntityManager, In } from "typeorm";
 import { ECertNotification } from "../e-cert-notification";
 import {
   ECertFailedValidation,
@@ -147,6 +148,17 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
     additionalInfo?: unknown,
   ): Promise<void> {
     const restrictionCodes = additionalInfo as RestrictionCode[];
+    // Restriction descriptions are not part of the e-Cert validation result and are retrieved by code.
+    const restrictions = await entityManager.getRepository(Restriction).find({
+      select: { id: true, restrictionCode: true, description: true },
+      where: { restrictionCode: In(restrictionCodes) },
+    });
+    const restrictionDescriptions = new Map(
+      restrictions.map(
+        (restriction) =>
+          [restriction.restrictionCode, restriction.description] as const,
+      ),
+    );
     const application = await entityManager
       .getRepository(Application)
       .findOneOrFail({
@@ -207,6 +219,7 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
           application.currentAssessment.offering.institutionLocation.name,
         programName:
           application.currentAssessment.offering.educationProgram.name,
+        restrictionDescription: restrictionDescriptions.get(restrictionCode),
         metadata: {
           disbursementId: eCertDisbursement.disbursement.id,
           restrictionCode,

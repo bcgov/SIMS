@@ -347,6 +347,7 @@ export interface InstitutionRestrictionBlockingApplicationNotification {
   institutionOperatingName: string;
   locationName: string;
   programName: string;
+  restrictionDescription: string;
   metadata:
     | { assessmentId: number; restrictionCode: RestrictionCode }
     | { disbursementId: number; restrictionCode: RestrictionCode };

@@ -111,13 +111,13 @@ describe(
       sharedMinistryUser = await db.user.save(createFakeUser());
       [susRestriction, lscRestriction] = await Promise.all([
         db.restriction.findOne({
-          select: { id: true },
+          select: { id: true, restrictionCode: true, description: true },
           where: {
             restrictionCode: RestrictionCode.SUS,
           },
         }),
         db.restriction.findOne({
-          select: { id: true },
+          select: { id: true, restrictionCode: true, description: true },
           where: {
             restrictionCode: RestrictionCode.LSC,
           },
@@ -2007,6 +2007,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -2022,6 +2023,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           metadata: {
@@ -2191,6 +2193,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -2206,6 +2209,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           metadata: {
@@ -2366,46 +2370,47 @@ describe(
         });
         expect(unsentNotifications).toHaveLength(2);
         const student = application.student;
-        const expectedNotifications = [
-          RestrictionCode.LSC,
-          RestrictionCode.SUS,
-        ].map((restrictionCode) => ({
-          id: expect.any(Number),
-          messagePayload: {
-            email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
-            personalisation: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-              locationName: location.name,
+        const expectedNotifications = [lscRestriction, susRestriction].map(
+          (restriction) => ({
+            id: expect.any(Number),
+            messagePayload: {
+              email_address: MINISTRY_NOTIFICATION_EMAIL,
+              template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+              personalisation: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                givenNames: student.user.firstName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                programName: program.name,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: restriction.description,
+              },
             },
-          },
-          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
-          recipients: [MINISTRY_NOTIFICATION_EMAIL],
-          messageContent: {
-            params: {
-              dateTime: getPCTDateTimeWithTimezone(now),
-              lastName: student.user.lastName,
-              givenNames: student.user.firstName,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              studentEmail: student.user.email,
-              applicationNumber: application.applicationNumber,
-              programName: program.name,
-              institutionOperatingName: institution.operatingName,
-              locationName: location.name,
+            templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+            recipients: [MINISTRY_NOTIFICATION_EMAIL],
+            messageContent: {
+              params: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                givenNames: student.user.firstName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                programName: program.name,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: restriction.description,
+              },
             },
-          },
-          metadata: {
-            disbursementId: disbursement.id,
-            restrictionCode,
-          },
-        }));
+            metadata: {
+              disbursementId: disbursement.id,
+              restrictionCode: restriction.restrictionCode,
+            },
+          }),
+        );
         expect(unsentNotifications).toEqual(
           expect.arrayContaining(expectedNotifications),
         );
@@ -2524,6 +2529,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -2539,6 +2545,7 @@ describe(
               programName: program.name,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           metadata: {

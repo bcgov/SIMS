@@ -54,11 +54,19 @@ interface COERequiredNearEndDate {
 }
 
 /**
- * Represents an application blocked by institution restrictions with matched restriction codes.
+ * Institution restriction that is blocking an application.
+ */
+interface BlockingInstitutionRestriction {
+  code: RestrictionCode;
+  description: string;
+}
+
+/**
+ * Represents an application blocked by institution restrictions with matched restrictions.
  */
 interface ApplicationBlockedByRestriction {
   application: Application;
-  restrictionCodes: RestrictionCode[];
+  restrictions: BlockingInstitutionRestriction[];
 }
 
 /**
@@ -483,7 +491,7 @@ export class ApplicationService {
 
   /**
    * Get application that are blocked at accept assessment due to institution restrictions.
-   * @returns map of application id to application and matched restriction codes that blocked the assessment.
+   * @returns map of application id to application and matched restrictions that blocked the assessment.
    */
   async getApplicationsBlockedByInstitutionRestrictions(): Promise<
     Map<number, ApplicationBlockedByRestriction>
@@ -551,20 +559,34 @@ export class ApplicationService {
     if (!applicationIdsBlockedByInstitutionRestriction.size) {
       return new Map();
     }
+    // Details of the restrictions already loaded for the institutions, used in the notification.
+    const restrictionDetails = new Map<string, string>();
+    for (const application of applicationsPendingAcceptAssessment) {
+      for (const institutionRestriction of application.currentAssessment
+        .offering.institutionLocation.institution.restrictions) {
+        restrictionDetails.set(
+          institutionRestriction.restriction.restrictionCode,
+          institutionRestriction.restriction.description,
+        );
+      }
+    }
     // Extract the applications to be returned.
     const applicationsToReturn = applicationsPendingAcceptAssessment.filter(
       (application) =>
         applicationIdsBlockedByInstitutionRestriction.has(application.id),
     );
-    // Return the filtered applications along with their associated restriction codes as a Map.
+    // Return the filtered applications along with their associated restrictions as a Map.
     return new Map<number, ApplicationBlockedByRestriction>(
       applicationsToReturn.map((application) => [
         application.id,
         {
           application,
-          restrictionCodes: applicationIdsBlockedByInstitutionRestriction.get(
-            application.id,
-          ),
+          restrictions: applicationIdsBlockedByInstitutionRestriction
+            .get(application.id)
+            .map((code) => ({
+              code,
+              description: restrictionDetails.get(code),
+            })),
         },
       ]),
     );

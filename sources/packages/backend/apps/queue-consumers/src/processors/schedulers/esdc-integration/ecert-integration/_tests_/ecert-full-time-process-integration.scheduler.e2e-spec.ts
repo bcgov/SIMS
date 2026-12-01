@@ -133,13 +133,13 @@ describe(
         ]);
       [susRestriction, lscRestriction] = await Promise.all([
         db.restriction.findOne({
-          select: { id: true },
+          select: { id: true, restrictionCode: true, description: true },
           where: {
             restrictionCode: RestrictionCode.SUS,
           },
         }),
         db.restriction.findOne({
-          select: { id: true },
+          select: { id: true, restrictionCode: true, description: true },
           where: {
             restrictionCode: RestrictionCode.LSC,
           },
@@ -2562,6 +2562,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2577,6 +2578,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2672,6 +2674,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2687,6 +2690,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2868,6 +2872,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2883,6 +2888,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2978,6 +2984,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -2993,6 +3000,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -3155,46 +3163,47 @@ describe(
         });
         expect(allNotifications).toHaveLength(2);
         const student = application.student;
-        const expectedNotifications = [
-          RestrictionCode.LSC,
-          RestrictionCode.SUS,
-        ].map((restrictionCode) => ({
-          id: expect.any(Number),
-          messagePayload: {
-            email_address: MINISTRY_NOTIFICATION_EMAIL,
-            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
-            personalisation: {
-              applicationNumber: application.applicationNumber,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              dateTime: expect.any(String),
-              givenNames: student.user.firstName,
-              institutionOperatingName: institution.operatingName,
-              lastName: student.user.lastName,
-              locationName: location.name,
-              programName: program.name,
-              studentEmail: student.user.email,
+        const expectedNotifications = [lscRestriction, susRestriction].map(
+          (restriction) => ({
+            id: expect.any(Number),
+            messagePayload: {
+              email_address: MINISTRY_NOTIFICATION_EMAIL,
+              template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+              personalisation: {
+                applicationNumber: application.applicationNumber,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                dateTime: expect.any(String),
+                givenNames: student.user.firstName,
+                institutionOperatingName: institution.operatingName,
+                lastName: student.user.lastName,
+                locationName: location.name,
+                restrictionDescription: restriction.description,
+                programName: program.name,
+                studentEmail: student.user.email,
+              },
             },
-          },
-          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
-          recipients: [MINISTRY_NOTIFICATION_EMAIL],
-          messageContent: {
-            params: {
-              applicationNumber: application.applicationNumber,
-              birthDate: getDateOnlyFormat(student.birthDate),
-              dateTime: expect.any(String),
-              givenNames: student.user.firstName,
-              institutionOperatingName: institution.operatingName,
-              lastName: student.user.lastName,
-              locationName: location.name,
-              programName: program.name,
-              studentEmail: student.user.email,
+            templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+            recipients: [MINISTRY_NOTIFICATION_EMAIL],
+            messageContent: {
+              params: {
+                applicationNumber: application.applicationNumber,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                dateTime: expect.any(String),
+                givenNames: student.user.firstName,
+                institutionOperatingName: institution.operatingName,
+                lastName: student.user.lastName,
+                locationName: location.name,
+                restrictionDescription: restriction.description,
+                programName: program.name,
+                studentEmail: student.user.email,
+              },
             },
-          },
-          metadata: {
-            disbursementId: disbursement.id,
-            restrictionCode,
-          },
-        }));
+            metadata: {
+              disbursementId: disbursement.id,
+              restrictionCode: restriction.restrictionCode,
+            },
+          }),
+        );
         expect(allNotifications).toEqual(
           expect.arrayContaining(expectedNotifications),
         );
@@ -3310,6 +3319,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },
@@ -3325,6 +3335,7 @@ describe(
               institutionOperatingName: institution.operatingName,
               lastName: student.user.lastName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
               programName: program.name,
               studentEmail: student.user.email,
             },

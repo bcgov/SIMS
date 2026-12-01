@@ -89,13 +89,13 @@ describe(
         { emailContacts: [MINISTRY_EMAIL_ADDRESS] },
       );
       susRestriction = await db.restriction.findOne({
-        select: { id: true },
+        select: { id: true, description: true },
         where: {
           restrictionCode: RestrictionCode.SUS,
         },
       });
       lscRestriction = await db.restriction.findOne({
-        select: { id: true },
+        select: { id: true, description: true },
         where: {
           restrictionCode: RestrictionCode.LSC,
         },
@@ -1416,6 +1416,7 @@ describe(
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1431,6 +1432,7 @@ describe(
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           metadata: {
@@ -1641,6 +1643,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: lscRestriction.description,
               },
             },
             templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1656,6 +1659,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: lscRestriction.description,
               },
             },
             metadata: {
@@ -1766,6 +1770,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: susRestriction.description,
               },
             },
             templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1781,6 +1786,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: susRestriction.description,
               },
             },
             metadata: {
@@ -1805,6 +1811,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: lscRestriction.description,
               },
             },
             templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1820,6 +1827,7 @@ describe(
                 applicationNumber: application.applicationNumber,
                 institutionOperatingName: institution.operatingName,
                 locationName: location.name,
+                restrictionDescription: lscRestriction.description,
               },
             },
             metadata: {
@@ -1899,6 +1907,7 @@ describe(
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1914,6 +1923,7 @@ describe(
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
               locationName: location.name,
+              restrictionDescription: lscRestriction.description,
             },
           },
           metadata: {

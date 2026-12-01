@@ -35,8 +35,8 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
     }
     const notifications: InstitutionRestrictionBlockingApplicationNotification[] =
       [];
-    for (const [, { application, restrictionCodes }] of applications.entries()) {
-      for (const restrictionCode of restrictionCodes) {
+    for (const [, { application, restrictions }] of applications.entries()) {
+      for (const restriction of restrictions) {
         notifications.push({
           givenNames: application.student.user.firstName,
           lastName: application.student.user.lastName,
@@ -44,15 +44,16 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
           birthDate: application.student.birthDate,
           applicationNumber: application.applicationNumber,
           institutionOperatingName:
-            application.currentAssessment.offering.institutionLocation.institution
-              .operatingName,
+            application.currentAssessment.offering.institutionLocation
+              .institution.operatingName,
           locationName:
             application.currentAssessment.offering.institutionLocation.name,
           programName:
             application.currentAssessment.offering.educationProgram.name,
+          restrictionDescription: restriction.description,
           metadata: {
             assessmentId: application.currentAssessment.id,
-            restrictionCode,
+            restrictionCode: restriction.code,
           },
         });
       }

@@ -1878,6 +1878,7 @@ export class NotificationActionsService {
               institutionOperatingName: notification.institutionOperatingName,
               locationName: notification.locationName,
               programName: notification.programName,
+              restrictionDescription: notification.restrictionDescription,
             },
           },
           metadata: notification.metadata,
