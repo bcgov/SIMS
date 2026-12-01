@@ -685,10 +685,8 @@
 
 // Formio table with borders on every cell, for static tables inside HTML elements.
 // The class is applied directly to the table element.
-// Bootstrap Reboot is not loaded, so the cell border style must be set explicitly.
 .formio-grid-table {
   border-collapse: collapse;
-  // Space between the table and the surrounding content, such as list items.
   margin: 1rem 0;
 }
 
@@ -696,7 +694,6 @@
 .formio-grid-table td {
   border: 1px solid $common-border-color;
   padding: 8px 12px;
-  // Headers are centered by default, keep them aligned with the data cells.
   text-align: left;
 }
 

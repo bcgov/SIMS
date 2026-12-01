@@ -18,10 +18,10 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
     app = nestApplication;
   });
 
-  it(`Should get supplementary data for ${KnownSupplementaryDataKey.EmployerCategories} ordered by priority when the data key is requested.`, async () => {
+  it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories} ordered by priority when the data key is requested.`, async () => {
     // Arrange
     const endpoint = getEndpoint({
-      dataKeys: [KnownSupplementaryDataKey.EmployerCategories],
+      dataKeys: [KnownSupplementaryDataKey.BCLFEmployerCategories],
     });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
@@ -32,7 +32,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.OK)
       .expect({
         formData: {
-          employerCategories: [
+          bclfEmployerCategories: [
             { lookupKey: "healthAuthority", lookupValue: "Health authority" },
             { lookupKey: "publicSchool", lookupValue: "Public school" },
             { lookupKey: "firstNations", lookupValue: "First nations" },
@@ -49,10 +49,10 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       });
   });
 
-  it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunities} when the data key is requested.`, async () => {
+  it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities} when the data key is requested.`, async () => {
     // Arrange
     const endpoint = getEndpoint({
-      dataKeys: [KnownSupplementaryDataKey.UnderservedCommunities],
+      dataKeys: [KnownSupplementaryDataKey.BCLFUnderservedCommunities],
     });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
@@ -63,17 +63,17 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.OK);
 
     // Assert
-    expect(response.body.formData.underservedCommunities).toEqual(
+    expect(response.body.formData.bclfUnderservedCommunities).toEqual(
       expect.arrayContaining([
         { lookupKey: "100MileHouse", lookupValue: "100 Mile House" },
       ]),
     );
   });
 
-  it(`Should get supplementary data for ${KnownSupplementaryDataKey.WorksWithChildrenOccupations} when the data key is requested.`, async () => {
+  it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations} when the data key is requested.`, async () => {
     // Arrange
     const endpoint = getEndpoint({
-      dataKeys: [KnownSupplementaryDataKey.WorksWithChildrenOccupations],
+      dataKeys: [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations],
     });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
@@ -84,7 +84,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.OK);
 
     // Assert
-    const occupations = response.body.formData.worksWithChildrenOccupations;
+    const occupations = response.body.formData.bclfWorksWithChildrenOccupations;
     expect(occupations).toHaveLength(7);
     expect(occupations).toEqual(
       expect.arrayContaining([
@@ -93,10 +93,10 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
     );
   });
 
-  it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunityOccupations} when the data key is requested.`, async () => {
+  it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations} when the data key is requested.`, async () => {
     // Arrange
     const endpoint = getEndpoint({
-      dataKeys: [KnownSupplementaryDataKey.UnderservedCommunityOccupations],
+      dataKeys: [KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations],
     });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
@@ -108,7 +108,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
 
     // Assert
     const occupations =
-      response.body.formData.worksInUnderservedCommunitiesOccupations;
+      response.body.formData.bclfWorksInUnderservedCommunitiesOccupations;
     expect(occupations).toHaveLength(12);
     expect(occupations).toEqual(
       expect.arrayContaining([
@@ -131,7 +131,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.BAD_REQUEST)
       .expect({
         message: [
-          "each value in dataKeys must be one of the following values: underservedCommunities, employerCategories, worksWithChildrenOccupations, worksInUnderservedCommunitiesOccupations",
+          "each value in dataKeys must be one of the following values: bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfWorksInUnderservedCommunitiesOccupations",
         ],
         error: "Bad Request",
         statusCode: HttpStatus.BAD_REQUEST,
@@ -150,7 +150,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.BAD_REQUEST)
       .expect({
         message: [
-          "each value in dataKeys must be one of the following values: underservedCommunities, employerCategories, worksWithChildrenOccupations, worksInUnderservedCommunitiesOccupations",
+          "each value in dataKeys must be one of the following values: bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfWorksInUnderservedCommunitiesOccupations",
         ],
         error: "Bad Request",
         statusCode: HttpStatus.BAD_REQUEST,
@@ -169,7 +169,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.BAD_REQUEST)
       .expect({
         message: [
-          "each value in dataKeys must be one of the following values: underservedCommunities, employerCategories, worksWithChildrenOccupations, worksInUnderservedCommunitiesOccupations",
+          "each value in dataKeys must be one of the following values: bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfWorksInUnderservedCommunitiesOccupations",
           "dataKeys must contain no more than 10 elements",
           "dataKeys must contain at least 1 elements",
         ],
@@ -181,7 +181,7 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
   it("Should throw a forbidden exception when a student requests the Ministry supplementary data.", async () => {
     // Arrange
     const endpoint = getEndpoint({
-      dataKeys: [KnownSupplementaryDataKey.EmployerCategories],
+      dataKeys: [KnownSupplementaryDataKey.BCLFEmployerCategories],
     });
     const studentToken = await getStudentToken(
       FakeStudentUsersTypes.FakeStudentUserType1,

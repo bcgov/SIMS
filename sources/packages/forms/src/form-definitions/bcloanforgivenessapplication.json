@@ -11,7 +11,7 @@
     {
       "label": "Underserved communities",
       "persistent": "client-only",
-      "key": "underservedCommunities",
+      "key": "bclfUnderservedCommunities",
       "tags": [
         "supplementary-data",
         "supplementary-data-read-only"
@@ -23,7 +23,7 @@
     {
       "label": "Employer categories",
       "persistent": "client-only",
-      "key": "employerCategories",
+      "key": "bclfEmployerCategories",
       "tags": [
         "supplementary-data",
         "supplementary-data-read-only"
@@ -35,7 +35,7 @@
     {
       "label": "Works with children occupations",
       "persistent": "client-only",
-      "key": "worksWithChildrenOccupations",
+      "key": "bclfWorksWithChildrenOccupations",
       "tags": [
         "supplementary-data",
         "supplementary-data-read-only"
@@ -47,7 +47,7 @@
     {
       "label": "Works in underserved communities occupations",
       "persistent": "client-only",
-      "key": "worksInUnderservedCommunitiesOccupations",
+      "key": "bclfWorksInUnderservedCommunitiesOccupations",
       "tags": [
         "supplementary-data",
         "supplementary-data-read-only"
@@ -101,7 +101,7 @@
               "value": ""
             }
           ],
-          "content": "<ol>\r\n  <li>You must not be in full-time studies.</li>\r\n  <li>You must be in repayment of your BC student loan.</li>\r\n  <li>Both your British Columbia and Canada (if applicable) student loans must not be restricted, in default, delinquent or impacted by bankruptcy.</li>\r\n  <li>If you do not achieve the minimum of 100 hours of service, you will be removed from the program and you will be responsible for payment.</li>\r\n  <li>The Province will forgive the outstanding B.C. portion of your Canada-B.C. integrated student loan debt at a rate of 20% per year for up to five years if you are employed in an eligible occupation at a publicly funded facility in British Columbia either in an eligible underserved community or working with children, and providing equal to or greater than 400 hours of in-person service. If you provide between 100 and 399 hours of in-person service in a given year, the outstanding portion of your loan will be forgiven at the prorated rate indicated below:</li>\r\n\r\n<table class=\"formio-grid-table\">\r\n  <thead>\r\n    <tr>\r\n      <th>Hours of In-Person Service</th>\r\n      <th>Percentage Debt Forgiveness</th>\r\n    </tr>\r\n  </thead>\r\n  <tbody>\r\n    <tr><td>0 to 99</td><td>0</td></tr>\r\n    <tr><td>100 to 249</td><td>10</td></tr>\r\n    <tr><td>250 to 399</td><td>15</td></tr>\r\n    <tr><td>400+</td><td>20</td></tr>\r\n  </tbody>\r\n</table>\r\n\r\n\r\n  <li>You may leave and re-enter the program if you still have B.C. Student Loan debt and meet all the program requirements. Upon re-entry the program restarts the 5 year program length and you will receive up to 20% of any remaining B.C. Student Loan debt per year.</li>\r\n  <li>One year after your initial program registration date (your “anniversary date”), you will be required to submit a signed employment letter from your employer, health authority or contractor documenting your hours of in-person service at a publicly funded facility in British Columbia either in an eligible underserved community or working with children. You will receive notification requesting your employment letter one month prior to your anniversary date, and you will have 45 days after your anniversary date to submit. Failure to submit a signed employment letter after 45 days will result in your removal from the program.</li>\r\n  <li>BC Loan Forgiveness will be paid on the B.C. portion of your Canada-B.C. integrated student loan principal amount for the one year period beginning the date you were approved and registered in the program by StudentAid BC. The amount will vary depending on the number of in-person service hours delivered as indicated above.</li>\r\n</ol>",
+          "content": "<ol>\r\n  <li>You must not be in full-time studies.</li>\r\n  <li>You must be in repayment of your BC student loan.</li>\r\n  <li>Both your British Columbia and Canada (if applicable) student loans must not be restricted, in default, delinquent or impacted by bankruptcy.</li>\r\n  <li>If you do not achieve the minimum of 100 hours of service, you will be removed from the program and you will be responsible for payment.</li>\r\n  <li>The Province will forgive the outstanding B.C. portion of your Canada-B.C. integrated student loan debt at a rate of 20% per year for up to five years if you are employed in an eligible occupation at a publicly funded facility in British Columbia either in an eligible underserved community or working with children, and providing equal to or greater than 400 hours of in-person service. If you provide between 100 and 399 hours of in-person service in a given year, the outstanding portion of your loan will be forgiven at the prorated rate indicated below:\r\n    <table class=\"formio-grid-table\">\r\n      <thead>\r\n        <tr>\r\n          <th>Hours of In-Person Service</th>\r\n          <th>Percentage Debt Forgiveness</th>\r\n        </tr>\r\n      </thead>\r\n      <tbody>\r\n        <tr><td>0 to 99</td><td>0</td></tr>\r\n        <tr><td>100 to 249</td><td>10</td></tr>\r\n        <tr><td>250 to 399</td><td>15</td></tr>\r\n        <tr><td>400+</td><td>20</td></tr>\r\n      </tbody>\r\n    </table>\r\n  </li>\r\n  <li>You may leave and re-enter the program if you still have B.C. Student Loan debt and meet all the program requirements. Upon re-entry the program restarts the 5 year program length and you will receive up to 20% of any remaining B.C. Student Loan debt per year.</li>\r\n  <li>One year after your initial program registration date (your “anniversary date”), you will be required to submit a signed employment letter from your employer, health authority or contractor documenting your hours of in-person service at a publicly funded facility in British Columbia either in an eligible underserved community or working with children. You will receive notification requesting your employment letter one month prior to your anniversary date, and you will have 45 days after your anniversary date to submit. Failure to submit a signed employment letter after 45 days will result in your removal from the program.</li>\r\n  <li>BC Loan Forgiveness will be paid on the B.C. portion of your Canada-B.C. integrated student loan principal amount for the one year period beginning the date you were approved and registered in the program by StudentAid BC. The amount will vary depending on the number of in-person service hours delivered as indicated above.</li>\r\n</ol>",
           "refreshOnChange": false,
           "customClass": "formio-bordered flexible-width-formio-bordered",
           "key": "html2",
@@ -112,8 +112,8 @@
       ]
     },
     {
-      "label": "Employment Information",
-      "title": "Employment Information",
+      "label": "Employment information",
+      "title": "Employment information",
       "collapsible": false,
       "key": "employmentInformationPanel",
       "type": "panel",
@@ -172,13 +172,13 @@
               "name": "Populate employer category radio options",
               "trigger": {
                 "type": "javascript",
-                "javascript": "result = !!data.employerCategories;"
+                "javascript": "result = !!data.bclfEmployerCategories;"
               },
               "actions": [
                 {
                   "name": "Populate employer category options",
                   "type": "customAction",
-                  "customAction": "component.values = data.employerCategories.map((employerCategory) => ({\r\n  value: employerCategory.lookupKey,\r\n  label: employerCategory.lookupValue,\r\n}));"
+                  "customAction": "component.values = data.bclfEmployerCategories.map((employerCategory) => ({\r\n  value: employerCategory.lookupKey,\r\n  label: employerCategory.lookupValue,\r\n}));"
                 }
               ]
             }
@@ -209,6 +209,9 @@
           },
           "applyMaskOn": "change",
           "tableView": true,
+          "validate": {
+            "required": true
+          },
           "validateWhenHidden": false,
           "key": "employmentStartDate",
           "type": "textfield",
@@ -288,7 +291,7 @@
           ],
           "validate": {
             "required": true,
-            "custom": "const atLeastOneYes =\r\n  data.worksWithChildren === \"yes\" || data.worksInUnderservedCommunity === \"yes\";\r\nvalid = atLeastOneYes\r\n  ? true\r\n  : \"At least one “Yes” response is required for the Working with Children or Underserved Community questions.\";"
+            "custom": "const bothNo =\r\n  data.worksWithChildren === \"no\" && data.worksInUnderservedCommunity === \"no\";\r\nvalid =\r\n  !bothNo\r\n    ? true\r\n    : \"At least one “Yes” response is required for the Working with Children or Underserved Community questions.\";"
           },
           "validateWhenHidden": false,
           "key": "worksInUnderservedCommunity",
@@ -302,12 +305,15 @@
           "tableView": true,
           "dataSrc": "custom",
           "data": {
-            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.worksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.worksInUnderservedCommunitiesOccupations;\r\n}\r\n\r\nvalues = (occupations || []).map((occupation) => ({\r\n  label: occupation.lookupValue,\r\n  value: occupation.lookupKey,\r\n}));"
+            "custom": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfWorksInUnderservedCommunitiesOccupations;\r\n}\r\n\r\nvalues = (occupations || []).map((occupation) => ({\r\n  label: occupation.lookupValue,\r\n  value: occupation.lookupKey,\r\n}));"
           },
           "valueProperty": "value",
-          "refreshOn": "worksInUnderservedCommunitiesOccupations",
+          "calculateValue": "let occupations = [];\r\nif (data.worksWithChildren === \"yes\") {\r\n  occupations = data.bclfWorksWithChildrenOccupations;\r\n} else if (data.worksInUnderservedCommunity === \"yes\") {\r\n  occupations = data.bclfWorksInUnderservedCommunitiesOccupations;\r\n}\r\n\r\nvalue =\r\n  !occupations?.length ||\r\n  occupations.some((occupation) => occupation.lookupKey === data.occupation)\r\n    ? data.occupation\r\n    : \"\";",
           "customOptions": {
             "searchResultLimit": -1
+          },
+          "validate": {
+            "required": true
           },
           "validateWhenHidden": false,
           "key": "occupation",
@@ -322,12 +328,15 @@
           "tableView": true,
           "dataSrc": "custom",
           "data": {
-            "custom": "return (data.underservedCommunities || []).map((underservedCommunity) => ({\r\n  label: underservedCommunity.lookupValue,\r\n  value: underservedCommunity.lookupKey,\r\n}));"
+            "custom": "return (data.bclfUnderservedCommunities || []).map((underservedCommunity) => ({\r\n  label: underservedCommunity.lookupValue,\r\n  value: underservedCommunity.lookupKey,\r\n}));"
           },
           "valueProperty": "value",
-          "refreshOn": "underservedCommunities",
+          "refreshOn": "bclfUnderservedCommunities",
           "customOptions": {
             "searchResultLimit": -1
+          },
+          "validate": {
+            "required": true
           },
           "validateWhenHidden": false,
           "key": "underservedCommunity",
@@ -553,7 +562,7 @@
       "hideLabel": true,
       "disabled": true,
       "tableView": true,
-      "defaultValue": "PLACEHOLDER FIELD ------- awaiting confirmed wording from policy and legal.\n\n<strong>Collection and use of information.</strong> The information included in this form and authorized above is collected under Sections 26c and 26e of the Freedom of Information and Protection of Privacy Act, and under the authority of the Canada Student Financial Assistance Act, R.S.C. 1994, Chapter C-28 and StudentAid BC. The information provided will be used to determine eligibility for a benefit through StudentAid BC and for statistical and evaluation purposes. If you have any questions about the collection and use of this information, contact the Executive Director, StudentAid BC, Ministry of Post- Secondary Education and Labour, PO Box 9173, Stn Prov Govt, Victoria B.C., V8W 9H7, or <a href=\"mailto:StudentAidBC@gov.bc.ca\">StudentAidBC@gov.bc.ca.</a>",
+      "defaultValue": "PLACEHOLDER FIELD ------- awaiting confirmed wording from policy and legal.\n\n<strong>Collection and use of information.</strong> The information included in this form and authorized above is collected under Sections 26c and 26e of the Freedom of Information and Protection of Privacy Act, and under the authority of the Canada Student Financial Assistance Act, R.S.C. 1994, Chapter C-28 and StudentAid BC. The information provided will be used to determine eligibility for a benefit through StudentAid BC and for statistical and evaluation purposes. If you have any questions about the collection and use of this information, contact the Executive Director, StudentAid BC, Ministry of Post-Secondary Education and Labour, PO Box 9173, Stn Prov Govt, Victoria B.C., V8W 9H7, or <a href=\"mailto:StudentAidBC@gov.bc.ca\">StudentAidBC@gov.bc.ca</a>.",
       "persistent": false,
       "validateWhenHidden": false,
       "key": "textArea",

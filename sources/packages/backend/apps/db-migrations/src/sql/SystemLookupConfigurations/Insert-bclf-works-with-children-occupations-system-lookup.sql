@@ -26,43 +26,43 @@ FROM
     (
         VALUES
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Audiologist',
                 'audiologist',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Occupational therapist',
                 'occupationalTherapist',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Physiotherapist',
                 'physiotherapist',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'School psychologist',
                 'schoolPsychologist',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Speech language pathologist',
                 'speechLanguagePathologist',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Teacher of the deaf/hard of hearing or the visually impaired',
                 'teacherOfTheDeafHardOfHearingOrTheVisuallyImpaired',
                 1
             ),
             (
-                'Works with children occupations',
+                'BCLF works with children occupation',
                 'Technology educator',
                 'technologyEducator',
                 1

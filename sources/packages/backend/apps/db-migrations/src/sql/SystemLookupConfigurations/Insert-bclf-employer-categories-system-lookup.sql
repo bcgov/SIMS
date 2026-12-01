@@ -26,31 +26,31 @@ FROM
     (
         VALUES
             (
-                'Employer category',
+                'BCLF employer category',
                 'Health authority',
                 'healthAuthority',
                 1
             ),
             (
-                'Employer category',
+                'BCLF employer category',
                 'Public school',
                 'publicSchool',
                 2
             ),
             (
-                'Employer category',
+                'BCLF employer category',
                 'First nations',
                 'firstNations',
                 3
             ),
             (
-                'Employer category',
+                'BCLF employer category',
                 'Private employer',
                 'privateEmployer',
                 4
             ),
             (
-                'Employer category',
+                'BCLF employer category',
                 'Health authority affiliate',
                 'healthAuthorityAffiliate',
                 5

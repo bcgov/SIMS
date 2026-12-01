@@ -26,73 +26,73 @@ FROM
     (
         VALUES
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Audiologist',
                 'audiologist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Diagnostic medical sonographer',
                 'diagnosticMedicalSonographer',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Medical laboratory technologist',
                 'medicalLaboratoryTechnologist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Midwifery',
                 'midwifery',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Nursing (including licensed practical nursing, nurse practitioners, registered psychiatric nurses and registered nurses)',
                 'nursingIncludingLicensedPracticalNursingNurse',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Occupational therapist',
                 'occupationalTherapist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Physician, including residents',
                 'physicianIncludingResidents',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Physiotherapist',
                 'physiotherapist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Polysomnographer',
                 'polysomnographer',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Radiation therapist',
                 'radiationTherapist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Respiratory therapist',
                 'respiratoryTherapist',
                 1
             ),
             (
-                'Underserved community occupations',
+                'BCLF underserved community occupation',
                 'Speech language pathologist',
                 'speechLanguagePathologist',
                 1

@@ -1,4 +1,4 @@
 DELETE FROM
     sims.system_lookup_configurations
 WHERE
-    lookup_category = 'Employer category';
+    lookup_category = 'BCLF employer category';

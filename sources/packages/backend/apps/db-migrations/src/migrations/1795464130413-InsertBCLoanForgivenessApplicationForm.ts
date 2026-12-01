@@ -11,25 +11,25 @@ export class InsertBCLoanForgivenessApplicationForm1795464130413 implements Migr
     );
     await queryRunner.query(
       getSQLFileData(
-        "Insert-underserved-communities-system-lookup.sql",
+        "Insert-bclf-underserved-communities-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Insert-employer-categories-system-lookup.sql",
+        "Insert-bclf-employer-categories-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Insert-works-with-children-occupations-system-lookup.sql",
+        "Insert-bclf-works-with-children-occupations-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Insert-underserved-community-occupations-system-lookup.sql",
+        "Insert-bclf-underserved-community-occupations-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
@@ -38,25 +38,25 @@ export class InsertBCLoanForgivenessApplicationForm1795464130413 implements Migr
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
       getSQLFileData(
-        "Rollback-insert-underserved-community-occupations-system-lookup.sql",
+        "Rollback-insert-bclf-underserved-community-occupations-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Rollback-insert-works-with-children-occupations-system-lookup.sql",
+        "Rollback-insert-bclf-works-with-children-occupations-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Rollback-insert-employer-categories-system-lookup.sql",
+        "Rollback-insert-bclf-employer-categories-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );
     await queryRunner.query(
       getSQLFileData(
-        "Rollback-insert-underserved-communities-system-lookup.sql",
+        "Rollback-insert-bclf-underserved-communities-system-lookup.sql",
         "SystemLookupConfigurations",
       ),
     );

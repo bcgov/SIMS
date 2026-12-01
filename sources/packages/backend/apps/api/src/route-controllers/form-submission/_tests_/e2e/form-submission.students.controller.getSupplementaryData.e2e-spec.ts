@@ -428,11 +428,11 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     );
   });
 
-  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.UnderservedCommunities}.`, () => {
-    it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunities} when the data key is requested and no application is provided.`, async () => {
+  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities} when the data key is requested and no application is provided.`, async () => {
       // Arrange
       const endpoint = getEndpoint({
-        dataKeys: [KnownSupplementaryDataKey.UnderservedCommunities],
+        dataKeys: [KnownSupplementaryDataKey.BCLFUnderservedCommunities],
       });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
@@ -445,7 +445,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.OK);
 
       // Assert
-      const communities = response.body.formData.underservedCommunities;
+      const communities = response.body.formData.bclfUnderservedCommunities;
       expect(communities).toEqual(
         expect.arrayContaining([
           { lookupKey: "100MileHouse", lookupValue: "100 Mile House" },
@@ -462,11 +462,11 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     });
   });
 
-  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.EmployerCategories}.`, () => {
-    it(`Should get supplementary data for ${KnownSupplementaryDataKey.EmployerCategories} ordered by priority when the data key is requested and no application is provided.`, async () => {
+  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.BCLFEmployerCategories}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories} ordered by priority when the data key is requested and no application is provided.`, async () => {
       // Arrange
       const endpoint = getEndpoint({
-        dataKeys: [KnownSupplementaryDataKey.EmployerCategories],
+        dataKeys: [KnownSupplementaryDataKey.BCLFEmployerCategories],
       });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
@@ -479,7 +479,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.OK)
         .expect({
           formData: {
-            employerCategories: [
+            bclfEmployerCategories: [
               { lookupKey: "healthAuthority", lookupValue: "Health authority" },
               { lookupKey: "publicSchool", lookupValue: "Public school" },
               { lookupKey: "firstNations", lookupValue: "First nations" },
@@ -497,42 +497,11 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     });
   });
 
-  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.WorksWithChildrenOccupations}.`, () => {
-    it(`Should get supplementary data for ${KnownSupplementaryDataKey.WorksWithChildrenOccupations} when the data key is requested and no application is provided.`, async () => {
+  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations} when the data key is requested and no application is provided.`, async () => {
       // Arrange
       const endpoint = getEndpoint({
-        dataKeys: [KnownSupplementaryDataKey.WorksWithChildrenOccupations],
-      });
-      const studentToken = await getStudentToken(
-        FakeStudentUsersTypes.FakeStudentUserType1,
-      );
-
-      // Act
-      const response = await request(app.getHttpServer())
-        .get(endpoint)
-        .auth(studentToken, BEARER_AUTH_TYPE)
-        .expect(HttpStatus.OK);
-
-      // Assert
-      const occupations = response.body.formData.worksWithChildrenOccupations;
-      expect(occupations).toHaveLength(7);
-      expect(occupations).toEqual(
-        expect.arrayContaining([
-          { lookupKey: "audiologist", lookupValue: "Audiologist" },
-          {
-            lookupKey: "schoolPsychologist",
-            lookupValue: "School psychologist",
-          },
-        ]),
-      );
-    });
-  });
-
-  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.UnderservedCommunityOccupations}.`, () => {
-    it(`Should get supplementary data for ${KnownSupplementaryDataKey.UnderservedCommunityOccupations} when the data key is requested and no application is provided.`, async () => {
-      // Arrange
-      const endpoint = getEndpoint({
-        dataKeys: [KnownSupplementaryDataKey.UnderservedCommunityOccupations],
+        dataKeys: [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations],
       });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
@@ -546,7 +515,41 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
       // Assert
       const occupations =
-        response.body.formData.worksInUnderservedCommunitiesOccupations;
+        response.body.formData.bclfWorksWithChildrenOccupations;
+      expect(occupations).toHaveLength(7);
+      expect(occupations).toEqual(
+        expect.arrayContaining([
+          { lookupKey: "audiologist", lookupValue: "Audiologist" },
+          {
+            lookupKey: "schoolPsychologist",
+            lookupValue: "School psychologist",
+          },
+        ]),
+      );
+    });
+  });
+
+  describe(`Supplementary data validations for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations} when the data key is requested and no application is provided.`, async () => {
+      // Arrange
+      const endpoint = getEndpoint({
+        dataKeys: [
+          KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations,
+        ],
+      });
+      const studentToken = await getStudentToken(
+        FakeStudentUsersTypes.FakeStudentUserType1,
+      );
+
+      // Act
+      const response = await request(app.getHttpServer())
+        .get(endpoint)
+        .auth(studentToken, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK);
+
+      // Assert
+      const occupations =
+        response.body.formData.bclfWorksInUnderservedCommunitiesOccupations;
       expect(occupations).toHaveLength(12);
       expect(occupations).toEqual(
         expect.arrayContaining([
@@ -616,7 +619,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.BAD_REQUEST)
         .expect({
           message: [
-            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, underservedCommunities, employerCategories, worksWithChildrenOccupations, worksInUnderservedCommunitiesOccupations",
+            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfWorksInUnderservedCommunitiesOccupations",
             "dataKeys must contain no more than 10 elements",
             "dataKeys must contain at least 1 elements",
           ],
@@ -639,7 +642,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.BAD_REQUEST)
         .expect({
           message: [
-            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, underservedCommunities, employerCategories, worksWithChildrenOccupations, worksInUnderservedCommunitiesOccupations",
+            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfWorksInUnderservedCommunitiesOccupations",
           ],
           error: "Bad Request",
           statusCode: HttpStatus.BAD_REQUEST,

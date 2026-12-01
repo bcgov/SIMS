@@ -9,10 +9,10 @@ import {
   SupplementaryDataProgramYear,
   SupplementaryDataBaseLoader,
   SupplementaryDataScholasticStandingWithdrawals,
-  SupplementaryDataUnderservedCommunities,
-  SupplementaryDataEmployerCategories,
-  SupplementaryDataWorksWithChildrenOccupations,
-  SupplementaryDataUnderservedCommunityOccupations,
+  SupplementaryDataBCLFUnderservedCommunities,
+  SupplementaryDataBCLFEmployerCategories,
+  SupplementaryDataBCLFWorksWithChildrenOccupations,
+  SupplementaryDataBCLFUnderservedCommunityOccupations,
 } from ".";
 
 /**
@@ -30,19 +30,19 @@ export class SupplementaryDataLoader {
     private readonly supplementaryDataParents: SupplementaryDataParents,
     private readonly supplementaryDataProgramYear: SupplementaryDataProgramYear,
     private readonly supplementaryDataScholasticStandingWithdrawals: SupplementaryDataScholasticStandingWithdrawals,
-    private readonly supplementaryDataUnderservedCommunities: SupplementaryDataUnderservedCommunities,
-    private readonly supplementaryDataEmployerCategories: SupplementaryDataEmployerCategories,
-    private readonly supplementaryDataWorksWithChildrenOccupations: SupplementaryDataWorksWithChildrenOccupations,
-    private readonly supplementaryDataUnderservedCommunityOccupations: SupplementaryDataUnderservedCommunityOccupations,
+    private readonly supplementaryDataBCLFUnderservedCommunities: SupplementaryDataBCLFUnderservedCommunities,
+    private readonly supplementaryDataBCLFEmployerCategories: SupplementaryDataBCLFEmployerCategories,
+    private readonly supplementaryDataBCLFWorksWithChildrenOccupations: SupplementaryDataBCLFWorksWithChildrenOccupations,
+    private readonly supplementaryDataBCLFUnderservedCommunityOccupations: SupplementaryDataBCLFUnderservedCommunityOccupations,
   ) {
     this.dataLoaders = [
       this.supplementaryDataParents,
       this.supplementaryDataProgramYear,
       this.supplementaryDataScholasticStandingWithdrawals,
-      this.supplementaryDataUnderservedCommunities,
-      this.supplementaryDataEmployerCategories,
-      this.supplementaryDataWorksWithChildrenOccupations,
-      this.supplementaryDataUnderservedCommunityOccupations,
+      this.supplementaryDataBCLFUnderservedCommunities,
+      this.supplementaryDataBCLFEmployerCategories,
+      this.supplementaryDataBCLFWorksWithChildrenOccupations,
+      this.supplementaryDataBCLFUnderservedCommunityOccupations,
     ];
   }
 
