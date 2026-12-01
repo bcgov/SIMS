@@ -151,6 +151,13 @@ describe(
     beforeEach(async () => {
       jest.clearAllMocks();
       MockDate.reset();
+      // Ensures the private institution block is disabled by default, independently of the
+      // environment configuration, since the fake institutions are private by default.
+      jest.replaceProperty(
+        featureTogglesService,
+        "isPrivateInstitutionDisbursementBlocked",
+        false,
+      );
       // Ensures that every disbursement on database is cancelled allowing the e-Certs to
       // be generated with the data created for every specific scenario.
       await db.disbursementSchedule.update(
@@ -2991,12 +2998,6 @@ describe(
     });
 
     describe("Private institution disbursement block for full-time applications e-Cert generation", () => {
-      afterEach(() => {
-        // Restore the feature toggle to its original value, since the fake institutions
-        // are private by default and other tests would be affected by the block.
-        jest.restoreAllMocks();
-      });
-
       it(`Should not generate disbursement for a private institution when the ${BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT} feature toggle is enabled.`, async () => {
         // Arrange
         jest.replaceProperty(

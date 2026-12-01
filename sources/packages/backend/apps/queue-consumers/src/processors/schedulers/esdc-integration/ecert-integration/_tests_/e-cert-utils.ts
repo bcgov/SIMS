@@ -13,6 +13,7 @@ import {
 import {
   createFakeDisbursementValue,
   createFakeInstitution,
+  createFakeInstitutionLocation,
   createFakeMSFAANumber,
   E2EDataSources,
   MSFAAStates,
@@ -338,6 +339,11 @@ export async function saveApplicationDisbursementForInstitutionClassification(
       initialValues: { classification },
     }),
   );
+  // The offering location must belong to the institution, since the
+  // classification is read from the offering's location institution.
+  const institutionLocation = await db.institutionLocation.save(
+    createFakeInstitutionLocation({ institution }),
+  );
   // Student with valid SIN.
   const student = await saveFakeStudent(db.dataSource);
   // Valid MSFAA Number.
@@ -355,7 +361,7 @@ export async function saveApplicationDisbursementForInstitutionClassification(
   // Student application eligible for e-Cert.
   return saveFakeApplicationDisbursements(
     db.dataSource,
-    { institution, student, msfaaNumber },
+    { institution, institutionLocation, student, msfaaNumber },
     {
       offeringIntensity,
       applicationStatus: ApplicationStatus.Completed,
