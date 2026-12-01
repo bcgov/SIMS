@@ -226,7 +226,10 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       .expect({
         count: 5,
         results: [
-          getExpectedProgram(firstPendingProgram, ProgramRenewalStatus.Available),
+          getExpectedProgram(
+            firstPendingProgram,
+            ProgramRenewalStatus.Available,
+          ),
           getExpectedProgram(
             secondPendingProgram,
             ProgramRenewalStatus.Available,
@@ -318,12 +321,15 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       .expect({
         count: 1,
         results: [
-          getExpectedProgram(inactiveProgram, ProgramRenewalStatus.NotAvailable),
+          getExpectedProgram(
+            inactiveProgram,
+            ProgramRenewalStatus.NotAvailable,
+          ),
         ],
       });
   });
 
-  it(`Should return the inactive programs with renewal status "${ProgramRenewalStatus.NotAvailable}" when not renewed and "${ProgramRenewalStatus.Renewed}" when already renewed, even when the next program year has an active configuration.`, async () => {
+  it(`Should return the not renewed inactive programs as "${ProgramRenewalStatus.NotAvailable}" and the renewed inactive programs as "${ProgramRenewalStatus.Renewed}", even when the next program year has an active configuration.`, async () => {
     // Arrange
     const searchCriteria = faker.string.uuid();
     const inactiveNotRenewedProgram = await saveEducationProgram(
@@ -334,6 +340,9 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       renewableProgramConfiguration,
       { initialValues: { name: `Bravo ${searchCriteria}`, isActive: false } },
     );
+    // Program from the next program year, renewed from the inactive program above,
+    // making it renewed. Not returned since it belongs to a different program year
+    // and its name does not match the search criteria.
     await saveEducationProgram(nextProgramConfiguration, {
       precedingProgram: inactiveRenewedProgram,
     });

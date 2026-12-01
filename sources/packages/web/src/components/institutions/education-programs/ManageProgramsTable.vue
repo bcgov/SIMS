@@ -71,7 +71,7 @@
               >View</v-btn
             >
             <v-btn
-              v-if="allowEdit && allowProgramChanges && item.isActive"
+              v-if="canEditPrograms && item.isActive"
               color="primary"
               variant="outlined"
               :disabled="!canModifyPrograms"
@@ -198,6 +198,13 @@ const selectedProgramYear = ref<EducationProgramYearAPIOutDTO>();
  */
 const allowProgramChanges = computed(
   () => !!selectedProgramYear.value?.hasActiveProgramConfiguration,
+);
+/**
+ * Indicates if programs can be edited, which requires the edit action to be
+ * allowed and the selected program year to accept program changes.
+ */
+const canEditPrograms = computed(
+  () => props.allowEdit && allowProgramChanges.value,
 );
 
 // Selects the provided program year when it changes, for instance, when the
