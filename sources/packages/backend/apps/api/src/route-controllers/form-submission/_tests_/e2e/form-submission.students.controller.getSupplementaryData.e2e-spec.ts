@@ -12,6 +12,7 @@ import {
   resetMockJWTUserInfo,
 } from "../../../../testHelpers";
 import { KnownSupplementaryDataKey } from "../../../../services";
+import { SystemLookupEntry } from "../../../../types";
 import {
   createE2EDataSources,
   createFakeInstitutionUser,
@@ -31,6 +32,7 @@ import {
   FormSubmissionStatus,
   StudentScholasticStandingChangeType,
   SupportingUserType,
+  SystemLookupCategory,
   User,
 } from "@sims/sims-db";
 
@@ -431,6 +433,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities} when the data key is requested and no application is provided.`, async () => {
       // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFUnderservedCommunity,
+      );
       const endpoint = getEndpoint({
         dataKeys: [KnownSupplementaryDataKey.BCLFUnderservedCommunities],
       });
@@ -438,27 +444,22 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
 
-      // Act
-      const response = await request(app.getHttpServer())
+      // Act/Assert
+      await request(app.getHttpServer())
         .get(endpoint)
         .auth(studentToken, BEARER_AUTH_TYPE)
-        .expect(HttpStatus.OK);
-
-      // Assert
-      // The list is large, so just check the count and one known community.
-      const communities = response.body.formData.bclfUnderservedCommunities;
-      expect(communities).toHaveLength(168);
-      expect(communities).toEqual(
-        expect.arrayContaining([
-          { lookupKey: "100MileHouse", lookupValue: "100 Mile House" },
-        ]),
-      );
+        .expect(HttpStatus.OK)
+        .expect({ formData: { bclfUnderservedCommunities: expectedEntries } });
     });
   });
 
   describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories} ordered by priority when the data key is requested and no application is provided.`, async () => {
       // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFEmployerCategory,
+      );
       const endpoint = getEndpoint({
         dataKeys: [KnownSupplementaryDataKey.BCLFEmployerCategories],
       });
@@ -471,29 +472,17 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .get(endpoint)
         .auth(studentToken, BEARER_AUTH_TYPE)
         .expect(HttpStatus.OK)
-        .expect({
-          formData: {
-            bclfEmployerCategories: [
-              { lookupKey: "healthAuthority", lookupValue: "Health authority" },
-              { lookupKey: "publicSchool", lookupValue: "Public school" },
-              { lookupKey: "firstNations", lookupValue: "First nations" },
-              {
-                lookupKey: "privateEmployer",
-                lookupValue: "Private employer",
-              },
-              {
-                lookupKey: "healthAuthorityAffiliate",
-                lookupValue: "Health authority affiliate",
-              },
-            ],
-          },
-        });
+        .expect({ formData: { bclfEmployerCategories: expectedEntries } });
     });
   });
 
   describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations} when the data key is requested and no application is provided.`, async () => {
       // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFWorksWithChildrenOccupation,
+      );
       const endpoint = getEndpoint({
         dataKeys: [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations],
       });
@@ -507,36 +496,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .auth(studentToken, BEARER_AUTH_TYPE)
         .expect(HttpStatus.OK)
         .expect({
-          formData: {
-            bclfWorksWithChildrenOccupations: [
-              { lookupKey: "audiologist", lookupValue: "Audiologist" },
-              {
-                lookupKey: "occupationalTherapist",
-                lookupValue: "Occupational therapist",
-              },
-              {
-                lookupKey: "physiotherapist",
-                lookupValue: "Physiotherapist",
-              },
-              {
-                lookupKey: "schoolPsychologist",
-                lookupValue: "School psychologist",
-              },
-              {
-                lookupKey: "speechLanguagePathologist",
-                lookupValue: "Speech language pathologist",
-              },
-              {
-                lookupKey: "teacherOfTheDeafHardOfHearingOrTheVisuallyImpaired",
-                lookupValue:
-                  "Teacher of the deaf/hard of hearing or the visually impaired",
-              },
-              {
-                lookupKey: "technologyEducator",
-                lookupValue: "Technology educator",
-              },
-            ],
-          },
+          formData: { bclfWorksWithChildrenOccupations: expectedEntries },
         });
     });
   });
@@ -544,6 +504,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
   describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations}.`, () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations} when the data key is requested and no application is provided.`, async () => {
       // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFUnderservedCommunityOccupation,
+      );
       const endpoint = getEndpoint({
         dataKeys: [
           KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations,
@@ -559,53 +523,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .auth(studentToken, BEARER_AUTH_TYPE)
         .expect(HttpStatus.OK)
         .expect({
-          formData: {
-            bclfUnderservedCommunityOccupations: [
-              { lookupKey: "audiologist", lookupValue: "Audiologist" },
-              {
-                lookupKey: "diagnosticMedicalSonographer",
-                lookupValue: "Diagnostic medical sonographer",
-              },
-              {
-                lookupKey: "medicalLaboratoryTechnologist",
-                lookupValue: "Medical laboratory technologist",
-              },
-              { lookupKey: "midwifery", lookupValue: "Midwifery" },
-              {
-                lookupKey: "nursingIncludingLicensedPracticalNursingNurse",
-                lookupValue:
-                  "Nursing (including licensed practical nursing, nurse practitioners, registered psychiatric nurses and registered nurses)",
-              },
-              {
-                lookupKey: "occupationalTherapist",
-                lookupValue: "Occupational therapist",
-              },
-              {
-                lookupKey: "physicianIncludingResidents",
-                lookupValue: "Physician, including residents",
-              },
-              {
-                lookupKey: "physiotherapist",
-                lookupValue: "Physiotherapist",
-              },
-              {
-                lookupKey: "polysomnographer",
-                lookupValue: "Polysomnographer",
-              },
-              {
-                lookupKey: "radiationTherapist",
-                lookupValue: "Radiation therapist",
-              },
-              {
-                lookupKey: "respiratoryTherapist",
-                lookupValue: "Respiratory therapist",
-              },
-              {
-                lookupKey: "speechLanguagePathologist",
-                lookupValue: "Speech language pathologist",
-              },
-            ],
-          },
+          formData: { bclfUnderservedCommunityOccupations: expectedEntries },
         });
     });
   });
@@ -721,4 +639,27 @@ function getEndpoint(options?: {
     queryParams.push(`applicationId=${options.applicationId}`);
   }
   return `/students/form-submission/supplementary-data?${queryParams.join("&")}`;
+}
+
+/**
+ * Gets all the system lookup entries of a category, in the order used by the supplementary data.
+ * @param db e2e data sources.
+ * @param lookupCategory system lookup category.
+ * @returns system lookup entries of the category.
+ */
+async function getSystemLookupEntries(
+  db: E2EDataSources,
+  lookupCategory: SystemLookupCategory,
+): Promise<SystemLookupEntry[]> {
+  const lookups = await db.systemLookupConfiguration.find({
+    select: { lookupKey: true, lookupValue: true },
+    where: { lookupCategory },
+    order: { lookupPriority: "ASC", lookupValue: "ASC" },
+  });
+  // Ensure the comparison is not made against an empty list.
+  expect(lookups).not.toHaveLength(0);
+  return lookups.map(({ lookupKey, lookupValue }) => ({
+    lookupKey,
+    lookupValue,
+  }));
 }

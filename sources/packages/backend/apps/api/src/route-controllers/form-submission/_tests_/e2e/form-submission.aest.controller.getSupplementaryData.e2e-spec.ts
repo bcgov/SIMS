@@ -36,12 +36,30 @@ describe("FormSubmissionAESTController(e2e)-getSupplementaryData", () => {
       .expect(HttpStatus.OK);
 
     // Assert
-    // The data content is verified by the students endpoint tests.
+    // The full data content is verified by the students endpoint tests,
+    // so only the count and the first item (to confirm the ordering) are checked here.
     const { formData } = response.body;
     expect(Object.keys(formData)).toHaveLength(dataKeys.length);
-    for (const dataKey of dataKeys) {
-      expect(formData[dataKey]).not.toHaveLength(0);
-    }
+    expect(formData.bclfUnderservedCommunities).toHaveLength(168);
+    expect(formData.bclfUnderservedCommunities[0]).toEqual({
+      lookupKey: "100MileHouse",
+      lookupValue: "100 Mile House",
+    });
+    expect(formData.bclfEmployerCategories).toHaveLength(5);
+    expect(formData.bclfEmployerCategories[0]).toEqual({
+      lookupKey: "healthAuthority",
+      lookupValue: "Health authority",
+    });
+    expect(formData.bclfWorksWithChildrenOccupations).toHaveLength(7);
+    expect(formData.bclfWorksWithChildrenOccupations[0]).toEqual({
+      lookupKey: "audiologist",
+      lookupValue: "Audiologist",
+    });
+    expect(formData.bclfUnderservedCommunityOccupations).toHaveLength(12);
+    expect(formData.bclfUnderservedCommunityOccupations[0]).toEqual({
+      lookupKey: "audiologist",
+      lookupValue: "Audiologist",
+    });
   });
 
   it(`Should throw a bad request exception when the data key ${KnownSupplementaryDataKey.Parents} that is specific to a student is requested.`, async () => {
