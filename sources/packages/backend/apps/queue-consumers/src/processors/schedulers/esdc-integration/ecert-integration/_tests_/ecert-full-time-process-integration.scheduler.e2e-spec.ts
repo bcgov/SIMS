@@ -3054,10 +3054,10 @@ describe(
           );
 
         // Queued job.
-        const mockedJob = mockBullJob<void>();
+        const mockedJob = mockBullMQJob<void>();
 
         // Act
-        const result = await processor.processQueue(mockedJob.job);
+        const result = await processor.process(mockedJob.job);
 
         // Assert uploaded file.
         const uploadedFile = getUploadedFile(sftpClientMock);
@@ -3098,10 +3098,10 @@ describe(
           );
 
         // Queued job.
-        const mockedJob = mockBullJob<void>();
+        const mockedJob = mockBullMQJob<void>();
 
         // Act
-        const result = await processor.processQueue(mockedJob.job);
+        const result = await processor.process(mockedJob.job);
 
         // Assert uploaded file.
         const uploadedFile = getUploadedFile(sftpClientMock);
@@ -3137,10 +3137,10 @@ describe(
           );
 
         // Queued job.
-        const mockedJob = mockBullJob<void>();
+        const mockedJob = mockBullMQJob<void>();
 
         // Act
-        const result = await processor.processQueue(mockedJob.job);
+        const result = await processor.process(mockedJob.job);
 
         // Assert uploaded file.
         const uploadedFile = getUploadedFile(sftpClientMock);
