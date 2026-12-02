@@ -4,6 +4,7 @@ import { ProcessSummary } from "@sims/utilities/logger";
 import {
   InstitutionRestrictionBlockingApplicationNotification,
   NotificationActionsService,
+  RestrictionCode,
 } from "@sims/services";
 import { NOTIFICATION_MISSING_EMAIL_CONTACTS } from "@sims/services/constants";
 import { CustomNamedError } from "@sims/utilities";
@@ -27,7 +28,7 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
     processSummary.children(notificationLog);
     const applications =
       await this.applicationService.getApplicationsBlockedByInstitutionRestrictions();
-    if (!applications.size) {
+    if (!applications.length) {
       notificationLog.info(
         "No applications blocked by institution restrictions without an existing notification were found.",
       );
@@ -35,8 +36,11 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
     }
     const notifications: InstitutionRestrictionBlockingApplicationNotification[] =
       [];
-    for (const [, { application, restrictions }] of applications.entries()) {
-      for (const restriction of restrictions) {
+    for (const application of applications) {
+      const institutionRestrictions =
+        application.currentAssessment.offering.institutionLocation.institution
+          .restrictions;
+      for (const institutionRestriction of institutionRestrictions) {
         notifications.push({
           givenNames: application.student.user.firstName,
           lastName: application.student.user.lastName,
@@ -50,10 +54,13 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
             application.currentAssessment.offering.institutionLocation.name,
           programName:
             application.currentAssessment.offering.educationProgram.name,
-          restrictionDescription: restriction.description,
+          restrictionDescription:
+            institutionRestriction.restriction.description,
           metadata: {
             assessmentId: application.currentAssessment.id,
-            restrictionCode: restriction.code,
+            restrictionCode:
+              institutionRestriction.restriction
+                .restrictionCode as RestrictionCode,
           },
         });
       }
@@ -78,10 +85,8 @@ export class InstitutionRestrictionsBlockingAssessmentNotification {
     }
 
     notificationLog.info(
-      `Institution restriction blocking application notifications created for the assessments: ${Array.from(
-        applications.values(),
-      )
-        .map((data) => data.application.currentAssessment.id)
+      `Institution restriction blocking application notifications created for the assessments: ${applications
+        .map((application) => application.currentAssessment.id)
         .join(", ")}`,
     );
   }

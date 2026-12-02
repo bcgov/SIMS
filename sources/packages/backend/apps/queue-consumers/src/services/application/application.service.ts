@@ -54,22 +54,6 @@ interface COERequiredNearEndDate {
 }
 
 /**
- * Institution restriction that is blocking an application.
- */
-interface BlockingInstitutionRestriction {
-  code: RestrictionCode;
-  description: string;
-}
-
-/**
- * Represents an application blocked by institution restrictions with matched restrictions.
- */
-interface ApplicationBlockedByRestriction {
-  application: Application;
-  restrictions: BlockingInstitutionRestriction[];
-}
-
-/**
  * Restriction codes that block assessment acceptance.
  */
 const APPLICATION_ASSESSMENT_BLOCKING_RESTRICTION_CODES = new Set([
@@ -491,10 +475,10 @@ export class ApplicationService {
 
   /**
    * Get application that are blocked at accept assessment due to institution restrictions.
-   * @returns map of application id to application and matched restrictions that blocked the assessment.
+   * @returns Applications blocked by institution restrictions, with only the matched restrictions loaded.
    */
   async getApplicationsBlockedByInstitutionRestrictions(): Promise<
-    Map<number, ApplicationBlockedByRestriction>
+    Application[]
   > {
     // Sub query to check if a notification has been sent for the current assessment and restriction code.
     const {
@@ -528,7 +512,7 @@ export class ApplicationService {
         )
         .getMany();
     if (!applicationsPendingAcceptAssessment.length) {
-      return new Map();
+      return [];
     }
     this.logger.log(
       `Number of applications from restricted institutions pending accept assessment: ${applicationsPendingAcceptAssessment.length}`,
@@ -557,39 +541,25 @@ export class ApplicationService {
         applicationIdToRestrictionCodesMap,
       );
     if (!applicationIdsBlockedByInstitutionRestriction.size) {
-      return new Map();
-    }
-    // Details of the restrictions already loaded for the institutions, used in the notification.
-    const restrictionDetails = new Map<string, string>();
-    for (const application of applicationsPendingAcceptAssessment) {
-      for (const institutionRestriction of application.currentAssessment
-        .offering.institutionLocation.institution.restrictions) {
-        restrictionDetails.set(
-          institutionRestriction.restriction.restrictionCode,
-          institutionRestriction.restriction.description,
-        );
-      }
+      return [];
     }
     // Extract the applications to be returned.
     const applicationsToReturn = applicationsPendingAcceptAssessment.filter(
       (application) =>
         applicationIdsBlockedByInstitutionRestriction.has(application.id),
     );
-    // Return the filtered applications along with their associated restrictions as a Map.
-    return new Map<number, ApplicationBlockedByRestriction>(
-      applicationsToReturn.map((application) => [
-        application.id,
-        {
-          application,
-          restrictions: applicationIdsBlockedByInstitutionRestriction
-            .get(application.id)
-            .map((code) => ({
-              code,
-              description: restrictionDetails.get(code),
-            })),
-        },
-      ]),
-    );
+    for (const application of applicationsToReturn) {
+      const matchedRestrictionCodes =
+        applicationIdsBlockedByInstitutionRestriction.get(application.id);
+      application.currentAssessment.offering.institutionLocation.institution.restrictions =
+        application.currentAssessment.offering.institutionLocation.institution.restrictions.filter(
+          (institutionRestriction) =>
+            matchedRestrictionCodes.includes(
+              institutionRestriction.restriction.restrictionCode as RestrictionCode,
+            ),
+        );
+    }
+    return applicationsToReturn;
   }
 
   /**

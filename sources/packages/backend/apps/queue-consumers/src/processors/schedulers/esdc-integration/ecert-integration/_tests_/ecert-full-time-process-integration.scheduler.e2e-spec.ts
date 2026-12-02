@@ -131,20 +131,13 @@ describe(
             },
           }),
         ]);
-      [susRestriction, lscRestriction] = await Promise.all([
-        db.restriction.findOne({
-          select: { id: true, restrictionCode: true, description: true },
-          where: {
-            restrictionCode: RestrictionCode.SUS,
-          },
-        }),
-        db.restriction.findOne({
-          select: { id: true, restrictionCode: true, description: true },
-          where: {
-            restrictionCode: RestrictionCode.LSC,
-          },
-        }),
-      ]);
+      [lscRestriction, susRestriction] = await db.restriction.find({
+        select: { id: true, restrictionCode: true, description: true },
+        where: {
+          restrictionCode: In([RestrictionCode.LSC, RestrictionCode.SUS]),
+        },
+        order: { restrictionCode: "ASC" },
+      });
     });
 
     beforeEach(async () => {
