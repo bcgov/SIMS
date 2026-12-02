@@ -12,6 +12,7 @@ import {
   EducationProgram,
   EducationProgramOffering,
   FormYesNoOptions,
+  InstitutionClassification,
   InstitutionLocation,
   InstitutionRestriction,
   ModifiedIndependentStatus,
@@ -164,8 +165,7 @@ export interface DisabilityDetails {
  * Represents an active restriction which can be student or institution restriction.
  */
 export type ActiveRestriction =
-  | StudentActiveRestriction
-  | InstitutionActiveRestriction;
+  StudentActiveRestriction | InstitutionActiveRestriction;
 
 /**
  * Base class for active restrictions.
@@ -266,8 +266,7 @@ export class ApplicationActiveRestrictionBypass {
    * Either student or institution restriction.
    */
   private readonly bypassedRestriction:
-    | StudentRestriction
-    | InstitutionRestriction;
+    StudentRestriction | InstitutionRestriction;
   constructor(bypass: ApplicationRestrictionBypass) {
     this.bypassedRestriction =
       bypass.studentRestriction ?? bypass.institutionRestriction;
@@ -342,6 +341,7 @@ export class EligibleECertDisbursement {
     readonly studentId: number,
     readonly hasValidSIN: boolean,
     readonly institutionId: number,
+    readonly institutionClassification: InstitutionClassification,
     readonly assessmentId: number,
     readonly applicationId: number,
     readonly applicationNumber: string,
@@ -587,6 +587,10 @@ export enum ECertFailedValidation {
    * Student has an active 'SchoolTransfer' or 'StudentWithdrewFromProgram' scholastic standing event on their application.
    */
   ActiveTransferOrWithdraw = "ActiveTransferOrWithdraw",
+  /**
+   * Institution "private" classification in not currently allowed to participate in the disbursement process.
+   */
+  InvalidInstitutionClassification = "InvalidInstitutionClassification",
 }
 
 export interface StopDisbursementRestrictionValidationResult {

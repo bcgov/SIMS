@@ -89,6 +89,7 @@ export class ECertGenerationService {
         "educationProgram.id",
         "institutionLocation.id",
         "institution.id",
+        "institution.classification",
         "institutionRestriction.id",
         "institutionRestrictionProgram.id",
         "institutionRestrictionLocation.id",
@@ -451,9 +452,10 @@ export class ECertGenerationService {
         return application.currentAssessment.disbursementSchedules.map(
           (disbursement, index) => {
             const student = application.student;
-            const institutionId =
+            const institution =
               application.currentAssessment.offering.institutionLocation
-                .institution.id;
+                .institution;
+            const institutionId = institution.id;
             if (!groupedInstitutionRestrictions[institutionId]) {
               const institutionRestrictions =
                 application.currentAssessment.offering.institutionLocation
@@ -479,6 +481,7 @@ export class ECertGenerationService {
               student.id,
               !!student.sinValidation.isValidSIN,
               institutionId,
+              institution.classification,
               application.currentAssessment.id,
               application.id,
               application.applicationNumber,

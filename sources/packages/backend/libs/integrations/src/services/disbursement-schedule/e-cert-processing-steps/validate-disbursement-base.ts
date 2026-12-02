@@ -1,6 +1,7 @@
 import {
   COEStatus,
   DisabilityStatus,
+  InstitutionClassification,
   RestrictionActionType,
   StudentScholasticStandingChangeType,
 } from "@sims/sims-db";
@@ -15,12 +16,16 @@ import {
   logActiveRestrictionsBypasses,
   logEffectiveRestrictions,
 } from "./e-cert-steps-utils";
-import { RestrictedParty } from "@sims/services";
+import { FeatureTogglesService, RestrictedParty } from "@sims/services";
 
 /**
  * Common e-Cert validations for full-time and part-time.
  */
 export abstract class ValidateDisbursementBase {
+  constructor(
+    protected readonly featureTogglesService: FeatureTogglesService,
+  ) {}
+
   /**
    * Validate common requirements independently of the offering intensity.
    * @param eCertDisbursement eligible disbursement to be potentially added to an e-Cert.
@@ -33,6 +38,13 @@ export abstract class ValidateDisbursementBase {
     targetValidations?: ECertFailedValidation[],
   ): ECertFailedValidationResult[] {
     const validationResults: ECertFailedValidationResult[] = [];
+    // Institution classification
+    this.validateInstitutionClassification(
+      eCertDisbursement,
+      log,
+      validationResults,
+      targetValidations,
+    );
     // COE
     this.validateCOEStatus(
       eCertDisbursement,
@@ -83,6 +95,41 @@ export abstract class ValidateDisbursementBase {
       targetValidations,
     );
     return validationResults;
+  }
+
+  /**
+   * Validate if institution classification is currently allowed to participate in the disbursement process.
+   * The validation is executed only when the BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT toggle is enabled.
+   * @param eCertDisbursement eligible disbursement to be potentially added to an e-Cert.
+   * @param log cumulative log summary.
+   * @param targetValidations list of validations that should only be executed. If not provided, all validations must be executed.
+   */
+  private validateInstitutionClassification(
+    eCertDisbursement: EligibleECertDisbursement,
+    log: ProcessSummary,
+    validationResults: ECertFailedValidationResult[],
+    targetValidations?: ECertFailedValidation[],
+  ): void {
+    if (
+      !this.featureTogglesService.isPrivateInstitutionDisbursementBlocked ||
+      !this.canExecuteValidation(
+        ECertFailedValidation.InvalidInstitutionClassification,
+        targetValidations,
+      )
+    ) {
+      return;
+    }
+    if (
+      eCertDisbursement.institutionClassification ===
+      InstitutionClassification.Private
+    ) {
+      log.info(
+        `Institution classification is not allowed: ${eCertDisbursement.institutionClassification}`,
+      );
+      validationResults.push({
+        resultType: ECertFailedValidation.InvalidInstitutionClassification,
+      });
+    }
   }
 
   /**
