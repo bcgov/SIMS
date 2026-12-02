@@ -11,20 +11,11 @@ import {
   Restriction,
 } from "@sims/sims-db";
 import { EntityManager, In } from "typeorm";
-import { ECertNotification } from "../e-cert-notification";
+import { ECertNotification, NotificationCheckResult } from "../e-cert-notification";
 import {
   ECertFailedValidation,
   EligibleECertDisbursement,
 } from "../../disbursement-schedule.models";
-
-/**
- * Result of checking if a notification should be created.
- * When shouldCreateNotification is false, additionalInfo is not present.
- * When shouldCreateNotification is true, additionalInfo is included.
- */
-type NotificationCheckResult<T> =
-  | { shouldCreateNotification: false }
-  | { shouldCreateNotification: true; additionalInfo?: T };
 
 /**
  * Restriction codes that block disbursement acceptance.

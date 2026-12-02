@@ -10,9 +10,10 @@ import { NOTIFICATION_MISSING_EMAIL_CONTACTS } from "@sims/services/constants";
  * When shouldCreateNotification is false, additionalInfo is not present.
  * When shouldCreateNotification is true, additionalInfo is included.
  */
-type NotificationCheckResult<T> =
-  | { shouldCreateNotification: false }
-  | { shouldCreateNotification: true; additionalInfo?: T };
+export type NotificationCheckResult<T> = {
+  shouldCreateNotification: boolean;
+  additionalInfo?: T;
+};
 
 /**
  * Provides a basic structure for creating and
