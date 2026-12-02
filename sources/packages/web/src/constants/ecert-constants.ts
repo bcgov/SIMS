@@ -59,6 +59,6 @@ export const ECERT_FAILED_MESSAGES: EcertFailedValidationDetail[] = [
   {
     failedType: ECertFailedValidation.InvalidInstitutionClassification,
     failedMessage:
-      "Your funding cannot be issued at this time because disbursements to your institution are temporarily on hold.",
+      "Your funding cannot be issued at this time because disbursements are temporarily on hold.",
   },
 ];
