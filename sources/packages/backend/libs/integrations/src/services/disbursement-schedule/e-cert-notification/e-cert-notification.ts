@@ -10,7 +10,7 @@ import { NotificationCheckResult } from "@sims/services";
  * Provides a basic structure for creating and
  * sending notifications related to e-Cert disbursements.
  */
-export abstract class ECertNotification {
+export abstract class ECertNotification<T = unknown> {
   /**
    * Initializes a new instance of {@link ECertNotification}.
    * @param notificationName friendly name of the notification for logging
@@ -28,7 +28,7 @@ export abstract class ECertNotification {
    * @param entityManager entity manager to execute in transaction.
    * @returns object indicating whether to create notification and any additional info required; additional info can be of any type.
    */
-  protected abstract shouldCreateNotification<T = unknown>(
+  protected abstract shouldCreateNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
   ): Promise<NotificationCheckResult<T>>;
@@ -43,7 +43,7 @@ export abstract class ECertNotification {
   protected abstract createNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-    additionalInfo?: unknown,
+    additionalInfo?: T,
   ): Promise<void>;
 
   /**

@@ -30,7 +30,7 @@ const DISBURSEMENT_BLOCKING_RESTRICTION_CODES = new Set([
  * Creates a notification for a blocked disbursement due to institution restrictions.
  */
 @Injectable()
-export class InstitutionRestrictionsBlockingDisbursementNotification extends ECertNotification {
+export class InstitutionRestrictionsBlockingDisbursementNotification extends ECertNotification<RestrictionCode[]> {
   constructor(
     private readonly notificationActionsService: NotificationActionsService,
   ) {
@@ -46,10 +46,10 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
    * @param entityManager entity manager to execute in transaction.
    * @returns restriction codes that need notifications as additional info.
    */
-  protected async shouldCreateNotification<T = RestrictionCode[]>(
+  protected async shouldCreateNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<NotificationCheckResult<T>> {
+  ): Promise<NotificationCheckResult<RestrictionCode[]>> {
     const blockingRestrictions =
       this.getBlockingRestrictionCodesForNotification(eCertDisbursement);
     if (!blockingRestrictions.length) {
@@ -69,8 +69,8 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
       return { shouldCreateNotification: false };
     }
     return {
-      shouldCreateNotification: restrictionCodesToSend.length > 0,
-      additionalInfo: restrictionCodesToSend as T,
+      shouldCreateNotification: true,
+      additionalInfo: restrictionCodesToSend,
     };
   }
 
@@ -141,9 +141,9 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
   protected async createNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-    additionalInfo?: unknown,
+    additionalInfo: RestrictionCode[],
   ): Promise<void> {
-    const restrictionCodes = additionalInfo as RestrictionCode[];
+    const restrictionCodes = additionalInfo;
     // Restriction descriptions are not part of the e-Cert validation result and are retrieved by code.
     const restrictions = await entityManager.getRepository(Restriction).find({
       select: { id: true, restrictionCode: true, description: true },

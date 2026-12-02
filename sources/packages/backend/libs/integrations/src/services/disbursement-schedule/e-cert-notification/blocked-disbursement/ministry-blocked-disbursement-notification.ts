@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import {
   DisbursementBlockedNotification,
   NotificationActionsService,
+  NotificationCheckResult,
 } from "@sims/services";
 import { NotificationMessageType, Student } from "@sims/sims-db";
 import { EntityManager } from "typeorm";
@@ -12,7 +13,7 @@ import { EligibleECertDisbursement } from "../../disbursement-schedule.models";
  * Creates a notification for a blocked disbursement for the Ministry, if required.
  */
 @Injectable()
-export class MinistryBlockedDisbursementNotification extends ECertNotification {
+export class MinistryBlockedDisbursementNotification extends ECertNotification<void> {
   constructor(
     private readonly notificationActionsService: NotificationActionsService,
   ) {
@@ -31,14 +32,15 @@ export class MinistryBlockedDisbursementNotification extends ECertNotification {
   protected async shouldCreateNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<{ shouldCreateNotification: boolean }> {
+  ): Promise<NotificationCheckResult<void>> {
     const hasNotification = await this.getExistingDisbursementNotification(
       eCertDisbursement,
       entityManager,
     );
-    return {
-      shouldCreateNotification: !hasNotification,
-    };
+    if (hasNotification) {
+      return { shouldCreateNotification: false };
+    }
+    return { shouldCreateNotification: true };
   }
 
   /**

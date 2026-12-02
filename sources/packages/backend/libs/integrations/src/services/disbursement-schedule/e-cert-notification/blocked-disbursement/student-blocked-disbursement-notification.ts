@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import {
   NotificationActionsService,
   StudentNotification,
+  NotificationCheckResult,
 } from "@sims/services";
 import {
   BLOCKED_DISBURSEMENT_MAXIMUM_NOTIFICATIONS_TO_SEND,
@@ -22,7 +23,7 @@ interface NotificationData {
  * Creates a notification for a blocked disbursement for the Student, if required.
  */
 @Injectable()
-export class StudentBlockedDisbursementNotification extends ECertNotification {
+export class StudentBlockedDisbursementNotification extends ECertNotification<void> {
   constructor(
     private readonly notificationActionsService: NotificationActionsService,
   ) {
@@ -41,7 +42,7 @@ export class StudentBlockedDisbursementNotification extends ECertNotification {
   protected async shouldCreateNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<{ shouldCreateNotification: boolean }> {
+  ): Promise<NotificationCheckResult<void>> {
     const notification = await entityManager
       .getRepository(Notification)
       .createQueryBuilder("notification")
@@ -60,13 +61,15 @@ export class StudentBlockedDisbursementNotification extends ECertNotification {
       BLOCKED_DISBURSEMENT_NOTIFICATION_MIN_DAYS_INTERVAL;
     // Condition check to create notifications: Less than BLOCKED_DISBURSEMENT_MAXIMUM_NOTIFICATIONS_TO_SEND notifications are created previously and there are no failures in sending those created notifications.
     // Plus, it has been at least BLOCKED_DISBURSEMENT_NOTIFICATION_MIN_DAYS_INTERVAL days from the last created notification for this disbursement.
-    return {
-      shouldCreateNotification:
-        !notification.notificationCount ||
-        (notification.notificationCount <
-          BLOCKED_DISBURSEMENT_MAXIMUM_NOTIFICATIONS_TO_SEND &&
-          canSendNewNotification),
-    };
+    if (
+      !notification.notificationCount ||
+      (notification.notificationCount <
+        BLOCKED_DISBURSEMENT_MAXIMUM_NOTIFICATIONS_TO_SEND &&
+        canSendNewNotification)
+    ) {
+      return { shouldCreateNotification: true };
+    }
+    return { shouldCreateNotification: false };
   }
 
   /**
