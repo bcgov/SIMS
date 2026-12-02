@@ -510,7 +510,16 @@ export class ApplicationService {
           "institutionRestriction",
           "institutionRestriction.isActive = true",
         )
-        .innerJoin("institutionRestriction.restriction", "restriction")
+        .innerJoin(
+          "institutionRestriction.restriction",
+          "restriction",
+          "restriction.restrictionCode = ANY(:blockingRestrictionCodes)",
+          {
+            blockingRestrictionCodes: Array.from(
+              APPLICATION_ASSESSMENT_BLOCKING_RESTRICTION_CODES,
+            ),
+          },
+        )
         .andWhere("application.isArchived = false")
         .andWhere(
           `NOT EXISTS (${notificationExistsQuery})`,
@@ -561,7 +570,8 @@ export class ApplicationService {
         application.currentAssessment.offering.institutionLocation.institution.restrictions.filter(
           (institutionRestriction) =>
             matchedRestrictionCodes.includes(
-              institutionRestriction.restriction.restrictionCode as RestrictionCode,
+              institutionRestriction.restriction
+                .restrictionCode as RestrictionCode,
             ),
         );
     }
