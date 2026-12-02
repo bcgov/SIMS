@@ -37,9 +37,9 @@ export class ReturnedLoansResponseIntegrationService extends SFTPIntegrationBase
   ): Promise<ReturnedLoansDownloadResponse> {
     const fileLines = await this.downloadResponseFileLines(remoteFilePath);
     // Read the first line which is the header. After reading it, it will be removed.
-    const header = new ReturnedLoansResponseFileHeader(fileLines.shift());
+    const headerRecord = new ReturnedLoansResponseFileHeader(fileLines.shift());
     // Validate the header record type.
-    const headerValidationErrors = header.validate();
+    const headerValidationErrors = headerRecord.validate();
     if (headerValidationErrors.length) {
       throw new CustomNamedError(
         `Header validation failed for file ${remoteFilePath}. Errors: ${headerValidationErrors.join(", ")}.`,
@@ -85,6 +85,11 @@ export class ReturnedLoansResponseIntegrationService extends SFTPIntegrationBase
           break;
       }
     });
-    return { addressDetailRecords, returnedLoanDetailRecords, unknownRecords };
+    return {
+      headerRecord,
+      addressDetailRecords,
+      returnedLoanDetailRecords,
+      unknownRecords,
+    };
   }
 }

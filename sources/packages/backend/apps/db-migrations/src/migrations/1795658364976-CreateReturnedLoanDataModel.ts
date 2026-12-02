@@ -13,12 +13,6 @@ export class CreateReturnedLoanDataModel1795658364976 implements MigrationInterf
       ),
     );
     await queryRunner.query(
-      getSQLFileData(
-        "Create-returned-loan-customers.sql",
-        "ReturnedLoanCustomers",
-      ),
-    );
-    await queryRunner.query(
       getSQLFileData("Create-returned-loan-events.sql", "ReturnedLoanEvents"),
     );
   }
@@ -28,12 +22,6 @@ export class CreateReturnedLoanDataModel1795658364976 implements MigrationInterf
       getSQLFileData(
         "Rollback-create-returned-loan-events.sql",
         "ReturnedLoanEvents",
-      ),
-    );
-    await queryRunner.query(
-      getSQLFileData(
-        "Rollback-create-returned-loan-customers.sql",
-        "ReturnedLoanCustomers",
       ),
     );
     await queryRunner.query(

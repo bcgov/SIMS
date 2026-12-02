@@ -77,7 +77,6 @@ import {
   StudentDisabilityProfile,
   StudentDisabilityProfileDisability,
   EducationProgramConfiguration,
-  ReturnedLoanCustomer,
   ReturnedLoanEvent,
 } from "./entities";
 import { ClusterNode, ClusterOptions, RedisOptions } from "ioredis";
@@ -267,6 +266,5 @@ export const DBEntities = [
   FormSubmissionItemDecision,
   StudentDisabilityProfileDisability,
   StudentDisabilityProfile,
-  ReturnedLoanCustomer,
   ReturnedLoanEvent,
 ];

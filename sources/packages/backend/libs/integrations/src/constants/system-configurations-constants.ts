@@ -57,3 +57,8 @@ export const DEFAULT_MAX_FILE_UPLOADS_PER_BATCH = 100;
  */
 export const DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE =
   "DEFAULTED_STUDENT_LOANS_FILE_GENERATION";
+
+/**
+ * Number of days after which a returned loan is considered delinquent.
+ */
+export const RETURNED_LOANS_DELINQUENT_DAYS = 270;

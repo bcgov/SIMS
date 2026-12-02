@@ -1,5 +1,6 @@
 import { ReturnedLoansResponseFileAddressDetail } from "../returned-loans-response-files/returned-loans-response-file-address-detail";
 import { ReturnedLoansResponseFileDetail } from "../returned-loans-response-files/returned-loans-response-file-detail";
+import { ReturnedLoansResponseFileHeader } from "../returned-loans-response-files/returned-loans-response-file-header";
 import { ReturnedLoansResponseFileReturnedLoanDetail } from "../returned-loans-response-files/returned-loans-response-file-returned-loan-detail";
 
 /**
@@ -46,9 +47,16 @@ export const COUNTRY_CANADA = "CANADA";
  * Returned loans response downloaded file.
  */
 export interface ReturnedLoansDownloadResponse {
+  headerRecord: ReturnedLoansResponseFileHeader;
   addressDetailRecords: ReturnedLoansResponseFileAddressDetail[];
   returnedLoanDetailRecords: ReturnedLoansResponseFileReturnedLoanDetail[];
   unknownRecords: ReturnedLoansResponseFileDetail[];
+}
+
+export interface ReturnedLoanRecord {
+  headerRecord: ReturnedLoansResponseFileHeader;
+  addressDetailRecord: ReturnedLoansResponseFileAddressDetail;
+  returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail;
 }
 
 /**
@@ -67,6 +75,18 @@ export interface ReturnedLoansResponseValidationLookups {
    * Valid returned loan return reasons.
    */
   validReturnReasons: string[];
+}
+
+/**
+ * Details of an existing returned loan event.
+ */
+export interface ReturnedLoanUniqueInfo {
+  fileCreationDate: string;
+  fileSequenceNumber: number;
+  returnReason: string;
+  loanIdentificationDivisionCode: string;
+  loanIdentificationLoanNumber: number;
+  contractNumber: number;
 }
 
 /**

@@ -2,20 +2,45 @@ CREATE TABLE
   sims.returned_loan_events (
     id SERIAL PRIMARY KEY,
     event_status sims.returned_loan_event_status NOT NULL,
-    customer INT NOT NULL REFERENCES sims.returned_loan_customers (id),
     preceding_event INT REFERENCES sims.returned_loan_events (id),
     parent_event INT REFERENCES sims.returned_loan_events (id),
     event_status_updated_by INT REFERENCES sims.users (id),
     event_status_updated_on TIMESTAMP WITH TIME ZONE,
+    file_name VARCHAR(50) NOT NULL,
+    file_sequence_number INT NOT NULL,
+    file_creation_date DATE NOT NULL,
+    SIN CHAR(9) NOT NULL,
+    last_name VARCHAR(40) NOT NULL,
+    first_name VARCHAR(20),
+    middle_names VARCHAR(40),
+    initial_names VARCHAR(6),
+    date_of_birth DATE NOT NULL,
+    gender VARCHAR(100) NOT NULL CHECK (
+      sims.is_valid_system_lookup_key (
+        gender::TEXT,
+        'Returned loan customer gender'::TEXT
+      )
+    ),
+    email VARCHAR(300),
+    address_name VARCHAR(65),
+    address_line_1 VARCHAR(50),
+    address_line_2 VARCHAR(50),
+    city VARCHAR(30),
+    country VARCHAR(28),
+    province_code VARCHAR(100) CHECK (
+      sims.is_valid_system_lookup_key (province_code::TEXT, 'Province'::TEXT)
+    ),
+    postal_zip_code VARCHAR(15),
+    home_phone VARCHAR(10),
+    other_phone VARCHAR(10),
+    address_effective_date DATE,
+    address_end_date DATE,
     return_reason VARCHAR(100) NOT NULL CHECK (
       sims.is_valid_system_lookup_key (
         return_reason::TEXT,
         'Returned loan reasons'::TEXT
       )
     ),
-    file_name VARCHAR(50) NOT NULL,
-    file_sequence_number INT NOT NULL,
-    file_creation_date DATE NOT NULL,
     loan_type CHAR(2),
     loan_agreement_type VARCHAR(6),
     issuing_province CHAR(2),
@@ -61,8 +86,6 @@ COMMENT ON COLUMN sims.returned_loan_events.id IS 'Auto-generated sequential pri
 
 COMMENT ON COLUMN sims.returned_loan_events.event_status IS 'Event status of the returned loan event.';
 
-COMMENT ON COLUMN sims.returned_loan_events.customer IS 'Customer to whom the returned loan belongs to.';
-
 COMMENT ON COLUMN sims.returned_loan_events.preceding_event IS 'The immediate previous version of the returned loan event.';
 
 COMMENT ON COLUMN sims.returned_loan_events.parent_event IS 'The parent or first version of the returned loan event.';
@@ -78,6 +101,44 @@ COMMENT ON COLUMN sims.returned_loan_events.file_name IS 'Returned loan file nam
 COMMENT ON COLUMN sims.returned_loan_events.file_sequence_number IS 'Returned loan file sequence number.';
 
 COMMENT ON COLUMN sims.returned_loan_events.file_creation_date IS 'Returned loan file creation date.';
+
+COMMENT ON COLUMN sims.returned_loan_events.sin IS 'Customer number (Social Insurance Number).';
+
+COMMENT ON COLUMN sims.returned_loan_events.last_name IS 'Customer last name.';
+
+COMMENT ON COLUMN sims.returned_loan_events.first_name IS 'Customer first name.';
+
+COMMENT ON COLUMN sims.returned_loan_events.middle_names IS 'Customer middle names.';
+
+COMMENT ON COLUMN sims.returned_loan_events.initial_names IS 'Customer initial name.';
+
+COMMENT ON COLUMN sims.returned_loan_events.date_of_birth IS 'Customer birth date.';
+
+COMMENT ON COLUMN sims.returned_loan_events.gender IS 'Customer gender.';
+
+COMMENT ON COLUMN sims.returned_loan_events.email IS 'Customer email.';
+
+COMMENT ON COLUMN sims.returned_loan_events.address_name IS 'The name that should appear on mail outs for this address. This includes ''In Care Of'' addresses.';
+
+COMMENT ON COLUMN sims.returned_loan_events.address_line_1 IS 'Customer address line 1.';
+
+COMMENT ON COLUMN sims.returned_loan_events.address_line_2 IS 'Customer address line 2.';
+
+COMMENT ON COLUMN sims.returned_loan_events.city IS 'Customer address city.';
+
+COMMENT ON COLUMN sims.returned_loan_events.province_code IS 'Customer address province code. Applicable to Canadian address only.';
+
+COMMENT ON COLUMN sims.returned_loan_events.country IS 'Customer address country code.';
+
+COMMENT ON COLUMN sims.returned_loan_events.postal_zip_code IS 'Customer address postal code.';
+
+COMMENT ON COLUMN sims.returned_loan_events.home_phone IS 'Customer home phone number.';
+
+COMMENT ON COLUMN sims.returned_loan_events.other_phone IS 'Customer other phone number (Business or overseas).';
+
+COMMENT ON COLUMN sims.returned_loan_events.address_effective_date IS 'Date that the address information was last updated.';
+
+COMMENT ON COLUMN sims.returned_loan_events.address_end_date IS 'The date when the address is no longer valid.';
 
 COMMENT ON COLUMN sims.returned_loan_events.loan_type IS 'Type of loan. FS - full-time loan, PS - part-time loan.';
 
@@ -132,3 +193,16 @@ COMMENT ON COLUMN sims.returned_loan_events.updated_at IS 'Record update timesta
 COMMENT ON COLUMN sims.returned_loan_events.creator IS 'Creator of the record.';
 
 COMMENT ON COLUMN sims.returned_loan_events.modifier IS 'Modifier of the record.';
+
+CREATE UNIQUE INDEX returned_loan_events_unique_customer_loan_event ON sims.returned_loan_events (
+  SIN,
+  file_creation_date,
+  file_sequence_number,
+  loan_identification_division_code,
+  loan_identification_loan_number,
+  contract_number
+)
+WHERE
+  event_status != 'Edited';
+
+COMMENT ON INDEX sims.returned_loan_events_unique_customer_loan_event IS 'Enforces uniqueness of returned loan events for a customer returned loan received in a returned loan response file. This is applicable only for events that are not edited.';
