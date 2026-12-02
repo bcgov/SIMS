@@ -18,6 +18,15 @@ import {
 } from "../../disbursement-schedule.models";
 
 /**
+ * Result of checking if a notification should be created.
+ * When shouldCreateNotification is false, additionalInfo is not present.
+ * When shouldCreateNotification is true, additionalInfo is included.
+ */
+type NotificationCheckResult<T> =
+  | { shouldCreateNotification: false }
+  | { shouldCreateNotification: true; additionalInfo?: T };
+
+/**
  * Restriction codes that block disbursement acceptance.
  */
 const DISBURSEMENT_BLOCKING_RESTRICTION_CODES = new Set([
@@ -48,7 +57,7 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
   protected async shouldCreateNotification<T = RestrictionCode[]>(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<{ shouldCreateNotification: boolean; additionalInfo?: T }> {
+  ): Promise<NotificationCheckResult<T>> {
     const blockingRestrictions =
       this.getBlockingRestrictionCodesForNotification(eCertDisbursement);
     if (!blockingRestrictions.length) {
@@ -125,15 +134,10 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
         disbursementId: eCertDisbursement.disbursement.id,
       })
       .getMany();
-    const sentCodes: RestrictionCode[] = [];
-    for (const notification of notifications) {
-      const restrictionCode = (notification.metadata as Record<string, unknown>)
-        .restrictionCode as RestrictionCode | undefined;
-      if (restrictionCode && !sentCodes.includes(restrictionCode)) {
-        sentCodes.push(restrictionCode);
-      }
-    }
-    return sentCodes;
+    return notifications.map(
+      (notification) =>
+        notification.metadata?.restrictionCode as RestrictionCode,
+    );
   }
 
   /**

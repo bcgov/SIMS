@@ -10,12 +10,15 @@ INSERT INTO
   )
 VALUES
   (
-    'Institution' :: sims.restriction_types,
+    'Institution'::sims.restriction_types,
     'LSC',
     'Location suspended.',
     'Location',
-    ARRAY ['Stop part-time disbursement', 'Stop full-time disbursement', 'Stop full-time accept assessment', 'Stop part-time accept assessment'] :: sims.restriction_action_types [],
-    'No effect' :: sims.restriction_notification_types,
+    ARRAY[
+      'Stop part-time disbursement',
+      'Stop full-time disbursement'
+    ]::sims.restriction_action_types[],
+    'No effect'::sims.restriction_notification_types,
     '{
         "messages": {
             "studentAcceptAssessment": "Your application is currently pending further review by StudentAid BC."
@@ -25,5 +28,5 @@ VALUES
             "location": "required",
             "program": "not allowed"
         }
-    }' :: JSONB
+    }'::JSONB
   );

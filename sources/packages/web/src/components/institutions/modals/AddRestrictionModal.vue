@@ -48,13 +48,13 @@
           hide-details="auto"
         >
           <template #item="{ item, props }">
-            <v-list-item
-              v-bind="props"
-              :active="formModel.locationIds?.includes(item.id)"
-            >
-              <template #prepend>
+            <v-list-item v-bind="props">
+              <template #prepend="{ isSelected }">
                 <v-checkbox-btn
-                  :model-value="formModel.locationIds?.includes(item.id)"
+                  :model-value="isSelected"
+                  :ripple="false"
+                  tabindex="-1"
+                  aria-hidden="true"
                 />
               </template>
               <template #append>
