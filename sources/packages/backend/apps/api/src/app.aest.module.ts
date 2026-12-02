@@ -77,10 +77,6 @@ import {
   SupplementaryDataParents,
   SupplementaryDataLoader,
   SupplementaryDataScholasticStandingWithdrawals,
-  SupplementaryDataBCLFUnderservedCommunities,
-  SupplementaryDataBCLFEmployerCategories,
-  SupplementaryDataBCLFWorksWithChildrenOccupations,
-  SupplementaryDataBCLFUnderservedCommunityOccupations,
 } from "./services/form-submission/form-supplementary-data";
 import {
   SupportingUserAESTController,
@@ -301,10 +297,6 @@ import {
     SupplementaryDataProgramYear,
     SupplementaryDataParents,
     SupplementaryDataScholasticStandingWithdrawals,
-    SupplementaryDataBCLFUnderservedCommunities,
-    SupplementaryDataBCLFEmployerCategories,
-    SupplementaryDataBCLFWorksWithChildrenOccupations,
-    SupplementaryDataBCLFUnderservedCommunityOccupations,
     SupplementaryDataLoader,
     FormSubmissionService,
     FormSubmissionCancellationService,

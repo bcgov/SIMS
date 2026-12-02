@@ -107,10 +107,6 @@ import {
   SupplementaryDataParents,
   SupplementaryDataLoader,
   SupplementaryDataScholasticStandingWithdrawals,
-  SupplementaryDataBCLFUnderservedCommunities,
-  SupplementaryDataBCLFEmployerCategories,
-  SupplementaryDataBCLFWorksWithChildrenOccupations,
-  SupplementaryDataBCLFUnderservedCommunityOccupations,
 } from "./services/form-submission/form-supplementary-data";
 import {
   EducationProgramFieldOfStudyCodeEvaluator,
@@ -209,10 +205,6 @@ import {
     SupplementaryDataProgramYear,
     SupplementaryDataParents,
     SupplementaryDataScholasticStandingWithdrawals,
-    SupplementaryDataBCLFUnderservedCommunities,
-    SupplementaryDataBCLFEmployerCategories,
-    SupplementaryDataBCLFWorksWithChildrenOccupations,
-    SupplementaryDataBCLFUnderservedCommunityOccupations,
     SupplementaryDataLoader,
     // Form Submission Service.
     FormSubmissionSubmitService,

@@ -1,18 +1,18 @@
 import { Injectable } from "@nestjs/common";
+import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 import {
   FormSubmissionConfig,
   KnownSupplementaryData,
   KnownSupplementaryDataKey,
+  SYSTEM_LOOKUP_CATEGORY_BY_DATA_KEY,
+  SystemLookupSupplementaryDataKey,
 } from "../form-submission.models";
 import {
   SupplementaryDataParents,
   SupplementaryDataProgramYear,
   SupplementaryDataBaseLoader,
   SupplementaryDataScholasticStandingWithdrawals,
-  SupplementaryDataBCLFUnderservedCommunities,
-  SupplementaryDataBCLFEmployerCategories,
-  SupplementaryDataBCLFWorksWithChildrenOccupations,
-  SupplementaryDataBCLFUnderservedCommunityOccupations,
+  SupplementaryDataSystemLookupLoader,
 } from ".";
 
 /**
@@ -21,6 +21,8 @@ import {
  * which will delegate to the appropriate loader based on the known supplementary data keys.
  * New data loaders can be created by implementing the {@see SupplementaryDataBaseLoader} interface
  * and adding them to the constructor of this service.
+ * The data loaded from the system lookup configurations only requires its data key
+ * to be added to {@see SYSTEM_LOOKUP_CATEGORY_BY_DATA_KEY}.
  */
 @Injectable()
 export class SupplementaryDataLoader {
@@ -30,19 +32,23 @@ export class SupplementaryDataLoader {
     private readonly supplementaryDataParents: SupplementaryDataParents,
     private readonly supplementaryDataProgramYear: SupplementaryDataProgramYear,
     private readonly supplementaryDataScholasticStandingWithdrawals: SupplementaryDataScholasticStandingWithdrawals,
-    private readonly supplementaryDataBCLFUnderservedCommunities: SupplementaryDataBCLFUnderservedCommunities,
-    private readonly supplementaryDataBCLFEmployerCategories: SupplementaryDataBCLFEmployerCategories,
-    private readonly supplementaryDataBCLFWorksWithChildrenOccupations: SupplementaryDataBCLFWorksWithChildrenOccupations,
-    private readonly supplementaryDataBCLFUnderservedCommunityOccupations: SupplementaryDataBCLFUnderservedCommunityOccupations,
+    systemLookupConfigurationService: SystemLookupConfigurationService,
   ) {
+    const systemLookupLoaders = Object.entries(
+      SYSTEM_LOOKUP_CATEGORY_BY_DATA_KEY,
+    ).map(
+      ([dataKey, lookupCategory]) =>
+        new SupplementaryDataSystemLookupLoader(
+          dataKey as SystemLookupSupplementaryDataKey,
+          lookupCategory,
+          systemLookupConfigurationService,
+        ),
+    );
     this.dataLoaders = [
       this.supplementaryDataParents,
       this.supplementaryDataProgramYear,
       this.supplementaryDataScholasticStandingWithdrawals,
-      this.supplementaryDataBCLFUnderservedCommunities,
-      this.supplementaryDataBCLFEmployerCategories,
-      this.supplementaryDataBCLFWorksWithChildrenOccupations,
-      this.supplementaryDataBCLFUnderservedCommunityOccupations,
+      ...systemLookupLoaders,
     ];
   }
 
