@@ -7,6 +7,7 @@ export * from "./notifications/notification/notification.model";
 export * from "./notifications/notification/notification.service";
 export * from "./notifications/notification-message/notification-message.service";
 export * from "./notifications/notifications.module";
+export * from "./notifications/notifications.models";
 export * from "./sequence-control/sequence-control.service";
 export * from "./disbursement-schedule/disbursement-schedule.models";
 export * from "./disbursement-overaward/disbursement-overaward.models";

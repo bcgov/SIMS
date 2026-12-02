@@ -4,16 +4,7 @@ import { ProcessSummary } from "@sims/utilities/logger";
 import { Notification, NotificationMessageType } from "@sims/sims-db";
 import { CustomNamedError } from "@sims/utilities";
 import { NOTIFICATION_MISSING_EMAIL_CONTACTS } from "@sims/services/constants";
-
-/**
- * Result of checking if a notification should be created.
- * When shouldCreateNotification is false, additionalInfo is not present.
- * When shouldCreateNotification is true, additionalInfo is included.
- */
-export type NotificationCheckResult<T> = {
-  shouldCreateNotification: boolean;
-  additionalInfo?: T;
-};
+import { NotificationCheckResult } from "@sims/services";
 
 /**
  * Provides a basic structure for creating and

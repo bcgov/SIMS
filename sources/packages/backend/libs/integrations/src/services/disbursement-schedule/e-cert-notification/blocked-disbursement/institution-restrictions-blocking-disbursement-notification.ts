@@ -3,6 +3,7 @@ import {
   InstitutionRestrictionBlockingApplicationNotification,
   NotificationActionsService,
   RestrictionCode,
+  NotificationCheckResult,
 } from "@sims/services";
 import {
   Application,
@@ -11,7 +12,7 @@ import {
   Restriction,
 } from "@sims/sims-db";
 import { EntityManager, In } from "typeorm";
-import { ECertNotification, NotificationCheckResult } from "../e-cert-notification";
+import { ECertNotification } from "../e-cert-notification";
 import {
   ECertFailedValidation,
   EligibleECertDisbursement,
