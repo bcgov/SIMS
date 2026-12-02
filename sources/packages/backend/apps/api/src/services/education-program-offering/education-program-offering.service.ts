@@ -1278,13 +1278,9 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       .addSelect("assessment.studentAssessmentStatus")
       .addSelect("studentAppeal.id")
       .addSelect("formSubmission.id")
-      .addSelect("originalAssessment.id")
-      .addSelect("originalAssessment.triggerType")
-      .addSelect("originalAssessment.assessmentDate")
       .innerJoin("application.currentAssessment", "assessment")
       .leftJoin("assessment.studentAppeal", "studentAppeal")
       .leftJoin("assessment.formSubmission", "formSubmission")
-      .leftJoin("application.studentAssessments", "originalAssessment")
       .innerJoin(
         EducationProgramOffering,
         "offering",
@@ -1359,20 +1355,13 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       applications = await this.getApplicationsToSubmitReassessment(offeringId);
 
       for (const application of applications) {
-        const hasCompletedOriginalAssessment =
-          application.studentAssessments?.some(
-            (studentAssessment) =>
-              studentAssessment.triggerType ===
-                AssessmentTriggerType.OriginalAssessment &&
-              !!studentAssessment.assessmentDate,
-          ) ?? false;
         const hasReachedAssessment = [
           ApplicationStatus.Assessment,
           ApplicationStatus.Enrolment,
           ApplicationStatus.Completed,
         ].includes(application.applicationStatus);
 
-        if (hasReachedAssessment && hasCompletedOriginalAssessment) {
+        if (hasReachedAssessment) {
           application.currentAssessment = {
             application: { id: application.id } as Application,
             triggerType: AssessmentTriggerType.OfferingChange,
@@ -1449,17 +1438,6 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
           await transactionalEntityManager
             .getRepository(Application)
             .save(applications);
-          const assessmentsToUpdate = applications
-            .filter(
-              (application) =>
-                application.applicationStatus === ApplicationStatus.Cancelled,
-            )
-            .map((application) => application.currentAssessment);
-          if (assessmentsToUpdate.length > 0) {
-            await transactionalEntityManager
-              .getRepository(StudentAssessment)
-              .save(assessmentsToUpdate);
-          }
         }
       });
     } catch (error: unknown) {

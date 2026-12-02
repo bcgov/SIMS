@@ -281,10 +281,6 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
           },
           {
             applicationStatus: ApplicationStatus.Completed,
-            currentAssessmentInitialValues: {
-              // The date confirms that the original assessment completed and establishes reassessment eligibility.
-              assessmentDate: new Date("2024-01-01T00:00:00.000Z"),
-            },
           },
         ),
       ),
@@ -458,7 +454,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         offering: precedingOffering,
       },
       {
-        applicationStatus: ApplicationStatus.Assessment,
+        applicationStatus: ApplicationStatus.InProgress,
       },
     );
     const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -511,9 +507,6 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         },
         {
           applicationStatus: ApplicationStatus.Completed,
-          currentAssessmentInitialValues: {
-            assessmentDate: new Date("2024-01-01T00:00:00.000Z"),
-          },
         },
       );
       const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -605,9 +598,6 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
           },
           {
             applicationStatus,
-            currentAssessmentInitialValues: {
-              assessmentDate: new Date("2024-01-01T00:00:00.000Z"),
-            },
           },
         ),
       ),
@@ -654,51 +644,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     });
   });
 
-  it("Should cancel an application in Assessment status when the offering change is approved and it has no completed original assessment.", async () => {
-    // Arrange
-    const application = await saveFakeApplication(
-      db.dataSource,
-      {
-        institution: collegeFLocation.institution,
-        institutionLocation: collegeFLocation,
-        offering: precedingOffering,
-      },
-      {
-        applicationStatus: ApplicationStatus.Assessment,
-      },
-    );
-    const payload: OfferingChangeAssessmentAPIInDTO = {
-      offeringStatus: OfferingStatus.Approved,
-      assessmentNotes: "offering change approved",
-    };
-    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = getEndpoint({ offeringId: requestedOffering.id });
-
-    // Act/Assert
-    await request(app.getHttpServer())
-      .patch(endpoint)
-      .send(payload)
-      .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.OK);
-
-    const cancelledApplication = await db.application.findOne({
-      select: {
-        id: true,
-        applicationStatus: true,
-        currentAssessment: { studentAssessmentStatus: true },
-      },
-      relations: { currentAssessment: true },
-      where: { id: application.id },
-    });
-    expect(cancelledApplication.applicationStatus).toBe(
-      ApplicationStatus.Cancelled,
-    );
-    expect(cancelledApplication.currentAssessment.studentAssessmentStatus).toBe(
-      StudentAssessmentStatus.CancellationRequested,
-    );
-  });
-
-  it("Should reassess an application with dated original assessment history and an undated current reassessment.", async () => {
+  it("Should reassess an application with an existing current reassessment.", async () => {
     // Arrange
     const application = await saveFakeApplication(
       db.dataSource,
@@ -710,13 +656,12 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       {
         applicationStatus: ApplicationStatus.Completed,
         currentAssessmentInitialValues: {
-          assessmentDate: new Date("2024-01-01T00:00:00.000Z"),
           triggerType: AssessmentTriggerType.OriginalAssessment,
         },
       },
     );
 
-    // Set a separate, undated reassessment as the current assessment.
+    // Set a separate reassessment as the current assessment.
     const undatedCurrentReassessment = createFakeStudentAssessment(
       {
         application,
@@ -755,7 +700,6 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         currentAssessment: {
           triggerType: true,
           offering: { id: true },
-          assessmentDate: true,
         },
       },
       relations: { currentAssessment: { offering: true } },
