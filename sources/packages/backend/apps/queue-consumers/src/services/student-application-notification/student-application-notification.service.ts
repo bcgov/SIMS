@@ -29,6 +29,8 @@ export class StudentApplicationNotificationService {
   async notifyStudentApplication(
     processSummary: ProcessSummary,
   ): Promise<void> {
+    // TODO:1 - Refactor notification services to be called in parallel, in a controlled manner.
+    // TODO:2 - Ensure these services' dependencies are better separated into smaller services. Currently they are relying on the ApplicationService.
     const notifications = [
       this.studentPdPpdReminderNotification,
       this.studentSecondDisbursementReminderNotification,
