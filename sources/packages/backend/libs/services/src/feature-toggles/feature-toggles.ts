@@ -5,16 +5,26 @@ const FORMS_SUBMISSION = "FORMS_SUBMISSION";
 const TOGGLE_PREFIX_DISABLE = "disable";
 const NOTIFY_TEMPLATE_PREFIX = "notify-template";
 const NOTIFY_TEMPLATE_ALL = `${NOTIFY_TEMPLATE_PREFIX}-all`;
+const BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT =
+  "BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT";
 
 @Injectable()
 export class FeatureTogglesService {
   readonly isFormSubmissionEnabled: boolean = false;
+  /**
+   * When enabled, disbursements for private institutions are blocked
+   * during the e-Cert validations.
+   */
+  readonly isPrivateInstitutionDisbursementBlocked: boolean = false;
   readonly featureToggles: string[] | undefined;
 
   constructor(private readonly configService: ConfigService) {
     this.featureToggles = this.configService.featureToggles;
     this.isFormSubmissionEnabled =
       this.isFeatureToggleEnabled(FORMS_SUBMISSION);
+    this.isPrivateInstitutionDisbursementBlocked = this.isFeatureToggleEnabled(
+      BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT,
+    );
   }
 
   /**

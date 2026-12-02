@@ -9,6 +9,7 @@ import {
   DisbursementScheduleStatus,
   DisbursementValueType,
   FormYesNoOptions,
+  InstitutionClassification,
   ModifiedIndependentStatus,
   NotificationMessage,
   NotificationMessageType,
@@ -71,8 +72,9 @@ import {
   createEligibleECertApplication,
   loadAwardValues,
   loadDisbursementAndStudentRestrictions,
+  saveApplicationDisbursementForInstitutionClassification,
 } from "./e-cert-utils";
-import { SystemUsersService } from "@sims/services";
+import { FeatureTogglesService, SystemUsersService } from "@sims/services";
 import { createFakeSFASApplication } from "@sims/test-utils/factories/sfas-application";
 import { ConfigService } from "@sims/utilities/config";
 
@@ -84,6 +86,7 @@ describe(
     let db: E2EDataSources;
     let sftpClientMock: DeepMocked<Client>;
     let systemUsersService: SystemUsersService;
+    let featureTogglesService: FeatureTogglesService;
     let sharedMinistryUser: User;
     let stopFullTimeBCLoanRestriction: Restriction;
     let stopFullTimeBCGrantRestriction: Restriction;
@@ -93,6 +96,8 @@ describe(
     const BLOCK_DISBURSEMENT_ACTION_TYPE =
       RestrictionActionType.StopFullTimeDisbursement;
     const MINISTRY_NOTIFICATION_EMAIL = "dummy@some.domain";
+    const BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT =
+      "BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT";
 
     beforeAll(async () => {
       const { nestApplication, dataSource, sshClientMock } =
@@ -103,6 +108,7 @@ describe(
       // Processor under test.
       processor = app.get(FullTimeECertProcessIntegrationScheduler);
       systemUsersService = app.get(SystemUsersService);
+      featureTogglesService = app.get(FeatureTogglesService);
       // Create a Ministry user to b used, for instance, for audit.
       sharedMinistryUser = await db.user.save(createFakeUser());
       // Insert fake email contact to send ministry email.
@@ -143,6 +149,13 @@ describe(
     beforeEach(async () => {
       jest.clearAllMocks();
       MockDate.reset();
+      // Ensures the private institution block is disabled by default, independently of the
+      // environment configuration, since the fake institutions are private by default.
+      jest.replaceProperty(
+        featureTogglesService,
+        "isPrivateInstitutionDisbursementBlocked",
+        false,
+      );
       // Ensures that every disbursement on database is cancelled allowing the e-Certs to
       // be generated with the data created for every specific scenario.
       await db.disbursementSchedule.update(
@@ -3013,6 +3026,130 @@ describe(
         // Check record values.
         const recordParsed = new FullTimeCertRecordParser(record1);
         expect(recordParsed.hasUser(student.user)).toBe(true);
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        const isScheduleSent = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            disbursementScheduleStatus: DisbursementScheduleStatus.Sent,
+          },
+        });
+        expect(isScheduleSent).toBe(true);
+      });
+    });
+
+    describe("Private institution disbursement block for full-time applications e-Cert generation", () => {
+      it(`Should not generate disbursement for a private institution when the ${BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT} feature toggle is enabled.`, async () => {
+        // Arrange
+        jest.replaceProperty(
+          featureTogglesService,
+          "isPrivateInstitutionDisbursementBlocked",
+          true,
+        );
+        const application =
+          await saveApplicationDisbursementForInstitutionClassification(
+            db,
+            OFFERING_INTENSITY,
+            InstitutionClassification.Private,
+          );
+
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        const result = await processor.process(mockedJob.job);
+
+        // Assert uploaded file.
+        const uploadedFile = getUploadedFile(sftpClientMock);
+        const uploadedFileName = getUploadedFileName();
+        expect(uploadedFile.remoteFilePath).toBe(uploadedFileName);
+        expect(result).toStrictEqual([
+          `Generated file: ${uploadedFileName}`,
+          "Uploaded records: 0",
+        ]);
+        expect(
+          mockedJob.containLogMessage(
+            `Institution classification is not allowed: ${InstitutionClassification.Private}`,
+          ),
+        ).toBe(true);
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        const isScheduleNotSent = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
+          },
+        });
+        expect(isScheduleNotSent).toBe(true);
+      });
+
+      it(`Should generate disbursement for a public institution when the ${BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT} feature toggle is enabled.`, async () => {
+        // Arrange
+        jest.replaceProperty(
+          featureTogglesService,
+          "isPrivateInstitutionDisbursementBlocked",
+          true,
+        );
+        const application =
+          await saveApplicationDisbursementForInstitutionClassification(
+            db,
+            OFFERING_INTENSITY,
+            InstitutionClassification.Public,
+          );
+
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        const result = await processor.process(mockedJob.job);
+
+        // Assert uploaded file.
+        const uploadedFile = getUploadedFile(sftpClientMock);
+        const uploadedFileName = getUploadedFileName();
+        expect(uploadedFile.remoteFilePath).toBe(uploadedFileName);
+        expect(result).toStrictEqual([
+          `Generated file: ${uploadedFileName}`,
+          "Uploaded records: 1",
+        ]);
+        const [disbursement] =
+          application.currentAssessment.disbursementSchedules;
+        const isScheduleSent = await db.disbursementSchedule.exists({
+          where: {
+            id: disbursement.id,
+            disbursementScheduleStatus: DisbursementScheduleStatus.Sent,
+          },
+        });
+        expect(isScheduleSent).toBe(true);
+      });
+
+      it(`Should generate disbursement for a private institution when the ${BLOCK_PRIVATE_INSTITUTION_DISBURSEMENT} feature toggle is not enabled.`, async () => {
+        // Arrange
+        jest.replaceProperty(
+          featureTogglesService,
+          "isPrivateInstitutionDisbursementBlocked",
+          false,
+        );
+        const application =
+          await saveApplicationDisbursementForInstitutionClassification(
+            db,
+            OFFERING_INTENSITY,
+            InstitutionClassification.Private,
+          );
+
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        const result = await processor.process(mockedJob.job);
+
+        // Assert uploaded file.
+        const uploadedFile = getUploadedFile(sftpClientMock);
+        const uploadedFileName = getUploadedFileName();
+        expect(uploadedFile.remoteFilePath).toBe(uploadedFileName);
+        expect(result).toStrictEqual([
+          `Generated file: ${uploadedFileName}`,
+          "Uploaded records: 1",
+        ]);
         const [disbursement] =
           application.currentAssessment.disbursementSchedules;
         const isScheduleSent = await db.disbursementSchedule.exists({
