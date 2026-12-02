@@ -16,6 +16,7 @@ import {
   createFakeEducationProgramOffering,
   createFakeInstitutionLocation,
   createFakeStudentAppeal,
+  createFakeStudentAssessment,
   createFakeUser,
   getProviderInstanceForModule,
   saveFakeApplication,
@@ -694,6 +695,80 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     );
     expect(cancelledApplication.currentAssessment.studentAssessmentStatus).toBe(
       StudentAssessmentStatus.CancellationRequested,
+    );
+  });
+
+  it("Should reassess an application with dated original assessment history and an undated current reassessment.", async () => {
+    // Arrange
+    const application = await saveFakeApplication(
+      db.dataSource,
+      {
+        institution: collegeFLocation.institution,
+        institutionLocation: collegeFLocation,
+        offering: precedingOffering,
+      },
+      {
+        applicationStatus: ApplicationStatus.Completed,
+        currentAssessmentInitialValues: {
+          assessmentDate: new Date("2024-01-01T00:00:00.000Z"),
+          triggerType: AssessmentTriggerType.OriginalAssessment,
+        },
+      },
+    );
+
+    // Set a separate, undated reassessment as the current assessment.
+    const undatedCurrentReassessment = createFakeStudentAssessment(
+      {
+        application,
+        offering: precedingOffering,
+        auditUser: savedUser,
+      },
+      {
+        initialValue: {
+          triggerType: AssessmentTriggerType.ManualReassessment,
+        },
+      },
+    );
+    application.currentAssessment = await db.studentAssessment.save(
+      undatedCurrentReassessment,
+    );
+    await db.application.save(application);
+
+    const payload: OfferingChangeAssessmentAPIInDTO = {
+      offeringStatus: OfferingStatus.Approved,
+      assessmentNotes: "offering change approved",
+    };
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    const endpoint = getEndpoint({ offeringId: requestedOffering.id });
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .patch(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK);
+
+    const reassessedApplication = await db.application.findOne({
+      select: {
+        id: true,
+        applicationStatus: true,
+        currentAssessment: {
+          triggerType: true,
+          offering: { id: true },
+          assessmentDate: true,
+        },
+      },
+      relations: { currentAssessment: { offering: true } },
+      where: { id: application.id },
+    });
+    expect(reassessedApplication.applicationStatus).not.toBe(
+      ApplicationStatus.Cancelled,
+    );
+    expect(reassessedApplication.currentAssessment.triggerType).toBe(
+      AssessmentTriggerType.OfferingChange,
+    );
+    expect(reassessedApplication.currentAssessment.offering.id).toBe(
+      requestedOffering.id,
     );
   });
 
