@@ -202,30 +202,29 @@ export class InstitutionRestrictionsBlockingDisbursementNotification extends ECe
         },
         where: { id: eCertDisbursement.applicationId },
       });
-    // Create one notification per restriction code
-    const notifications: InstitutionRestrictionBlockingApplicationNotification[] =
-      [];
-    for (const restrictionCode of restrictionCodes) {
-      notifications.push({
-        givenNames: application.student.user.firstName,
-        lastName: application.student.user.lastName,
-        studentEmail: application.student.user.email,
-        birthDate: application.student.birthDate,
-        applicationNumber: application.applicationNumber,
-        institutionOperatingName:
-          application.currentAssessment.offering.institutionLocation.institution
-            .operatingName,
-        locationName:
-          application.currentAssessment.offering.institutionLocation.name,
-        programName:
-          application.currentAssessment.offering.educationProgram.name,
-        restrictionDescription: restrictionDescriptions.get(restrictionCode),
-        metadata: {
-          disbursementId: eCertDisbursement.disbursement.id,
-          restrictionCode,
-        },
-      });
-    }
+    // Create one notification per restriction code.
+    const notifications =
+      restrictionCodes.map<InstitutionRestrictionBlockingApplicationNotification>(
+        (restrictionCode) => ({
+          givenNames: application.student.user.firstName,
+          lastName: application.student.user.lastName,
+          studentEmail: application.student.user.email,
+          birthDate: application.student.birthDate,
+          applicationNumber: application.applicationNumber,
+          institutionOperatingName:
+            application.currentAssessment.offering.institutionLocation
+              .institution.operatingName,
+          locationName:
+            application.currentAssessment.offering.institutionLocation.name,
+          programName:
+            application.currentAssessment.offering.educationProgram.name,
+          restrictionDescription: restrictionDescriptions.get(restrictionCode),
+          metadata: {
+            disbursementId: eCertDisbursement.disbursement.id,
+            restrictionCode,
+          },
+        }),
+      );
     if (notifications.length) {
       await this.notificationActionsService.saveInstitutionRestrictionBlockingApplicationNotification(
         notifications,
