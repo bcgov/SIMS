@@ -30,7 +30,9 @@ const DISBURSEMENT_BLOCKING_RESTRICTION_CODES = new Set([
  * Creates a notification for a blocked disbursement due to institution restrictions.
  */
 @Injectable()
-export class InstitutionRestrictionsBlockingDisbursementNotification extends ECertNotification<RestrictionCode[]> {
+export class InstitutionRestrictionsBlockingDisbursementNotification extends ECertNotification<
+  RestrictionCode[]
+> {
   constructor(
     private readonly notificationActionsService: NotificationActionsService,
   ) {

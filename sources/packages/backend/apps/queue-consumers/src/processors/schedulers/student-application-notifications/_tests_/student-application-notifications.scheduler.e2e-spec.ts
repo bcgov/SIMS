@@ -50,6 +50,7 @@ import {
   Restriction,
   StudentAssessmentStatus,
   WorkflowData,
+  NotificationMetadata,
 } from "@sims/sims-db";
 import { IsNull } from "typeorm";
 import MockDate from "mockdate";
@@ -1472,9 +1473,9 @@ describe(
             {
               initialValue: {
                 metadata: {
-                  assessmentId: application.currentAssessment!.id,
+                  assessmentId: application.currentAssessment.id,
                   restrictionCode: RestrictionCode.SUS,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
@@ -1583,7 +1584,7 @@ describe(
                 metadata: {
                   assessmentId: application.currentAssessment!.id,
                   restrictionCode: RestrictionCode.SUS,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
@@ -1967,7 +1968,7 @@ describe(
                 metadata: {
                   assessmentId: application.currentAssessment!.id,
                   restrictionCode: RestrictionCode.LSC,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
@@ -2032,7 +2033,7 @@ describe(
                 metadata: {
                   assessmentId: application.currentAssessment!.id,
                   restrictionCode: RestrictionCode.SUS,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
@@ -2050,7 +2051,7 @@ describe(
                 metadata: {
                   assessmentId: application.currentAssessment!.id,
                   restrictionCode: RestrictionCode.LSC,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },

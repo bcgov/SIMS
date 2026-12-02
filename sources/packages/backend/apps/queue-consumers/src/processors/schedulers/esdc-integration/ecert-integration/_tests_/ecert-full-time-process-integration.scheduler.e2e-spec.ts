@@ -12,6 +12,7 @@ import {
   ModifiedIndependentStatus,
   NotificationMessage,
   NotificationMessageType,
+  NotificationMetadata,
   OfferingIntensity,
   RelationshipStatus,
   Restriction,
@@ -2733,7 +2734,7 @@ describe(
               metadata: {
                 disbursementId: disbursement.id,
                 restrictionCode: RestrictionCode.SUS,
-              },
+              } as NotificationMetadata,
               dateSent: new Date(),
             },
           },
@@ -3042,7 +3043,7 @@ describe(
               metadata: {
                 disbursementId: disbursement.id,
                 restrictionCode: RestrictionCode.LSC,
-              },
+              } as NotificationMetadata,
               dateSent: new Date(),
             },
           },
@@ -3245,7 +3246,7 @@ describe(
               metadata: {
                 disbursementId: disbursement.id,
                 restrictionCode: RestrictionCode.SUS,
-              },
+              } as NotificationMetadata,
               dateSent: new Date(),
             },
           },
@@ -3387,7 +3388,7 @@ describe(
                 metadata: {
                   disbursementId: disbursement.id,
                   restrictionCode,
-                },
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
