@@ -56,4 +56,9 @@ export const ECERT_FAILED_MESSAGES: EcertFailedValidationDetail[] = [
     failedMessage:
       "Your disbursement has been blocked as there is no amount to be disbursed.",
   },
+  {
+    failedType: ECertFailedValidation.InvalidInstitutionClassification,
+    failedMessage:
+      "Your funding cannot be issued at this time because disbursements are temporarily on hold.",
+  },
 ];

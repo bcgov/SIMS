@@ -49,4 +49,9 @@ export enum ECertFailedValidation {
    * the estimated awards is $0.
    */
   NoEstimatedAwardAmounts = "NoEstimatedAwardAmounts",
+  /**
+   * Institution classification is not currently allowed
+   * to participate in the disbursement process.
+   */
+  InvalidInstitutionClassification = "InvalidInstitutionClassification",
 }

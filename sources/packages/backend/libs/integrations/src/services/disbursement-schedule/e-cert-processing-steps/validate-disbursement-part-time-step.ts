@@ -9,7 +9,10 @@ import {
 } from "../disbursement-schedule.models";
 import { CANADA_STUDENT_LOAN_PART_TIME_AWARD_CODE } from "@sims/services/constants";
 import { ECertGenerationService } from "../e-cert-generation.service";
-import { StudentLoanBalanceSharedService } from "@sims/services";
+import {
+  FeatureTogglesService,
+  StudentLoanBalanceSharedService,
+} from "@sims/services";
 import {
   ECertPreValidator,
   ECertPreValidatorResult,
@@ -26,8 +29,9 @@ export class ValidateDisbursementPartTimeStep
   constructor(
     private readonly eCertGenerationService: ECertGenerationService,
     private readonly studentLoanBalanceSharedService: StudentLoanBalanceSharedService,
+    featureTogglesService: FeatureTogglesService,
   ) {
-    super();
+    super(featureTogglesService);
   }
   /**
    * Validate part-time disbursements.
