@@ -6,6 +6,15 @@ import { CustomNamedError } from "@sims/utilities";
 import { NOTIFICATION_MISSING_EMAIL_CONTACTS } from "@sims/services/constants";
 
 /**
+ * Result of checking if a notification should be created.
+ * When shouldCreateNotification is false, additionalInfo is not present.
+ * When shouldCreateNotification is true, additionalInfo is included.
+ */
+type NotificationCheckResult<T> =
+  | { shouldCreateNotification: false }
+  | { shouldCreateNotification: true; additionalInfo?: T };
+
+/**
  * Provides a basic structure for creating and
  * sending notifications related to e-Cert disbursements.
  */
@@ -30,7 +39,7 @@ export abstract class ECertNotification {
   protected abstract shouldCreateNotification<T = unknown>(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<{ shouldCreateNotification: boolean; additionalInfo?: T }>;
+  ): Promise<NotificationCheckResult<T>>;
 
   /**
    * Creates a notification for the given e-Cert disbursement.
