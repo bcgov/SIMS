@@ -2120,11 +2120,10 @@ describe(
         const location = offering.institutionLocation;
         const program = offering.educationProgram;
         const institution = location.institution;
-        // Add institution restriction for the application location and program.
+        // Add institution restriction for the application location.
         await saveFakeInstitutionRestriction(db, {
           restriction: lscRestriction,
           institution,
-          program,
           location,
         });
         // Queued job.

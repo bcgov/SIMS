@@ -2907,11 +2907,10 @@ describe(
         const location = offering.institutionLocation;
         const program = offering.educationProgram;
         const institution = location.institution;
-        // Add institution restriction for the application location and program.
+        // Add institution restriction for the application location.
         await saveFakeInstitutionRestriction(db, {
           restriction: lscRestriction,
           institution,
-          program,
           location,
         });
         // Queued job.
@@ -4249,6 +4248,7 @@ describe(
     /**
      * Helper function to check if a notification exists for assertions.
      * @param messageType The type of notification message to check.
+     * @param userId The ID of the user to check the notification for, defaults to the system user.
      * @returns True if the notification exists, otherwise false.
      */
     async function notificationExists(
