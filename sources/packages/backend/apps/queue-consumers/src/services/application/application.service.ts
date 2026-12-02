@@ -499,12 +499,18 @@ export class ApplicationService {
     // applications from institutions having active restrictions only are considered to be more relevant for the validation.
     const applicationsPendingAcceptAssessment =
       await this.getPendingAcceptAssessmentBaseQuery()
-        .innerJoinAndSelect(
+        .addSelect([
+          "institutionRestriction.id",
+          "restriction.id",
+          "restriction.restrictionCode",
+          "restriction.description",
+        ])
+        .innerJoin(
           "institution.restrictions",
           "institutionRestriction",
           "institutionRestriction.isActive = true",
         )
-        .innerJoinAndSelect("institutionRestriction.restriction", "restriction")
+        .innerJoin("institutionRestriction.restriction", "restriction")
         .andWhere("application.isArchived = false")
         .andWhere(
           `NOT EXISTS (${notificationExistsQuery})`,
