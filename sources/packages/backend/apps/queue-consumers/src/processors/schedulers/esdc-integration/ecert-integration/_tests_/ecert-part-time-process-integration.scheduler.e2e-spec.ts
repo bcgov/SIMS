@@ -2222,7 +2222,7 @@ describe(
 
     it(
       "Should block the disbursement but not create an institution restriction blocking application notification" +
-        ` when the application location and program has effective institution restriction ${RestrictionCode.LSC}` +
+        ` when the application location has effective institution restriction ${RestrictionCode.LSC}` +
         " and the notification already exists for the disbursement.",
       async () => {
         // Arrange
@@ -2232,13 +2232,11 @@ describe(
         );
         const offering = application.currentAssessment.offering;
         const location = offering.institutionLocation;
-        const program = offering.educationProgram;
         const institution = location.institution;
-        // Add institution restriction for the application location and program.
+        // Add institution restriction for the application location.
         await saveFakeInstitutionRestriction(db, {
           restriction: lscRestriction,
           institution,
-          program,
           location,
         });
         const [disbursement] =
