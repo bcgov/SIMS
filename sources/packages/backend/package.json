@@ -149,11 +149,5 @@
     "typescript-eslint": "^8.74.0",
     "webpack": "^5.113.0",
     "webpack-node-externals": "^3.0.0"
-  },
-  "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
-    "unrs-resolver@1.12.2": true,
-    "@suites/di.nestjs@3.1.0": true,
-    "@suites/doubles.jest@3.1.0": true
   }
 }
