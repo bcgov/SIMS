@@ -7,7 +7,7 @@ import {
   MinistryCRAFileProcessingIssueNotification,
   MinistrySINFileProcessingIssueNotification,
   StudentAssessmentReminderNotification,
-  ProgramSuspensionBlockingAssessmentNotification,
+  InstitutionRestrictionsBlockingAssessmentNotification,
 } from "./student-application-notification-processor";
 
 @Injectable()
@@ -19,7 +19,7 @@ export class StudentApplicationNotificationService {
     private readonly ministryCRAFileProcessingIssueNotification: MinistryCRAFileProcessingIssueNotification,
     private readonly ministrySINFileProcessingIssueNotification: MinistrySINFileProcessingIssueNotification,
     private readonly studentAssessmentReminderNotification: StudentAssessmentReminderNotification,
-    private readonly programSuspensionBlockingAssessmentNotification: ProgramSuspensionBlockingAssessmentNotification,
+    private readonly institutionRestrictionBlockingAssessmentNotification: InstitutionRestrictionsBlockingAssessmentNotification,
   ) {}
 
   /**
@@ -29,6 +29,8 @@ export class StudentApplicationNotificationService {
   async notifyStudentApplication(
     processSummary: ProcessSummary,
   ): Promise<void> {
+    // TODO:1 - Refactor notification services to be called in parallel, in a controlled manner.
+    // TODO:2 - Ensure these services' dependencies are better separated into smaller services. Currently they are relying on the ApplicationService.
     const notifications = [
       this.studentPdPpdReminderNotification,
       this.studentSecondDisbursementReminderNotification,
@@ -36,7 +38,7 @@ export class StudentApplicationNotificationService {
       this.ministryCRAFileProcessingIssueNotification,
       this.ministrySINFileProcessingIssueNotification,
       this.studentAssessmentReminderNotification,
-      this.programSuspensionBlockingAssessmentNotification,
+      this.institutionRestrictionBlockingAssessmentNotification,
     ];
     const notificationProcessingActions = notifications.map((notification) =>
       notification.createNotification(processSummary),

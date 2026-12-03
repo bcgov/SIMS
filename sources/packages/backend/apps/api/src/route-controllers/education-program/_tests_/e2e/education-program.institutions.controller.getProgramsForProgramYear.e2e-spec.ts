@@ -10,6 +10,7 @@ import {
   E2EDataSources,
   createE2EDataSources,
   createFakeEducationProgram,
+  ensureEducationProgramConfigurationExists,
 } from "@sims/test-utils";
 import {
   createTestingAppModule,
@@ -37,6 +38,11 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
    * Configuration of the program year whose programs can be renewed.
    */
   let renewableProgramConfiguration: EducationProgramConfiguration;
+  /**
+   * Active configuration of the same program year as the renewable configuration
+   * (the renewable configuration is inactive).
+   */
+  let renewableActiveProgramConfiguration: EducationProgramConfiguration;
   /**
    * Active configuration of the program year immediately after the renewable one.
    */
@@ -66,6 +72,11 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       nextProgramConfiguration,
       notRenewableProgramConfiguration,
     } = await ensureGetProgramsForProgramYearConfigurations(db));
+    renewableActiveProgramConfiguration =
+      await ensureEducationProgramConfigurationExists(
+        db,
+        renewableProgramConfiguration.programYear,
+      );
   });
 
   it("Should return only the institution programs for the program year with their renewal status when the next program year has an active configuration.", async () => {
@@ -77,8 +88,9 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       renewableProgramConfiguration,
       { initialValues: { name: `Alpha ${searchCriteria}` } },
     );
+    // Program associated with the active configuration of the same program year.
     const renewedProgram = await saveEducationProgram(
-      renewableProgramConfiguration,
+      renewableActiveProgramConfiguration,
       { initialValues: { name: `Beta ${searchCriteria}` } },
     );
     // Program from the next program year, renewed from the program above,
@@ -168,8 +180,10 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
         },
       },
     );
+    // Programs associated with the active configuration of the same program year
+    // are expected to be sorted along with the other programs.
     const approvedProgram = await saveEducationProgram(
-      renewableProgramConfiguration,
+      renewableActiveProgramConfiguration,
       {
         initialValues: {
           name: `Charlie ${searchCriteria}`,
@@ -189,7 +203,7 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       },
     );
     const firstPendingProgram = await saveEducationProgram(
-      renewableProgramConfiguration,
+      renewableActiveProgramConfiguration,
       {
         initialValues: {
           name: `Delta ${searchCriteria}`,
@@ -222,7 +236,11 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
           ),
           getExpectedProgram(approvedProgram, ProgramRenewalStatus.Available),
           getExpectedProgram(declinedProgram, ProgramRenewalStatus.Available),
-          getExpectedProgram(inactiveProgram, ProgramRenewalStatus.Available),
+          // Inactive programs cannot be renewed.
+          getExpectedProgram(
+            inactiveProgram,
+            ProgramRenewalStatus.NotAvailable,
+          ),
         ],
       });
   });
@@ -303,7 +321,56 @@ describe("EducationProgramInstitutionsController(e2e)-getProgramsForProgramYear"
       .expect({
         count: 1,
         results: [
-          getExpectedProgram(inactiveProgram, ProgramRenewalStatus.Available),
+          getExpectedProgram(
+            inactiveProgram,
+            ProgramRenewalStatus.NotAvailable,
+          ),
+        ],
+      });
+  });
+
+  it(`Should return the not renewed inactive programs as "${ProgramRenewalStatus.NotAvailable}" and the renewed inactive programs as "${ProgramRenewalStatus.Renewed}", even when the next program year has an active configuration.`, async () => {
+    // Arrange
+    const searchCriteria = faker.string.uuid();
+    const inactiveNotRenewedProgram = await saveEducationProgram(
+      renewableProgramConfiguration,
+      { initialValues: { name: `Alpha ${searchCriteria}`, isActive: false } },
+    );
+    const inactiveRenewedProgram = await saveEducationProgram(
+      renewableProgramConfiguration,
+      { initialValues: { name: `Bravo ${searchCriteria}`, isActive: false } },
+    );
+    // Program from the next program year, renewed from the inactive program above,
+    // making it renewed. Not returned since it belongs to a different program year
+    // and its name does not match the search criteria.
+    await saveEducationProgram(nextProgramConfiguration, {
+      precedingProgram: inactiveRenewedProgram,
+    });
+    const institutionUserToken = await getInstitutionToken(
+      InstitutionTokenTypes.CollegeFUser,
+    );
+    const endpoint = getEndpoint(renewableProgramConfiguration.programYear.id, {
+      searchCriteria,
+      sortField: "programName",
+      sortOrder: "ASC",
+    });
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(endpoint)
+      .auth(institutionUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        count: 2,
+        results: [
+          getExpectedProgram(
+            inactiveNotRenewedProgram,
+            ProgramRenewalStatus.NotAvailable,
+          ),
+          getExpectedProgram(
+            inactiveRenewedProgram,
+            ProgramRenewalStatus.Renewed,
+          ),
         ],
       });
   });

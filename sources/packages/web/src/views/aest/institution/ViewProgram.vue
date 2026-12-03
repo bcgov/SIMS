@@ -26,7 +26,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useFeatureToggles, useSnackBar } from "@/composables";
+import { useSnackBar } from "@/composables";
 import type { BackTarget } from "@/types";
 import { InstitutionRestrictionDisplayScope } from "@/types";
 import ProgramForm from "@/components/common/program/ProgramForm.vue";
@@ -44,29 +44,27 @@ const props = defineProps<ViewProgramProps>();
 const snackBar = useSnackBar();
 const loading = ref(true);
 const educationProgram = ref<EducationProgramAPIOutDTO>();
-const { isManageProgramsEnabled } = useFeatureToggles();
-const formTitle = computed(() => {
-  if (!isManageProgramsEnabled.value) {
-    return "Program";
-  }
-  return educationProgram.value
+const formTitle = computed(() =>
+  educationProgram.value
     ? `${educationProgram.value.programYearName} Program`
-    : "Program";
-});
-
-watch(
-  () => props.programId,
-  async (programId) => {
-    try {
-      loading.value = true;
-      educationProgram.value =
-        await EducationProgramService.shared.getEducationProgram(programId);
-    } catch {
-      snackBar.error("Unexpected error while loading program data.");
-    } finally {
-      loading.value = false;
-    }
-  },
-  { immediate: true },
+    : "Program",
 );
+
+/**
+ * Loads the education program to be displayed.
+ * @param programId program to be loaded.
+ */
+const loadProgram = async (programId: number): Promise<void> => {
+  try {
+    loading.value = true;
+    educationProgram.value =
+      await EducationProgramService.shared.getEducationProgram(programId);
+  } catch {
+    snackBar.error("Unexpected error while loading program data.");
+  } finally {
+    loading.value = false;
+  }
+};
+
+watch(() => props.programId, loadProgram, { immediate: true });
 </script>

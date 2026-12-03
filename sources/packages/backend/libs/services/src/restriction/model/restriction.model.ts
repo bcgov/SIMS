@@ -83,6 +83,10 @@ export enum RestrictionCode {
    * Institution program suspension restriction.
    */
   SUS = "SUS",
+  /**
+   * Location suspended restriction.
+   */
+  LSC = "LSC",
 }
 
 /**

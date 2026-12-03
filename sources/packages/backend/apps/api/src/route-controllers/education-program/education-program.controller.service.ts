@@ -7,13 +7,16 @@ import {
 import {
   EducationProgramService,
   InstitutionUserAuthorizations,
-  EducationProgramSaveService,
+  EducationProgramConfigurationRetrievalService,
   ProgramConfigurationCriteria,
+  RequiredProgramConfiguration,
 } from "../../services";
 import {
   EducationProgramAPIOutDTO,
   EducationProgramConfigurationAPIOutDTO,
+  ProgramRenewalStatus,
 } from "./models/education-program.dto";
+import { EducationProgram } from "@sims/sims-db";
 import { credentialTypeToDisplay, getUserFullName } from "../../utilities";
 import { CustomNamedError } from "@sims/utilities";
 import {
@@ -28,7 +31,7 @@ import { OptionItemAPIOutDTO } from "../models/common.dto";
 export class EducationProgramControllerService {
   constructor(
     private readonly programService: EducationProgramService,
-    private readonly educationProgramSaveService: EducationProgramSaveService,
+    private readonly educationProgramConfigurationRetrievalService: EducationProgramConfigurationRetrievalService,
     private readonly institutionService: InstitutionService,
   ) {}
 
@@ -57,7 +60,11 @@ export class EducationProgramControllerService {
     // for creation, edit, and renewal operations.
     const programConfiguration = await this.getEducationProgramConfiguration(
       program.institution.id,
-      { programConfigurationId: program.programConfiguration.id, programId },
+      {
+        requiredConfiguration:
+          RequiredProgramConfiguration.ProgramAssociatedConfiguration,
+        programId,
+      },
       { overrideProgramData: program.programData },
     );
     return {
@@ -90,9 +97,10 @@ export class EducationProgramControllerService {
    * Retrieves the configuration for an education program, including the dynamic
    * program data, visual schema, and validation schema.
    * Allows ensuring the program configuration is retrieved consistently from the same place
-   * for creation, edit, and renewal operations.
+   * for creation, renewal, view, and update operations.
    * @param institutionId the ID of the institution for which the configuration is being retrieved.
-   * @param programConfigurationCriteria the criteria to retrieve the program configuration.
+   * @param programConfigurationCriteria the criteria to retrieve the program configuration,
+   * based on the required configuration.
    * @param options additional options for retrieving the configuration.
    * - `overrideProgramData` optional program data that should override the default configuration.
    * @returns the education program configuration, including dynamic program data, visual schema, and validation schema.
@@ -105,13 +113,16 @@ export class EducationProgramControllerService {
     },
   ): Promise<EducationProgramConfigurationAPIOutDTO> {
     const configuration =
-      await this.educationProgramSaveService.getEducationProgramConfiguration(
+      await this.educationProgramConfigurationRetrievalService.getEducationProgramConfiguration(
         institutionId,
         programConfigurationCriteria,
       );
     return {
       configurationId: configuration.configurationId,
+      programYearId: configuration.programYearId,
       programYearName: configuration.programYearName,
+      hasActiveProgramYearConfiguration:
+        configuration.hasActiveProgramYearConfiguration,
       programData: {
         ...options?.overrideProgramData,
         context: {
@@ -233,5 +244,26 @@ export class EducationProgramControllerService {
       id: program.id,
       description: program.name,
     }));
+  }
+
+  /**
+   * Gets the status of an education program's renewal into the next program year.
+   * Only active programs can be renewed.
+   * @param program education program to get the renewal status for.
+   * @param hasNextProgramConfigurationForRenewal indicates if the next program
+   * year has an active configuration for the renewal.
+   * @returns renewal status of the education program.
+   */
+  getProgramRenewalStatus(
+    program: Pick<EducationProgram, "isActive" | "renewedProgram">,
+    hasNextProgramConfigurationForRenewal: boolean,
+  ): ProgramRenewalStatus {
+    if (program.renewedProgram) {
+      return ProgramRenewalStatus.Renewed;
+    }
+    if (program.isActive && hasNextProgramConfigurationForRenewal) {
+      return ProgramRenewalStatus.Available;
+    }
+    return ProgramRenewalStatus.NotAvailable;
   }
 }

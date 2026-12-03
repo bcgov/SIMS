@@ -12,6 +12,7 @@ import {
   resetMockJWTUserInfo,
 } from "../../../../testHelpers";
 import { KnownSupplementaryDataKey } from "../../../../services";
+import { SystemLookupEntry } from "../../../../types";
 import {
   createE2EDataSources,
   createFakeInstitutionUser,
@@ -31,6 +32,7 @@ import {
   FormSubmissionStatus,
   StudentScholasticStandingChangeType,
   SupportingUserType,
+  SystemLookupCategory,
   User,
 } from "@sims/sims-db";
 
@@ -65,7 +67,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     it(`Should get supplementary data for ${KnownSupplementaryDataKey.ProgramYear} when the application exists.`, async () => {
       // Arrange
       const application = await saveFakeApplication(db.dataSource);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -84,7 +89,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       const application = await saveFakeApplication(db.dataSource);
 
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -108,7 +116,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.ProgramYear} and an application ID was not provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ProgramYear}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ProgramYear],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -144,7 +154,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       );
       await db.supportingUser.save([parent1, parent2]);
 
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -169,7 +182,10 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.Parents} for an application that has no supporting users.`, async () => {
       // Arrange
       const application = await saveFakeApplication(db.dataSource);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -190,7 +206,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it(`Should throw an unprocessable entity exception when requesting supplementary data for ${KnownSupplementaryDataKey.Parents} and an application ID was not provided.`, async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.Parents],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -231,7 +249,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       application.currentAssessment.studentScholasticStanding =
         savedScholasticStanding;
       await db.studentAssessment.save(application.currentAssessment);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -282,7 +302,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         application.currentAssessment.studentScholasticStanding =
           savedScholasticStanding;
         await db.studentAssessment.save(application.currentAssessment);
-        const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+        const endpoint = getEndpoint({
+          dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+        });
         const studentToken = await getStudentToken(
           FakeStudentUsersTypes.FakeStudentUserType1,
         );
@@ -321,7 +343,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       application.currentAssessment.studentScholasticStanding =
         savedScholasticStanding;
       await db.studentAssessment.save(application.currentAssessment);
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -385,7 +409,9 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         application.currentAssessment.studentScholasticStanding =
           savedScholasticStanding;
         await db.studentAssessment.save(application.currentAssessment);
-        const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.ScholasticStandingWithdrawals}`;
+        const endpoint = getEndpoint({
+          dataKeys: [KnownSupplementaryDataKey.ScholasticStandingWithdrawals],
+        });
         const studentToken = await getStudentToken(
           FakeStudentUsersTypes.FakeStudentUserType1,
         );
@@ -404,6 +430,104 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     );
   });
 
+  describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunities} when the data key is requested and no application is provided.`, async () => {
+      // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFUnderservedCommunity,
+      );
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.BCLFUnderservedCommunities],
+      });
+      const studentToken = await getStudentToken(
+        FakeStudentUsersTypes.FakeStudentUserType1,
+      );
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .get(endpoint)
+        .auth(studentToken, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect({ formData: { bclfUnderservedCommunities: expectedEntries } });
+    });
+  });
+
+  describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFEmployerCategories} ordered by priority when the data key is requested and no application is provided.`, async () => {
+      // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFEmployerCategory,
+      );
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.BCLFEmployerCategories],
+      });
+      const studentToken = await getStudentToken(
+        FakeStudentUsersTypes.FakeStudentUserType1,
+      );
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .get(endpoint)
+        .auth(studentToken, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect({ formData: { bclfEmployerCategories: expectedEntries } });
+    });
+  });
+
+  describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations} when the data key is requested and no application is provided.`, async () => {
+      // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFWorksWithChildrenOccupation,
+      );
+      const endpoint = getEndpoint({
+        dataKeys: [KnownSupplementaryDataKey.BCLFWorksWithChildrenOccupations],
+      });
+      const studentToken = await getStudentToken(
+        FakeStudentUsersTypes.FakeStudentUserType1,
+      );
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .get(endpoint)
+        .auth(studentToken, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect({
+          formData: { bclfWorksWithChildrenOccupations: expectedEntries },
+        });
+    });
+  });
+
+  describe(`Supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations}.`, () => {
+    it(`Should get supplementary data for ${KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations} when the data key is requested and no application is provided.`, async () => {
+      // Arrange
+      const expectedEntries = await getSystemLookupEntries(
+        db,
+        SystemLookupCategory.BCLFUnderservedCommunityOccupation,
+      );
+      const endpoint = getEndpoint({
+        dataKeys: [
+          KnownSupplementaryDataKey.BCLFUnderservedCommunityOccupations,
+        ],
+      });
+      const studentToken = await getStudentToken(
+        FakeStudentUsersTypes.FakeStudentUserType1,
+      );
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .get(endpoint)
+        .auth(studentToken, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect({
+          formData: { bclfUnderservedCommunityOccupations: expectedEntries },
+        });
+    });
+  });
+
   describe(`Supplementary data validations common for all data keys.`, () => {
     it("Should get supplementary data for two different data keys when two data keys are provided and the data is available.", async () => {
       // Arrange
@@ -420,7 +544,13 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
       );
       await db.supportingUser.save([parent]);
 
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=${KnownSupplementaryDataKey.Parents},${KnownSupplementaryDataKey.ProgramYear}&applicationId=${application.id}`;
+      const endpoint = getEndpoint({
+        dataKeys: [
+          KnownSupplementaryDataKey.Parents,
+          KnownSupplementaryDataKey.ProgramYear,
+        ],
+        applicationId: application.id,
+      });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -442,7 +572,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it("Should throw a bad request exception when no dataKeys are provided.", async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?applicationId=9999`;
+      const endpoint = getEndpoint({ applicationId: 9999 });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -454,7 +584,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.BAD_REQUEST)
         .expect({
           message: [
-            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals",
+            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfUnderservedCommunityOccupations",
             "dataKeys must contain no more than 10 elements",
             "dataKeys must contain at least 1 elements",
           ],
@@ -465,7 +595,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
 
     it("Should throw a bad request exception when an invalid dataKey is provided.", async () => {
       // Arrange
-      const endpoint = `/students/form-submission/supplementary-data?dataKeys=invalidKey`;
+      const endpoint = getEndpoint({ dataKeys: ["invalidKey"] });
       const studentToken = await getStudentToken(
         FakeStudentUsersTypes.FakeStudentUserType1,
       );
@@ -477,7 +607,7 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
         .expect(HttpStatus.BAD_REQUEST)
         .expect({
           message: [
-            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals",
+            "each value in dataKeys must be one of the following values: programYear, parents, scholasticStandingWithdrawals, bclfUnderservedCommunities, bclfEmployerCategories, bclfWorksWithChildrenOccupations, bclfUnderservedCommunityOccupations",
           ],
           error: "Bad Request",
           statusCode: HttpStatus.BAD_REQUEST,
@@ -489,3 +619,47 @@ describe("FormSubmissionStudentsController(e2e)-getSupplementaryData", () => {
     await app?.close();
   });
 });
+
+/**
+ * Gets the endpoint to load the supplementary data for the form submissions.
+ * @param options endpoint options.
+ * - `dataKeys` supplementary data keys to be loaded.
+ * - `applicationId` application associated with the supplementary data.
+ * @returns the endpoint with the query string for the provided options.
+ */
+function getEndpoint(options?: {
+  dataKeys?: string[];
+  applicationId?: number;
+}): string {
+  const queryParams: string[] = [];
+  if (options?.dataKeys) {
+    queryParams.push(`dataKeys=${options.dataKeys.join(",")}`);
+  }
+  if (options?.applicationId) {
+    queryParams.push(`applicationId=${options.applicationId}`);
+  }
+  return `/students/form-submission/supplementary-data?${queryParams.join("&")}`;
+}
+
+/**
+ * Gets all the system lookup entries of a category, in the order used by the supplementary data.
+ * @param db e2e data sources.
+ * @param lookupCategory system lookup category.
+ * @returns system lookup entries of the category.
+ */
+async function getSystemLookupEntries(
+  db: E2EDataSources,
+  lookupCategory: SystemLookupCategory,
+): Promise<SystemLookupEntry[]> {
+  const lookups = await db.systemLookupConfiguration.find({
+    select: { lookupKey: true, lookupValue: true },
+    where: { lookupCategory },
+    order: { lookupPriority: "ASC", lookupValue: "ASC" },
+  });
+  // Ensure the comparison is not made against an empty list.
+  expect(lookups).not.toHaveLength(0);
+  return lookups.map(({ lookupKey, lookupValue }) => ({
+    lookupKey,
+    lookupValue,
+  }));
+}

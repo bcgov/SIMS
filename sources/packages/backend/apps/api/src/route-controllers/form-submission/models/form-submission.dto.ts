@@ -10,6 +10,7 @@ import {
   FormSubmissionBlockedReason,
   KnownSupplementaryData,
   KnownSupplementaryDataKey,
+  SYSTEM_LOOKUP_SUPPLEMENTARY_DATA_KEYS,
 } from "../../../services/form-submission/form-submission.models";
 import { JsonMaxSize } from "../../../utilities/class-validation";
 import { Transform, Type } from "class-transformer";
@@ -21,6 +22,7 @@ import {
   ArrayMaxSize,
   ValidateNested,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   MaxLength,
   IsDate,
@@ -193,6 +195,19 @@ export class FormSupplementaryDataAPIInDTO {
   @IsOptional()
   @IsPositive()
   applicationId?: number;
+}
+
+/**
+ * Supplementary data requested by the Ministry to display the form submissions.
+ * Only the data loaded from the system lookup configurations is allowed because
+ * the Ministry request is not associated with a student or an application.
+ */
+export class FormSupplementaryDataMinistryAPIInDTO {
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @Transform(({ value }) => value.split(","))
+  @IsIn(SYSTEM_LOOKUP_SUPPLEMENTARY_DATA_KEYS, { each: true })
+  dataKeys: KnownSupplementaryDataKey[];
 }
 
 /**

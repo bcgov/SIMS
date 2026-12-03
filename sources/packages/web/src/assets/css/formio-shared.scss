@@ -670,6 +670,24 @@
   max-width: 355px;
 }
 
+// Formio table with borders on every cell, for static tables inside HTML elements.
+// The class is applied directly to the table element.
+.formio-grid-table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.formio-grid-table th,
+.formio-grid-table td {
+  border: 1px solid $common-border-color;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.formio-grid-table th {
+  background-color: $default-background;
+}
+
 // Custom tooltip for html component(or components without tooltip feature) in formio.
 .formio-custom-tooltip {
   position: absolute;

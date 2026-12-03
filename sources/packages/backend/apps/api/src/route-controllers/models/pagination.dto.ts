@@ -150,34 +150,6 @@ export class ProgramsPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO
   inactiveProgramSearch?: boolean;
 }
 
-export class ProgramsLocationPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
-  @IsOptional()
-  @IsIn([
-    "programName",
-    "locationName",
-    "programStatus",
-    "cipCode",
-    "sabcCode",
-    "totalOfferings",
-  ])
-  sortField?: string;
-  @IsArray()
-  @IsOptional()
-  @Transform(({ value }) => value.split(","))
-  @IsEnum(ProgramStatus, { each: true })
-  statusSearch?: ProgramStatus[];
-  @IsOptional()
-  @IsBoolean()
-  @ToBoolean()
-  inactiveProgramSearch?: boolean;
-}
-
-export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
-  @IsOptional()
-  @IsIn(["dateReceived"])
-  sortField?: string;
-}
-
 export class ProgramsManagementPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
   @IsOptional()
   @IsIn([
@@ -315,6 +287,12 @@ export class BatchRestrictionStudentPaginationOptionsAPIInDTO extends Pagination
   @IsOptional()
   @IsEnum(BatchRestrictionStudentResult)
   result?: BatchRestrictionStudentResult;
+}
+
+export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+  @IsOptional()
+  @IsIn(["dateReceived"])
+  sortField?: string;
 }
 
 /**

@@ -43,6 +43,23 @@ export enum SystemLookupCategory {
    */
   ProgramAviationCredential = "Program aviation credential",
   /**
+   * Underserved communities in BC for the BC Loan Forgiveness application.
+   * This is not an exhaustive list of BC communities.
+   */
+  BCLFUnderservedCommunity = "BCLF underserved community",
+  /**
+   * Employer categories for the BC Loan Forgiveness application.
+   */
+  BCLFEmployerCategory = "BCLF employer category",
+  /**
+   * Occupations eligible for the BC Loan Forgiveness when working with children.
+   */
+  BCLFWorksWithChildrenOccupation = "BCLF works with children occupation",
+  /**
+   * Occupations eligible for the BC Loan Forgiveness when working in underserved communities.
+   */
+  BCLFUnderservedCommunityOccupation = "BCLF underserved community occupation",
+  /**
    * Returned loan customer gender lookup values.
    */
   ReturnedLoanCustomerGender = "Returned loan customer gender",

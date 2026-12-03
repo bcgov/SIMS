@@ -57,16 +57,28 @@
             v-if="selectedProgramYearId"
             :program-id="item.id"
             :renewal-status="item.renewalStatus"
+            :is-active="item.isActive"
             :program-year-id="selectedProgramYearId"
+            :allow-renewal="allowRenewal"
           />
         </template>
         <template #[`item.programId`]="{ item }">
-          <v-btn
-            color="primary"
-            variant="outlined"
-            :to="getViewProgramRoute(item.id)"
-            >View</v-btn
-          >
+          <div class="d-flex flex-nowrap gc-2">
+            <v-btn
+              color="primary"
+              variant="outlined"
+              :to="getViewProgramRoute(item.id)"
+              >View</v-btn
+            >
+            <v-btn
+              v-if="canEditPrograms && item.isActive"
+              color="primary"
+              variant="outlined"
+              :disabled="!canModifyPrograms"
+              :to="getEditProgramRoute(item.id)"
+              >Edit</v-btn
+            >
+          </div>
         </template>
       </v-data-table-server>
     </toggle-content>
@@ -98,6 +110,7 @@ import type {
 import {
   useEducationProgramYears,
   useFormatters,
+  useInstitutionAuth,
   useSnackBar,
 } from "@/composables";
 
@@ -106,9 +119,29 @@ interface ManageProgramsTableProps {
    * Program year to be selected by default, when provided.
    */
   programYearId?: number;
+  /**
+   * Route to the page where the program is viewed.
+   * Used as a link target to allow the page to be opened in a new tab.
+   * @param programId program to be viewed.
+   * @returns view program route location.
+   */
+  getViewProgramRoute: (programId: number) => RouteLocationRaw;
+  /**
+   * Indicates if the renew action can be displayed. When not allowed, only the
+   * renewal status is displayed, the same as for users who cannot modify programs.
+   */
+  allowRenewal?: boolean;
+  /**
+   * Indicates if the edit action can be displayed.
+   */
+  allowEdit?: boolean;
 }
 
-const props = defineProps<ManageProgramsTableProps>();
+const props = withDefaults(defineProps<ManageProgramsTableProps>(), {
+  programYearId: undefined,
+  allowRenewal: false,
+  allowEdit: false,
+});
 
 const emit = defineEmits<{
   // Program year or status filters changed by the user.
@@ -124,6 +157,7 @@ const recordsCount = defineModel<number | undefined>("recordsCount");
 const { emptyStringFiller } = useFormatters();
 const snackBar = useSnackBar();
 const { loadEducationProgramYears } = useEducationProgramYears();
+const { canModifyPrograms } = useInstitutionAuth();
 const { mobile: isMobile } = useDisplay();
 const programAndCount = ref(
   {} as
@@ -158,6 +192,32 @@ const selectedProgramYearId = ref<number | null | undefined>(
  * Program year selected in the filters component.
  */
 const selectedProgramYear = ref<EducationProgramYearAPIOutDTO>();
+/**
+ * Programs listed are all from the selected program year, which must have an active
+ * program configuration for its programs to be edited, matching the API validation.
+ */
+const allowProgramChanges = computed(
+  () => !!selectedProgramYear.value?.hasActiveProgramConfiguration,
+);
+/**
+ * Indicates if programs can be edited, which requires the edit action to be
+ * allowed and the selected program year to accept program changes.
+ */
+const canEditPrograms = computed(
+  () => props.allowEdit && allowProgramChanges.value,
+);
+
+// Selects the provided program year when it changes, for instance, when the
+// route changes while the page is reused. When no program year is provided,
+// the current selection is kept.
+watch(
+  () => props.programYearId,
+  (programYearId) => {
+    if (programYearId) {
+      selectedProgramYearId.value = programYearId;
+    }
+  },
+);
 
 // Keeps the records count in sync with the programs loaded.
 watch(
@@ -261,18 +321,14 @@ const searchProgramTable = async () => {
 };
 
 /**
- * Route to the view program page.
+ * Route to the edit program page.
  * Used as a link target to allow the page to be opened in a new tab.
- * @param programId program to be viewed.
- * @returns view program route location.
+ * @param programId program to be edited.
+ * @returns edit program route location.
  */
-const getViewProgramRoute = (programId: number): RouteLocationRaw => ({
-  name: InstitutionRoutesConst.VIEW_PROGRAM,
+const getEditProgramRoute = (programId: number): RouteLocationRaw => ({
+  name: InstitutionRoutesConst.EDIT_PROGRAM,
   params: { programId },
-  // Allows the view page to navigate back keeping the current program year selected.
-  query: {
-    programYearId: selectedProgramYearId.value,
-  },
 });
 
 /**
