@@ -34,7 +34,7 @@ import {
   RETURNED_LOANS_DELINQUENT_DAYS,
 } from "@sims/integrations/constants";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Any, Repository } from "typeorm";
+import { Any, DataSource, Repository } from "typeorm";
 
 /**
  * Processes the returned loans response file(s)
@@ -51,6 +51,7 @@ export class ReturnedLoansResponseProcessingService {
     private readonly logger: LoggerService,
     featureToggleService: FeatureTogglesService,
     private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
+    private readonly dataSource: DataSource,
     @InjectRepository(ReturnedLoanEvent)
     private readonly returnedLoanEventRepo: Repository<ReturnedLoanEvent>,
     private readonly systemUsersService: SystemUsersService,
@@ -235,11 +236,16 @@ export class ReturnedLoansResponseProcessingService {
     individualReturnedLoans: IndividualReturnedLoan[],
     processSummary: ProcessSummary,
   ): Promise<void> {
+    processSummary.info(
+      `Processing returned loan detail record at line ${returnedLoanRecord.returnedLoanDetailRecord.lineNumber}.`,
+    );
     const { headerRecord, returnedLoanDetailRecord, addressDetailRecord } =
       returnedLoanRecord;
-    const isReturnedLoanEventExists =
-      existingCustomerReturnedLoansMap.size &&
-      existingCustomerReturnedLoansMap.has(addressDetailRecord.sin)
+    try {
+      // Check if the returned loan event already exists for the customer and file.
+      const isReturnedLoanEventExists = existingCustomerReturnedLoansMap.has(
+        addressDetailRecord.sin,
+      )
         ? this.isReturnedLoanEventExists(
             existingCustomerReturnedLoansMap,
             addressDetailRecord.sin,
@@ -257,14 +263,14 @@ export class ReturnedLoansResponseProcessingService {
             },
           )
         : false;
-    if (isReturnedLoanEventExists) {
-      processSummary.info(
-        `Returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} already exists for the same file and customer.`,
-      );
-      return;
-    }
-    try {
-      await this.insertReturnedLoanEvent(
+      if (isReturnedLoanEventExists) {
+        processSummary.info(
+          `Returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} already exists for the same file and customer.`,
+        );
+        return;
+      }
+      // Proceed to insert the returned loan event as it does not already exist.
+      const returnedLoanEvent = await this.insertReturnedLoanEvent(
         addressDetailRecord,
         returnedLoanDetailRecord,
         headerRecord,
@@ -273,9 +279,15 @@ export class ReturnedLoansResponseProcessingService {
       processSummary.info(
         `Returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} was successfully inserted.`,
       );
+      // Add the newly inserted returned loan event to the map to validate duplicate events within the file.
+      this.addReturnedLoanToExistingEventsMap(
+        existingCustomerReturnedLoansMap,
+        returnedLoanEvent.sin,
+        returnedLoanEvent,
+      );
     } catch (error: unknown) {
       processSummary.error(
-        `Unexpected error while saving the returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason}.`,
+        `Unexpected error while processing the returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason}.`,
         error,
       );
       return;
@@ -327,13 +339,16 @@ export class ReturnedLoansResponseProcessingService {
   private async insertReturnedLoanEvent(
     addressDetailRecord: ReturnedLoansResponseFileAddressDetail,
     returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail,
-    header: ReturnedLoansResponseFileHeader,
+    headerRecord: ReturnedLoansResponseFileHeader,
     fileName: string,
-  ): Promise<number> {
+  ): Promise<ReturnedLoanEvent> {
     const auditUser = { id: this.systemUsersService.systemUser.id } as User;
     const auditDate = new Date();
 
     const returnedLoanEvent = new ReturnedLoanEvent();
+    const fileCreationDate = getISODateOnlyString(
+      headerRecord.fileCreationDate,
+    );
     returnedLoanEvent.eventStatus = ReturnedLoanEventStatus.Pending;
     returnedLoanEvent.sin = addressDetailRecord.sin;
     returnedLoanEvent.lastName = addressDetailRecord.lastName;
@@ -356,10 +371,8 @@ export class ReturnedLoansResponseProcessingService {
     );
     returnedLoanEvent.returnReason = returnedLoanDetailRecord.returnReason;
     returnedLoanEvent.fileName = fileName;
-    returnedLoanEvent.fileSequenceNumber = header.fileSequenceNumber;
-    returnedLoanEvent.fileCreationDate = getISODateOnlyString(
-      header.fileCreationDate,
-    );
+    returnedLoanEvent.fileSequenceNumber = headerRecord.fileSequenceNumber;
+    returnedLoanEvent.fileCreationDate = fileCreationDate;
     returnedLoanEvent.loanType = returnedLoanDetailRecord.loanType;
     returnedLoanEvent.loanAgreementType =
       returnedLoanDetailRecord.loanAgreementType;
@@ -408,16 +421,25 @@ export class ReturnedLoansResponseProcessingService {
       calculatedLimitationStartDate;
     returnedLoanEvent.originalDueDate = calculatedLimitationStartDate;
     returnedLoanEvent.reviewThresholdDate = getISODateOnlyString(
-      addDays(-RETURNED_LOANS_DELINQUENT_DAYS, header.fileCreationDate),
+      addDays(-RETURNED_LOANS_DELINQUENT_DAYS, fileCreationDate),
     );
     returnedLoanEvent.creator = auditUser;
     returnedLoanEvent.createdAt = auditDate;
-    const insertResult =
-      await this.returnedLoanEventRepo.insert(returnedLoanEvent);
-    const returnedLoanEventId = insertResult.identifiers.length
-      ? insertResult.identifiers[0].id
-      : undefined;
-    return returnedLoanEventId;
+    return this.dataSource.transaction(async (entityManager) => {
+      const returnedLoanEventRepo =
+        entityManager.getRepository(ReturnedLoanEvent);
+      const insertResult =
+        await returnedLoanEventRepo.insert(returnedLoanEvent);
+      const [insertResultIdentifier] = insertResult.identifiers as [
+        { id: number },
+      ];
+      const returnedLoanEventId = insertResultIdentifier.id;
+      await returnedLoanEventRepo.update(
+        { id: insertResultIdentifier.id },
+        { parentEvent: { id: returnedLoanEventId } as ReturnedLoanEvent },
+      );
+      return returnedLoanEvent;
+    });
   }
 
   /**
@@ -434,6 +456,9 @@ export class ReturnedLoansResponseProcessingService {
     validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): boolean {
+    processSummary.info(
+      `Validating returned loan detail record at line ${returnedLoanDetailRecord.lineNumber}.`,
+    );
     if (!addressDetailRecord) {
       processSummary.error(
         `No address detail record found for the returned loan detail record SIN at line ${returnedLoanDetailRecord.lineNumber}.`,
@@ -517,15 +542,38 @@ export class ReturnedLoansResponseProcessingService {
     });
     for (const returnedLoanEvent of returnedLoanEvents) {
       const sin = returnedLoanEvent.sin;
-      const customerReturnedLoanEvents = returnedLoanEventsMap.get(sin) ?? [];
-      customerReturnedLoanEvents.push(
-        this.getReturnedLoanUniqueInfo(returnedLoanEvent),
+      this.addReturnedLoanToExistingEventsMap(
+        returnedLoanEventsMap,
+        sin,
+        returnedLoanEvent,
       );
-      returnedLoanEventsMap.set(sin, customerReturnedLoanEvents);
     }
     return returnedLoanEventsMap;
   }
 
+  /**
+   * Adds a returned loan event to the map of existing returned loan events for the provided customer SIN.
+   * @param returnedLoanEventsMap Map of existing returned loan events keyed by customer SIN.
+   * @param sin Customer SIN.
+   * @param returnedLoanEvent Returned loan event to add to the map.
+   */
+  private addReturnedLoanToExistingEventsMap(
+    returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>,
+    sin: string,
+    returnedLoanEvent: ReturnedLoanEvent,
+  ): void {
+    const customerReturnedLoanEvents = returnedLoanEventsMap.get(sin) ?? [];
+    customerReturnedLoanEvents.push(
+      this.getReturnedLoanUniqueInfo(returnedLoanEvent),
+    );
+    returnedLoanEventsMap.set(sin, customerReturnedLoanEvents);
+  }
+
+  /**
+   * Extracts unique information from a returned loan event record for a customer SIN.
+   * @param returnedLoanRecord Returned loan event record to extract unique information from.
+   * @returns Unique information of the returned loan event.
+   */
   private getReturnedLoanUniqueInfo(
     returnedLoanRecord: ReturnedLoanEvent,
   ): ReturnedLoanUniqueInfo {
