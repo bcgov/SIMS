@@ -281,6 +281,10 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
           },
           {
             applicationStatus: ApplicationStatus.Completed,
+            currentAssessmentInitialValues: {
+              studentAssessmentStatus: StudentAssessmentStatus.Completed,
+              assessmentDate: new Date(),
+            },
           },
         ),
       ),
@@ -507,6 +511,10 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         },
         {
           applicationStatus: ApplicationStatus.Completed,
+          currentAssessmentInitialValues: {
+            studentAssessmentStatus: StudentAssessmentStatus.Completed,
+            assessmentDate: new Date(),
+          },
         },
       );
       const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -596,7 +604,13 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
           institutionLocation: collegeFLocation,
           offering: precedingOffering,
         },
-        { applicationStatus },
+        {
+          applicationStatus,
+          currentAssessmentInitialValues: {
+            studentAssessmentStatus: StudentAssessmentStatus.Completed,
+            assessmentDate: new Date(),
+          },
+        },
       );
       const payload: OfferingChangeAssessmentAPIInDTO = {
         offeringStatus: OfferingStatus.Approved,
@@ -636,8 +650,39 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     },
   );
 
-  it("Should reassess an application with an existing current reassessment.", async () => {
+  it.each([
+    {
+      scenario:
+        "reassess an application with a calculated current reassessment",
+      hasDate: true,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: true,
+    },
+    {
+      scenario: "skip an application with an uncalculated current reassessment",
+      hasDate: false,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: false,
+    },
+    {
+      scenario: "skip an application with an incomplete original assessment",
+      hasDate: true,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.InProgress,
+      shouldReassess: false,
+    },
+    {
+      scenario: "skip an archived application",
+      hasDate: true,
+      isArchived: true,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: false,
+    },
+  ])("Should $scenario.", async (options) => {
     // Arrange
+    const { hasDate, isArchived, originalStatus, shouldReassess } = options;
     const application = await saveFakeApplication(
       db.dataSource,
       {
@@ -647,14 +692,16 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       },
       {
         applicationStatus: ApplicationStatus.Completed,
+        isArchived,
         currentAssessmentInitialValues: {
-          triggerType: AssessmentTriggerType.OriginalAssessment,
+          studentAssessmentStatus: originalStatus,
+          assessmentDate: new Date(),
         },
       },
     );
 
     // Set a separate reassessment as the current assessment.
-    const undatedCurrentReassessment = createFakeStudentAssessment(
+    const currentReassessment = createFakeStudentAssessment(
       {
         application,
         offering: precedingOffering,
@@ -663,12 +710,15 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       {
         initialValue: {
           triggerType: AssessmentTriggerType.ManualReassessment,
+          assessmentDate: hasDate ? new Date() : null,
+          studentAssessmentStatus: hasDate
+            ? StudentAssessmentStatus.Completed
+            : StudentAssessmentStatus.Submitted,
         },
       },
     );
-    application.currentAssessment = await db.studentAssessment.save(
-      undatedCurrentReassessment,
-    );
+    application.currentAssessment =
+      await db.studentAssessment.save(currentReassessment);
     await db.application.save(application);
 
     const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -690,6 +740,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         id: true,
         applicationStatus: true,
         currentAssessment: {
+          id: true,
           triggerType: true,
           offering: { id: true },
         },
@@ -697,9 +748,16 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       relations: { currentAssessment: { offering: true } },
       where: { id: application.id },
     });
-    expect(reassessedApplication.applicationStatus).not.toBe(
-      ApplicationStatus.Cancelled,
+    expect(reassessedApplication.applicationStatus).toBe(
+      ApplicationStatus.Completed,
     );
+    expect(cancelApplicationScopedFormSubmissionsSpy).not.toHaveBeenCalled();
+    if (!shouldReassess) {
+      expect(reassessedApplication.currentAssessment.id).toBe(
+        currentReassessment.id,
+      );
+      return;
+    }
     expect(reassessedApplication.currentAssessment.triggerType).toBe(
       AssessmentTriggerType.OfferingChange,
     );
