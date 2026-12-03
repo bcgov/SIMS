@@ -6,3 +6,4 @@ export * from "./data-source";
 export * from "./database-utils";
 export * from "./pagination-utils";
 export * from "./orm-cache-manager";
+export * from "./entities/notification-metadata.type";

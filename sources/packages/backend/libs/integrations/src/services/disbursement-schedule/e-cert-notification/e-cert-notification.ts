@@ -4,12 +4,13 @@ import { ProcessSummary } from "@sims/utilities/logger";
 import { Notification, NotificationMessageType } from "@sims/sims-db";
 import { CustomNamedError } from "@sims/utilities";
 import { NOTIFICATION_MISSING_EMAIL_CONTACTS } from "@sims/services/constants";
+import { NotificationCheckResult } from "@sims/services";
 
 /**
  * Provides a basic structure for creating and
  * sending notifications related to e-Cert disbursements.
  */
-export abstract class ECertNotification {
+export abstract class ECertNotification<T = unknown> {
   /**
    * Initializes a new instance of {@link ECertNotification}.
    * @param notificationName friendly name of the notification for logging
@@ -21,26 +22,28 @@ export abstract class ECertNotification {
   ) {}
 
   /**
-   * Determines whether a notification should be created or not.
+   * Determines if a notification should be created and returns any additional information needed.
    * This method must be implemented by derived classes.
    * @param eCertDisbursement eligible disbursement to be potentially added to an e-Cert.
    * @param entityManager entity manager to execute in transaction.
-   * @returns true if a notification should be created, false otherwise.
+   * @returns object indicating whether to create notification and any additional info required; additional info can be of any type.
    */
   protected abstract shouldCreateNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
-  ): Promise<boolean> | boolean;
+  ): Promise<NotificationCheckResult<T>>;
 
   /**
    * Creates a notification for the given e-Cert disbursement.
    * This method must be implemented by derived classes.
    * @param eCertDisbursement eligible disbursement to be potentially added to an e-Cert.
    * @param entityManager entity manager to execute in transaction.
+   * @param additionalInfo additional information required to create the notification; can be any type as defined by the subclass.
    */
   protected abstract createNotification(
     eCertDisbursement: EligibleECertDisbursement,
     entityManager: EntityManager,
+    additionalInfo?: T,
   ): Promise<void>;
 
   /**
@@ -80,10 +83,8 @@ export abstract class ECertNotification {
   ): Promise<boolean> {
     const notificationLog = new ProcessSummary();
     log.children(notificationLog);
-    const shouldCreateNotification = await this.shouldCreateNotification(
-      eCertDisbursement,
-      entityManager,
-    );
+    const { shouldCreateNotification, additionalInfo } =
+      await this.shouldCreateNotification(eCertDisbursement, entityManager);
     if (!shouldCreateNotification) {
       notificationLog.info(
         `${this.notificationName} notification should not be created at this moment for disbursement ID ${eCertDisbursement.disbursement.id}.`,
@@ -91,7 +92,11 @@ export abstract class ECertNotification {
       return false;
     }
     try {
-      await this.createNotification(eCertDisbursement, entityManager);
+      await this.createNotification(
+        eCertDisbursement,
+        entityManager,
+        additionalInfo,
+      );
     } catch (error: unknown) {
       // Log process summary warning to create alerts when email contacts are missing for the notification
       // without failing the entire process.

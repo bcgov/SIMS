@@ -29,6 +29,7 @@ import {
   saveFakeInstitutionRestriction,
   saveFakeStudent,
   getMostRecentEducationProgramConfiguration,
+  RestrictionCode,
 } from "@sims/test-utils";
 import {
   Application,
@@ -49,15 +50,12 @@ import {
   Restriction,
   StudentAssessmentStatus,
   WorkflowData,
+  NotificationMetadata,
 } from "@sims/sims-db";
-import { IsNull, Not } from "typeorm";
+import { IsNull } from "typeorm";
 import MockDate from "mockdate";
 import { StudentApplicationNotificationsScheduler } from "../../student-application-notifications/student-application-notifications.scheduler";
-import {
-  FileProcessingIssueType,
-  RestrictionCode,
-  SystemUsersService,
-} from "@sims/services";
+import { FileProcessingIssueType, SystemUsersService } from "@sims/services";
 import {
   GC_NOTIFY_TEMPLATE_IDS,
   NOTIFY_TEMPLATE_IDS,
@@ -70,7 +68,7 @@ describe(
     let processor: StudentApplicationNotificationsScheduler;
     let db: E2EDataSources;
     let systemUsersService: SystemUsersService;
-    let susRestriction: Restriction;
+    let susRestriction, lscRestriction: Restriction;
     let mostRecentProgramConfiguration: EducationProgramConfiguration;
     const MINISTRY_EMAIL_ADDRESS = "dummy@some.domain";
 
@@ -92,20 +90,21 @@ describe(
         { emailContacts: [MINISTRY_EMAIL_ADDRESS] },
       );
       susRestriction = await db.restriction.findOne({
-        select: { id: true },
+        select: { id: true, description: true },
         where: {
           restrictionCode: RestrictionCode.SUS,
+        },
+      });
+      lscRestriction = await db.restriction.findOne({
+        select: { id: true, description: true },
+        where: {
+          restrictionCode: RestrictionCode.LSC,
         },
       });
     });
 
     beforeEach(async () => {
       MockDate.reset();
-      // Cancel all applications to ensure that existing data will not affect these tests.
-      await db.application.update(
-        { applicationStatus: Not(ApplicationStatus.Cancelled) },
-        { applicationStatus: ApplicationStatus.Cancelled },
-      );
       // Mark all notifications as sent to ensure that existing data will not affect these tests.
       await db.notification.update(
         {
@@ -1367,8 +1366,8 @@ describe(
       });
     });
 
-    describe("ProgramSuspensionBlockingAssessmentNotification", () => {
-      it(`Should generate program suspension blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.SUS} restriction.`, async () => {
+    describe("InstitutionRestrictionBlockingApplicationNotification", () => {
+      it(`Should generate institution restriction blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.SUS} restriction and a notification has not been sent yet.`, async () => {
         // Arrange
         // Create an application pending assessment confirmation.
         const application = await createApplicationPendingAcceptAssessment();
@@ -1395,11 +1394,11 @@ describe(
         // Assert
         expect(
           mockedJob.containLogMessages([
-            `Program suspension blocking application notifications created for the assessments: ${application.currentAssessment.id}`,
+            `Institution restriction blocking application notifications created for the assessments: ${application.currentAssessment.id}`,
           ]),
         ).toBe(true);
         const notification = await findNotification(
-          NotificationMessageType.ProgramSuspensionBlockingApplication,
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
         );
         expect(notification).toBeDefined();
         const student = application.student;
@@ -1407,7 +1406,7 @@ describe(
           id: expect.any(Number),
           messagePayload: {
             email_address: MINISTRY_EMAIL_ADDRESS,
-            template_id: "0f756338-670d-4fee-bba4-fd69f8210d17",
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
             personalisation: {
               dateTime: getPCTDateTimeWithTimezone(now),
               lastName: student.user.lastName,
@@ -1417,6 +1416,8 @@ describe(
               studentEmail: student.user.email,
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
@@ -1431,17 +1432,20 @@ describe(
               studentEmail: student.user.email,
               applicationNumber: application.applicationNumber,
               institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+              restrictionDescription: susRestriction.description,
             },
           },
           metadata: {
             assessmentId: application.currentAssessment.id,
+            restrictionCode: RestrictionCode.SUS,
           },
         });
       });
 
       it(
-        `Should not generate program suspension blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.SUS} restriction` +
-          " and a notification has already been sent for the assessment.",
+        `Should not generate institution restriction blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.SUS} restriction` +
+          " and a notification has already been sent for this assessment and restriction.",
         async () => {
           // Arrange
           // Create an application pending assessment confirmation.
@@ -1463,14 +1467,15 @@ describe(
               user: systemUsersService.systemUser,
               auditUser: systemUsersService.systemUser,
               notificationMessage: {
-                id: NotificationMessageType.ProgramSuspensionBlockingApplication,
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
               } as NotificationMessage,
             },
             {
               initialValue: {
                 metadata: {
-                  assessmentId: application.currentAssessment!.id,
-                },
+                  assessmentId: application.currentAssessment.id,
+                  restrictionCode: RestrictionCode.SUS,
+                } as NotificationMetadata,
                 dateSent: new Date(),
               },
             },
@@ -1485,18 +1490,18 @@ describe(
           // Assert
           expect(
             mockedJob.containLogMessages([
-              "No applications blocked by the program suspension restriction without an existing notification were found.",
+              "No applications blocked by institution restrictions without an existing notification were found.",
             ]),
           ).toBe(true);
           const isNewNotificationCreated = await notificationExists(
-            NotificationMessageType.ProgramSuspensionBlockingApplication,
+            NotificationMessageType.InstitutionRestrictionBlockingApplication,
           );
           expect(isNewNotificationCreated).toBe(false);
         },
       );
 
       it(
-        `Should not generate program suspension blocking application notification when an application is blocked from confirming assessment due to ${RestrictionCode.SUS} restriction` +
+        `Should not generate institution restriction blocking application notification when an application is blocked from confirming assessment due to ${RestrictionCode.SUS} restriction` +
           " and the restriction is bypassed.",
         async () => {
           // Arrange
@@ -1530,15 +1535,623 @@ describe(
           // Assert
           expect(
             mockedJob.containLogMessages([
-              "No applications blocked by the program suspension restriction without an existing notification were found.",
+              "No applications blocked by institution restrictions without an existing notification were found.",
             ]),
           ).toBe(true);
           const isNewNotificationCreated = await notificationExists(
-            NotificationMessageType.ProgramSuspensionBlockingApplication,
+            NotificationMessageType.InstitutionRestrictionBlockingApplication,
           );
           expect(isNewNotificationCreated).toBe(false);
         },
       );
+
+      it(
+        `Should send notification for ${RestrictionCode.LSC} restriction when both ${RestrictionCode.SUS} and ${RestrictionCode.LSC} restrictions are active` +
+          ` and a notification has already been sent for ${RestrictionCode.SUS}.`,
+        async () => {
+          // Arrange
+          // Create an application pending assessment confirmation.
+          const application = await createApplicationPendingAcceptAssessment();
+          const offering = application.currentAssessment.offering;
+          const location = offering.institutionLocation;
+          const program = offering.educationProgram;
+          const institution = location.institution;
+
+          // Add both SUS and LSC institution restrictions for the application location and program.
+          await saveFakeInstitutionRestriction(db, {
+            restriction: susRestriction,
+            institution,
+            program,
+            location,
+          });
+          await saveFakeInstitutionRestriction(db, {
+            restriction: lscRestriction,
+            institution,
+            location,
+          });
+
+          // Create an existing SUS notification for the assessment.
+          const existingSusNotification = createFakeNotification(
+            {
+              user: systemUsersService.systemUser,
+              auditUser: systemUsersService.systemUser,
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              } as NotificationMessage,
+            },
+            {
+              initialValue: {
+                metadata: {
+                  assessmentId: application.currentAssessment!.id,
+                  restrictionCode: RestrictionCode.SUS,
+                } as NotificationMetadata,
+                dateSent: new Date(),
+              },
+            },
+          );
+          await db.notification.save(existingSusNotification);
+
+          // Queued job.
+          const mockedJob = mockBullMQJob<void>();
+          const now = new Date();
+          MockDate.set(now);
+
+          // Act
+          await processor.process(mockedJob.job);
+
+          // Assert
+          expect(
+            mockedJob.containLogMessages([
+              `Institution restriction blocking application notifications created for the assessments: ${application.currentAssessment.id}`,
+            ]),
+          ).toBe(true);
+
+          // Find all unsent notifications for this assessment.
+          const allNotifications = await db.notification.find({
+            select: {
+              id: true,
+              messagePayload: true,
+              templateId: true,
+              recipients: true,
+              messageContent: true,
+              metadata: true,
+            },
+            where: {
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              },
+              dateSent: IsNull(),
+              user: { id: systemUsersService.systemUser.id },
+            },
+          });
+
+          // Should have exactly one unsent notification for LSC restriction.
+          expect(allNotifications).toHaveLength(1);
+          const [notification] = allNotifications;
+          const student = application.student;
+          expect(notification).toEqual({
+            id: expect.any(Number),
+            messagePayload: {
+              email_address: MINISTRY_EMAIL_ADDRESS,
+              template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+              personalisation: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: lscRestriction.description,
+              },
+            },
+            templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+            recipients: [MINISTRY_EMAIL_ADDRESS],
+            messageContent: {
+              params: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: lscRestriction.description,
+              },
+            },
+            metadata: {
+              assessmentId: application.currentAssessment.id,
+              restrictionCode: RestrictionCode.LSC,
+            },
+          });
+        },
+      );
+
+      it(
+        `Should send notifications for both restrictions when both ${RestrictionCode.SUS} and ${RestrictionCode.LSC} restrictions are active` +
+          ` and no notification has already been sent out for either of the restrictions.`,
+        async () => {
+          // Arrange
+          // Create an application pending assessment confirmation.
+          const application = await createApplicationPendingAcceptAssessment();
+          const offering = application.currentAssessment.offering;
+          const location = offering.institutionLocation;
+          const program = offering.educationProgram;
+          const institution = location.institution;
+
+          // Add both SUS and LSC institution restrictions for the application location and program.
+          await saveFakeInstitutionRestriction(db, {
+            restriction: susRestriction,
+            institution,
+            program,
+            location,
+          });
+          await saveFakeInstitutionRestriction(db, {
+            restriction: lscRestriction,
+            institution,
+            location,
+          });
+
+          // Assert for no existing notifications - both SUS and LSC notifications.
+          const existingNotifications = await db.notification.find({
+            where: {
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              },
+              dateSent: IsNull(),
+              user: { id: systemUsersService.systemUser.id },
+            },
+          });
+          expect(existingNotifications).toHaveLength(0);
+
+          // Queued job.
+          const mockedJob = mockBullMQJob<void>();
+          const now = new Date();
+          MockDate.set(now);
+
+          // Act
+          await processor.process(mockedJob.job);
+
+          // Assert
+          expect(
+            mockedJob.containLogMessages([
+              `Institution restriction blocking application notifications created for the assessments: ${application.currentAssessment.id}`,
+            ]),
+          ).toBe(true);
+
+          // Find all unsent notifications for this assessment.
+          const allNotifications = await db.notification.find({
+            select: {
+              id: true,
+              messagePayload: true,
+              templateId: true,
+              recipients: true,
+              messageContent: true,
+              metadata: true,
+            },
+            where: {
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              },
+              dateSent: IsNull(),
+              user: { id: systemUsersService.systemUser.id },
+            },
+          });
+
+          expect(allNotifications).toHaveLength(2);
+
+          // Verify notifications for both restrictions.
+          const student = application.student;
+          const susNotification = allNotifications.find(
+            (notification) =>
+              notification.metadata.restrictionCode === RestrictionCode.SUS,
+          );
+          const lscNotification = allNotifications.find(
+            (notification) =>
+              notification.metadata.restrictionCode === RestrictionCode.LSC,
+          );
+
+          // Verify SUS notification.
+          expect(susNotification).toEqual({
+            id: expect.any(Number),
+            messagePayload: {
+              email_address: MINISTRY_EMAIL_ADDRESS,
+              template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+              personalisation: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: susRestriction.description,
+              },
+            },
+            templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+            recipients: [MINISTRY_EMAIL_ADDRESS],
+            messageContent: {
+              params: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: susRestriction.description,
+              },
+            },
+            metadata: {
+              assessmentId: application.currentAssessment.id,
+              restrictionCode: RestrictionCode.SUS,
+            },
+          });
+
+          // Verify LSC notification.
+          expect(lscNotification).toEqual({
+            id: expect.any(Number),
+            messagePayload: {
+              email_address: MINISTRY_EMAIL_ADDRESS,
+              template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+              personalisation: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: lscRestriction.description,
+              },
+            },
+            templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+            recipients: [MINISTRY_EMAIL_ADDRESS],
+            messageContent: {
+              params: {
+                dateTime: getPCTDateTimeWithTimezone(now),
+                lastName: student.user.lastName,
+                birthDate: getDateOnlyFormat(student.birthDate),
+                givenNames: student.user.firstName,
+                programName: program.name,
+                studentEmail: student.user.email,
+                applicationNumber: application.applicationNumber,
+                institutionOperatingName: institution.operatingName,
+                locationName: location.name,
+                restrictionDescription: lscRestriction.description,
+              },
+            },
+            metadata: {
+              assessmentId: application.currentAssessment.id,
+              restrictionCode: RestrictionCode.LSC,
+            },
+          });
+        },
+      );
+
+      it(`Should generate institution restriction blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.LSC} restriction and a notification has not been sent yet.`, async () => {
+        // Arrange
+        // Create an application pending assessment confirmation.
+        const application = await createApplicationPendingAcceptAssessment();
+        const offering = application.currentAssessment.offering;
+        const location = offering.institutionLocation;
+        const program = offering.educationProgram;
+        const institution = location.institution;
+
+        // Add institution restriction for the application location and program.
+        await saveFakeInstitutionRestriction(db, {
+          restriction: lscRestriction,
+          institution,
+          program,
+          location,
+        });
+
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+        const now = new Date();
+        MockDate.set(now);
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        expect(
+          mockedJob.containLogMessages([
+            `Institution restriction blocking application notifications created for the assessments: ${application.currentAssessment.id}`,
+          ]),
+        ).toBe(true);
+
+        // Find all unsent notifications for this assessment.
+        const allNotifications = await db.notification.find({
+          select: {
+            id: true,
+            messagePayload: true,
+            templateId: true,
+            recipients: true,
+            messageContent: true,
+            metadata: true,
+          },
+          where: {
+            notificationMessage: {
+              id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+            },
+            dateSent: IsNull(),
+            user: { id: systemUsersService.systemUser.id },
+          },
+        });
+
+        expect(allNotifications).toHaveLength(1);
+        const [notification] = allNotifications;
+        const student = application.student;
+        expect(notification).toEqual({
+          id: expect.any(Number),
+          messagePayload: {
+            email_address: MINISTRY_EMAIL_ADDRESS,
+            template_id: "7bfb8b35-fdf9-4b11-862a-4fc55397bc8c",
+            personalisation: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              givenNames: student.user.firstName,
+              programName: program.name,
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+              restrictionDescription: lscRestriction.description,
+            },
+          },
+          templateId: "b9b0023d-68cb-4623-81d3-7064682d5d5e",
+          recipients: [MINISTRY_EMAIL_ADDRESS],
+          messageContent: {
+            params: {
+              dateTime: getPCTDateTimeWithTimezone(now),
+              lastName: student.user.lastName,
+              birthDate: getDateOnlyFormat(student.birthDate),
+              givenNames: student.user.firstName,
+              programName: program.name,
+              studentEmail: student.user.email,
+              applicationNumber: application.applicationNumber,
+              institutionOperatingName: institution.operatingName,
+              locationName: location.name,
+              restrictionDescription: lscRestriction.description,
+            },
+          },
+          metadata: {
+            assessmentId: application.currentAssessment.id,
+            restrictionCode: RestrictionCode.LSC,
+          },
+        });
+      });
+
+      it(
+        `Should not generate institution restriction blocking application notification when an application is blocked from confirming assessment due to effective ${RestrictionCode.LSC} restriction` +
+          " and a notification has already been sent for this assessment and restriction.",
+        async () => {
+          // Arrange
+          // Create an application pending assessment confirmation.
+          const application = await createApplicationPendingAcceptAssessment();
+          const offering = application.currentAssessment.offering;
+          const location = offering.institutionLocation;
+          const program = offering.educationProgram;
+          const institution = location.institution;
+
+          // Add institution restriction for the application location and program.
+          await saveFakeInstitutionRestriction(db, {
+            restriction: lscRestriction,
+            institution,
+            program,
+            location,
+          });
+
+          // Create an existing notification for the assessment.
+          const existingNotification = createFakeNotification(
+            {
+              user: systemUsersService.systemUser,
+              auditUser: systemUsersService.systemUser,
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              } as NotificationMessage,
+            },
+            {
+              initialValue: {
+                metadata: {
+                  assessmentId: application.currentAssessment!.id,
+                  restrictionCode: RestrictionCode.LSC,
+                } as NotificationMetadata,
+                dateSent: new Date(),
+              },
+            },
+          );
+          await db.notification.save(existingNotification);
+
+          // Queued job.
+          const mockedJob = mockBullMQJob<void>();
+
+          // Act
+          await processor.process(mockedJob.job);
+
+          // Assert
+          expect(
+            mockedJob.containLogMessages([
+              "No applications blocked by institution restrictions without an existing notification were found.",
+            ]),
+          ).toBe(true);
+          const isNewNotificationCreated = await notificationExists(
+            NotificationMessageType.InstitutionRestrictionBlockingApplication,
+          );
+          expect(isNewNotificationCreated).toBe(false);
+        },
+      );
+
+      it(
+        `Should not generate a new notification when both ${RestrictionCode.SUS} and ${RestrictionCode.LSC} restrictions are active` +
+          ` and notifications have already been sent for both restrictions.`,
+        async () => {
+          // Arrange
+          // Create an application pending assessment confirmation.
+          const application = await createApplicationPendingAcceptAssessment();
+          const offering = application.currentAssessment.offering;
+          const location = offering.institutionLocation;
+          const program = offering.educationProgram;
+          const institution = location.institution;
+
+          // Add both SUS and LSC institution restrictions for the application location and program.
+          await saveFakeInstitutionRestriction(db, {
+            restriction: susRestriction,
+            institution,
+            program,
+            location,
+          });
+          await saveFakeInstitutionRestriction(db, {
+            restriction: lscRestriction,
+            institution,
+            location,
+          });
+
+          // Create existing notifications for both restrictions.
+          const existingSUSNotification = createFakeNotification(
+            {
+              user: systemUsersService.systemUser,
+              auditUser: systemUsersService.systemUser,
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              } as NotificationMessage,
+            },
+            {
+              initialValue: {
+                metadata: {
+                  assessmentId: application.currentAssessment!.id,
+                  restrictionCode: RestrictionCode.SUS,
+                } as NotificationMetadata,
+                dateSent: new Date(),
+              },
+            },
+          );
+          const existingLSCNotification = createFakeNotification(
+            {
+              user: systemUsersService.systemUser,
+              auditUser: systemUsersService.systemUser,
+              notificationMessage: {
+                id: NotificationMessageType.InstitutionRestrictionBlockingApplication,
+              } as NotificationMessage,
+            },
+            {
+              initialValue: {
+                metadata: {
+                  assessmentId: application.currentAssessment!.id,
+                  restrictionCode: RestrictionCode.LSC,
+                } as NotificationMetadata,
+                dateSent: new Date(),
+              },
+            },
+          );
+          await db.notification.save([
+            existingSUSNotification,
+            existingLSCNotification,
+          ]);
+
+          // Queued job.
+          const mockedJob = mockBullMQJob<void>();
+
+          // Act
+          await processor.process(mockedJob.job);
+
+          // Assert
+          expect(
+            mockedJob.containLogMessages([
+              "No applications blocked by institution restrictions without an existing notification were found.",
+            ]),
+          ).toBe(true);
+          const isNewNotificationCreated = await notificationExists(
+            NotificationMessageType.InstitutionRestrictionBlockingApplication,
+          );
+          expect(isNewNotificationCreated).toBe(false);
+        },
+      );
+
+      it(
+        `Should not generate institution restriction blocking application notification when an application is blocked from confirming assessment due to ${RestrictionCode.LSC} restriction` +
+          " and the restriction is bypassed.",
+        async () => {
+          // Arrange
+          // Create an application pending assessment confirmation.
+          const application = await createApplicationPendingAcceptAssessment();
+          const offering = application.currentAssessment.offering;
+          const location = offering.institutionLocation;
+          const program = offering.educationProgram;
+          const institution = location.institution;
+
+          // Add institution restriction for the application location and program.
+          const institutionRestriction = await saveFakeInstitutionRestriction(
+            db,
+            {
+              restriction: lscRestriction,
+              institution,
+              program,
+              location,
+            },
+          );
+
+          // Create an application restriction bypass.
+          await saveFakeApplicationRestrictionBypass(db, {
+            application,
+            institutionRestriction,
+          });
+
+          // Queued job.
+          const mockedJob = mockBullMQJob<void>();
+
+          // Act
+          await processor.process(mockedJob.job);
+
+          // Assert
+          expect(
+            mockedJob.containLogMessages([
+              "No applications blocked by institution restrictions without an existing notification were found.",
+            ]),
+          ).toBe(true);
+          const isNewNotificationCreated = await notificationExists(
+            NotificationMessageType.InstitutionRestrictionBlockingApplication,
+          );
+          expect(isNewNotificationCreated).toBe(false);
+        },
+      );
+
+      it("Should not generate any notifications when no active institution restrictions are configured for the application location and program.", async () => {
+        // Arrange
+        // Create an application pending assessment confirmation.
+        // Note: The application is created but no restrictions are added for this application's institution location and program,
+        // allowing us to test that no notifications are generated when there are no active institution restrictions.
+        await createApplicationPendingAcceptAssessment();
+
+        // Queued job.
+        const mockedJob = mockBullMQJob<void>();
+
+        // Act
+        await processor.process(mockedJob.job);
+
+        // Assert
+        expect(
+          mockedJob.containLogMessages([
+            "No applications blocked by institution restrictions without an existing notification were found.",
+          ]),
+        ).toBe(true);
+        const isNewNotificationCreated = await notificationExists(
+          NotificationMessageType.InstitutionRestrictionBlockingApplication,
+        );
+        expect(isNewNotificationCreated).toBe(false);
+      });
     });
 
     /**
