@@ -75,6 +75,7 @@ import {
   EducationProgramConfiguration,
   BatchRestriction,
   BatchRestrictionStudent,
+  ReturnedLoanEvent,
 } from "@sims/sims-db";
 import { DataSource, Repository } from "typeorm";
 
@@ -203,6 +204,7 @@ export function createE2EDataSources(dataSource: DataSource): E2EDataSources {
     formSubmissionItemDecision: dataSource.getRepository(
       FormSubmissionItemDecision,
     ),
+    returnedLoanEvent: dataSource.getRepository(ReturnedLoanEvent),
   };
 }
 
@@ -287,4 +289,5 @@ export interface E2EDataSources {
   formSubmission: Repository<FormSubmission>;
   formSubmissionItem: Repository<FormSubmissionItem>;
   formSubmissionItemDecision: Repository<FormSubmissionItemDecision>;
+  returnedLoanEvent: Repository<ReturnedLoanEvent>;
 }

@@ -265,7 +265,7 @@ export class ReturnedLoansResponseProcessingService {
         : false;
       if (isReturnedLoanEventExists) {
         processSummary.info(
-          `Returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} already exists for the same file and customer.`,
+          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} already exists for the same file and customer.`,
         );
         return;
       }
@@ -277,7 +277,7 @@ export class ReturnedLoansResponseProcessingService {
         fileName,
       );
       processSummary.info(
-        `Returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} was successfully inserted.`,
+        `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} was successfully inserted.`,
       );
       // Add the newly inserted returned loan event to the map to validate duplicate events within the file.
       this.addReturnedLoanToExistingEventsMap(
@@ -287,7 +287,7 @@ export class ReturnedLoansResponseProcessingService {
       );
     } catch (error: unknown) {
       processSummary.error(
-        `Unexpected error while processing the returned loan event at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason}.`,
+        `Unexpected error while processing the returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason}.`,
         error,
       );
       return;
