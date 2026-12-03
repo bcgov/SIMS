@@ -353,7 +353,6 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.sin = addressDetailRecord.sin;
     returnedLoanEvent.lastName = addressDetailRecord.lastName;
     returnedLoanEvent.firstName = addressDetailRecord.firstName;
-    returnedLoanEvent.initialNames = addressDetailRecord.initialName;
     returnedLoanEvent.dateOfBirth = getISODateOnlyString(
       addressDetailRecord.dateOfBirth,
     );

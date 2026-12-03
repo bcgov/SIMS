@@ -121,14 +121,6 @@ export class ReturnedLoanEvent extends RecordDataModel {
   })
   middleNames?: string;
   /**
-   * Customer initial name.
-   */
-  @Column({
-    name: "initial_names",
-    nullable: true,
-  })
-  initialNames?: string;
-  /**
    * Customer birth date.
    */
   @Column({

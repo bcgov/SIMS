@@ -13,7 +13,6 @@ CREATE TABLE
     last_name VARCHAR(40) NOT NULL,
     first_name VARCHAR(20),
     middle_names VARCHAR(40),
-    initial_names VARCHAR(6),
     date_of_birth DATE NOT NULL,
     gender VARCHAR(100) NOT NULL CHECK (
       sims.is_valid_system_lookup_key (
@@ -109,8 +108,6 @@ COMMENT ON COLUMN sims.returned_loan_events.last_name IS 'Customer last name.';
 COMMENT ON COLUMN sims.returned_loan_events.first_name IS 'Customer first name.';
 
 COMMENT ON COLUMN sims.returned_loan_events.middle_names IS 'Customer middle names.';
-
-COMMENT ON COLUMN sims.returned_loan_events.initial_names IS 'Customer initial name.';
 
 COMMENT ON COLUMN sims.returned_loan_events.date_of_birth IS 'Customer birth date.';
 

@@ -102,7 +102,6 @@ export interface ReturnedLoansResponseResult {
 export interface ReturnedLoanIndividual {
   sin: string;
   lastName: string;
-  initialName: string;
   firstName: string;
   dateOfBirth: Date;
   gender: string;

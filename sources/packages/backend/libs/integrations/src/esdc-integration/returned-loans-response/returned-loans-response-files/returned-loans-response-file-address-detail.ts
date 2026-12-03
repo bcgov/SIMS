@@ -20,13 +20,6 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
   }
 
   /**
-   * Customer initial name.
-   */
-  get initialName(): string {
-    return this.line.substring(41, 44).trim();
-  }
-
-  /**
    * Customer first name.
    */
   get firstName(): string {
