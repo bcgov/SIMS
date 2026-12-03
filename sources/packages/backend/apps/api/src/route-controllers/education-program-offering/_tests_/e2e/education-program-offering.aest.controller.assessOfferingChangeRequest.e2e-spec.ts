@@ -581,68 +581,60 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     },
   );
 
-  it("Should reassess applications in Assessment or Enrolment status with a completed original assessment when the offering change is approved.", async () => {
-    // Arrange
-    const reachedAssessmentStatuses = [
-      ApplicationStatus.Assessment,
-      ApplicationStatus.Enrolment,
-    ];
-    const applications = await Promise.all(
-      reachedAssessmentStatuses.map((applicationStatus) =>
-        saveFakeApplication(
-          db.dataSource,
-          {
-            institution: collegeFLocation.institution,
-            institutionLocation: collegeFLocation,
-            offering: precedingOffering,
-          },
-          {
-            applicationStatus,
-          },
-        ),
-      ),
-    );
-    const applicationIds = applications.map((application) => application.id);
-    const payload: OfferingChangeAssessmentAPIInDTO = {
-      offeringStatus: OfferingStatus.Approved,
-      assessmentNotes: "offering change approved",
-    };
-    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = getEndpoint({ offeringId: requestedOffering.id });
-
-    // Act/Assert
-    await request(app.getHttpServer())
-      .patch(endpoint)
-      .send(payload)
-      .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.OK);
-
-    const reassessedApplications = await db.application.find({
-      select: {
-        id: true,
-        applicationStatus: true,
-        currentAssessment: {
-          triggerType: true,
-          offering: { id: true },
+  it.each([
+    ApplicationStatus.Assessment,
+    ApplicationStatus.Enrolment,
+    ApplicationStatus.Completed,
+  ])(
+    "Should reassess an application in %s status when the offering change is approved.",
+    async (applicationStatus) => {
+      // Arrange
+      const application = await saveFakeApplication(
+        db.dataSource,
+        {
+          institution: collegeFLocation.institution,
+          institutionLocation: collegeFLocation,
+          offering: precedingOffering,
         },
-      },
-      relations: {
-        currentAssessment: { offering: true },
-      },
-      where: { id: In(applicationIds) },
-    });
-    reassessedApplications.forEach((application) => {
-      expect(application.applicationStatus).not.toBe(
-        ApplicationStatus.Cancelled,
+        { applicationStatus },
       );
-      expect(application.currentAssessment.triggerType).toBe(
+      const payload: OfferingChangeAssessmentAPIInDTO = {
+        offeringStatus: OfferingStatus.Approved,
+        assessmentNotes: "offering change approved",
+      };
+      const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+      const endpoint = getEndpoint({ offeringId: requestedOffering.id });
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .patch(endpoint)
+        .send(payload)
+        .auth(token, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK);
+
+      const reassessedApplication = await db.application.findOne({
+        select: {
+          id: true,
+          applicationStatus: true,
+          currentAssessment: {
+            triggerType: true,
+            offering: { id: true },
+          },
+        },
+        relations: {
+          currentAssessment: { offering: true },
+        },
+        where: { id: application.id },
+      });
+      expect(reassessedApplication.applicationStatus).toBe(applicationStatus);
+      expect(reassessedApplication.currentAssessment.triggerType).toBe(
         AssessmentTriggerType.OfferingChange,
       );
-      expect(application.currentAssessment.offering.id).toBe(
+      expect(reassessedApplication.currentAssessment.offering.id).toBe(
         requestedOffering.id,
       );
-    });
-  });
+    },
+  );
 
   it("Should reassess an application with an existing current reassessment.", async () => {
     // Arrange

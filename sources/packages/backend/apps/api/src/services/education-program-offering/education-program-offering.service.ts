@@ -86,6 +86,13 @@ import {
 
 @Injectable()
 export class EducationProgramOfferingService extends RecordDataModelService<EducationProgramOffering> {
+  private static readonly NEEDS_REASSESSMENT_STATUSES: readonly ApplicationStatus[] =
+    [
+      ApplicationStatus.Assessment,
+      ApplicationStatus.Enrolment,
+      ApplicationStatus.Completed,
+    ];
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly offeringValidationService: EducationProgramOfferingValidationService,
@@ -1275,7 +1282,6 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       .select("application.id")
       .addSelect("application.applicationStatus")
       .addSelect("assessment.id")
-      .addSelect("assessment.studentAssessmentStatus")
       .addSelect("studentAppeal.id")
       .addSelect("formSubmission.id")
       .innerJoin("application.currentAssessment", "assessment")
@@ -1355,13 +1361,11 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       applications = await this.getApplicationsToSubmitReassessment(offeringId);
 
       for (const application of applications) {
-        const hasReachedAssessment = [
-          ApplicationStatus.Assessment,
-          ApplicationStatus.Enrolment,
-          ApplicationStatus.Completed,
-        ].includes(application.applicationStatus);
-
-        if (hasReachedAssessment) {
+        if (
+          EducationProgramOfferingService.NEEDS_REASSESSMENT_STATUSES.includes(
+            application.applicationStatus,
+          )
+        ) {
           application.currentAssessment = {
             application: { id: application.id } as Application,
             triggerType: AssessmentTriggerType.OfferingChange,
