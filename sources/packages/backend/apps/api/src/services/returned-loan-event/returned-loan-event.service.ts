@@ -47,13 +47,19 @@ export class ReturnedLoanEventService {
           returnReason: true,
         },
       });
-    const searchCriteria = paginationOptions.searchCriteria?.trim();
+    // If an event status filter is provided, use the status otherwise exclude the edited events.
     if (options?.eventStatus) {
-      returnedLoanEventsQuery.andWhere(
+      returnedLoanEventsQuery.where(
         "returnedLoanEvent.eventStatus = :eventStatus",
         { eventStatus: options.eventStatus },
       );
+    } else {
+      returnedLoanEventsQuery.where(
+        "returnedLoanEvent.eventStatus != :editedEventStatus",
+        { editedEventStatus: ReturnedLoanEventStatus.Edited },
+      );
     }
+    const searchCriteria = paginationOptions.searchCriteria?.trim();
     if (searchCriteria) {
       returnedLoanEventsQuery
         .andWhere(

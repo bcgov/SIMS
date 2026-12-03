@@ -26,35 +26,45 @@ SELECT
 FROM
     (
         VALUES
-            ('Returned loan reasons', 'Standard', 'A270', 1),
             (
                 'Returned loan reasons',
-                'Inactive Address',
+                'A270 - Standard',
+                'A270',
+                1
+            ),
+            (
+                'Returned loan reasons',
+                'S90 - Inactive Address',
                 'S90',
                 2
             ),
-            ('Returned loan reasons', 'Bankruptcy', 'HRDC', 3),
             (
                 'Returned loan reasons',
-                'Zero Balance',
+                'HRDC - Bankruptcy',
+                'HRDC',
+                3
+            ),
+            (
+                'Returned loan reasons',
+                'ZERO - Zero Balance',
                 'ZERO',
                 4
             ),
             (
                 'Returned loan reasons',
-                'DEATH WHILE REPAYMENT STATUS',
+                'DIR - DEATH WHILE REPAYMENT STATUS',
                 'DIR',
                 5
             ),
             (
                 'Returned loan reasons',
-                'DEATH WHILE IN STUDIES',
+                'DIS - DEATH WHILE IN STUDIES',
                 'DIS',
                 6
             ),
             (
                 'Returned loan reasons',
-                'PERMANENT DISABILITY',
+                'PD - PERMANENT DISABILITY',
                 'PD',
                 7
             ),
