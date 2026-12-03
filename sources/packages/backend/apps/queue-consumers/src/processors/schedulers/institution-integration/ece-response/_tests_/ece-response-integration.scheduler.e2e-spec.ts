@@ -674,7 +674,7 @@ describe(
       },
     );
 
-    it("Should process an ECE response file and confirm the enrolment and create notification when a disbursement has multiple detail records.", async () => {
+    it("Should confirm enrolment, preserve the total remittance including cents, and create notifications when a disbursement has multiple detail records.", async () => {
       // Arrange
       // Enable integration for institution location used for test.
       await enableIntegration(locationMULT, db);
@@ -727,7 +727,11 @@ describe(
         sftpClientMock,
         [CONR_008_MULT_FILE],
         (fileContent: string) => {
-          return replaceFilePlaceHolder(fileContent, [
+          // Request $10.10 and $10.20 on the two confirmed records.
+          const fileWithRemittance = fileContent
+            .replace("ENRLDT01N001000", "ENRLDT01N001010")
+            .replace("ENRLDT02N001000", "ENRLDT02N001020");
+          return replaceFilePlaceHolder(fileWithRemittance, [
             // Set the disbursement value ID to the expected one in multiple detail records.
             { placeholder: AWARD_VALUE_ID_PLACEHOLDER_1, value: awardValueID1 },
             { placeholder: AWARD_VALUE_ID_PLACEHOLDER_2, value: awardValueID2 },
@@ -784,12 +788,11 @@ describe(
         },
         where: { id: disbursement.id },
       });
-      // Expect the COE status of the updated disbursement to be completed.
-      expect(updatedDisbursement.coeStatus).toBe(COEStatus.completed);
-      // The file has 3 detail records for the disbursement, with pay to school amount of 10 in each record.
-      // 2 out of 3 detail records have enrolment confirmation flag as Y.
-      // Hence 20 is the expected value.
-      expect(updatedDisbursement.tuitionRemittanceRequestedAmount).toBe(20);
+      // Only the confirmed records contribute to the total; the third record requests $10.00.
+      expect(updatedDisbursement).toEqual({
+        coeStatus: COEStatus.completed,
+        tuitionRemittanceRequestedAmount: 20.3,
+      });
     });
 
     it("Should validate when tuition remittance is greater than the max tuition remittance considering previous tuition remittance.", async () => {
@@ -1624,8 +1627,8 @@ describe(
               placeholder: APP_NUMBER_PLACEHOLDER_2,
               value: application2.applicationNumber,
             },
-          ]) // Replacing with invalid date a number.
-            .replace("ENRLDT02N000000", "NOTADATENNANNUM");
+          ]) // Use an invalid confirmation date and invalid cent digits.
+            .replace("ENRLDT02N000000", "NOTADATEN0000XX");
         },
       );
 

@@ -378,18 +378,15 @@ export class ECEResponseProcessingService {
             awardDetail.enrolmentConfirmationFlag === YNOptions.Y,
         );
         if (confirmedEnrolmentDetails) {
-          // Confirm enrolment.
-          // Calculate tuition remittance from all enrolments which have
-          // enrolment confirmation flag Y.
-          const tuitionRemittance = disbursementDetails.awardDetails
+          // Sum confirmed awards in cents to avoid rounding errors before validating the dollar total.
+          const tuitionRemittanceInCents = disbursementDetails.awardDetails
             .filter((award) => award.enrolmentConfirmationFlag === YNOptions.Y)
-            .map((award) => award.payToSchoolAmount)
-            .reduce((accumulator, currentValue) => accumulator + currentValue);
+            .reduce((total, award) => total + award.payToSchoolAmount, 0);
           const result =
             await this.confirmationOfEnrollmentService.confirmEnrollment(
               +disbursementScheduleId,
               auditUserId,
-              tuitionRemittance,
+              tuitionRemittanceInCents / 100,
               {
                 enrolmentConfirmationDate:
                   confirmedEnrolmentDetails.enrolmentConfirmationDate,
@@ -489,7 +486,7 @@ export class ECEResponseProcessingService {
 
     // Validate the pay to school amount for confirmed enrolments.
     const hasInvalidPayToSchoolAmount = confirmedEnrolments.some((award) =>
-      isNaN(award.payToSchoolAmount),
+      Number.isNaN(award.payToSchoolAmount),
     );
 
     if (hasInvalidPayToSchoolAmount) {

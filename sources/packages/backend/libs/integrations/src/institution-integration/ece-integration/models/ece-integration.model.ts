@@ -47,6 +47,7 @@ export interface DisbursementDetails {
 }
 
 export interface DisbursementAwardDetails {
+  /** Amount to be paid to the educational institution, in cents. */
   payToSchoolAmount: number;
   enrolmentConfirmationFlag: YNOptions;
   enrolmentConfirmationDate: Date;
