@@ -1,4 +1,8 @@
-import { FormYesNoOptions, ProgramIntensity } from "@sims/sims-db";
+import {
+  FormYesNoOptions,
+  ProgramDataAdaptation,
+  ProgramIntensity,
+} from "@sims/sims-db";
 import { AviationCredentialTypeOptions } from "../education-program-offering/education-program-offering-validation.models";
 
 /**
@@ -101,6 +105,12 @@ export interface EducationProgramDynamicConfiguration {
   hasActiveProgramYearConfiguration: boolean;
   visualSchema: unknown;
   validationSchema: unknown;
+  /**
+   * Adaptation applied to the program data saved with another configuration
+   * before it is used with this configuration.
+   * An empty object means no adaptation.
+   */
+  programDataAdaptation: ProgramDataAdaptation;
   context: EducationProgramContext;
   updatedAt: Date;
 }

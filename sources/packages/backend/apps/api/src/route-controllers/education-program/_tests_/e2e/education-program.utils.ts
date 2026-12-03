@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import {
   EducationProgramConfiguration,
+  ProgramDataAdaptation,
   ProgramIntensity,
   ProgramYear,
   FormYesNoOptions,
@@ -41,6 +42,11 @@ const E2E_PROGRAM_YEAR_PREFIX = {
    */
   RenewProgramGetAvailable: 1950,
   /**
+   * Renewal available where the next program year configuration
+   * has a program data adaptation (2 years: 1952-1953).
+   */
+  RenewProgramGetAdaptation: 1952,
+  /**
    * Program year with an active and an inactive configuration.
    */
   UpdateProgramGetActiveConfiguration: 1955,
@@ -56,6 +62,11 @@ const E2E_PROGRAM_YEAR_PREFIX = {
    * Program year with only an inactive configuration.
    */
   UpdateProgramNoActiveConfiguration: 1958,
+  /**
+   * Program year with an inactive configuration and an active
+   * configuration with a program data adaptation.
+   */
+  UpdateProgramGetAdaptation: 1959,
   /**
    * Renewal not available (2 years: 1960-1961).
    */
@@ -93,6 +104,44 @@ const E2E_PROGRAM_YEAR_PREFIX = {
    */
   RenewProgramNotAvailable: 1995,
 } as const;
+
+/**
+ * Program data adaptation used by the e2e tests, changing, resetting,
+ * restructuring, and removing program data properties.
+ */
+export const E2E_PROGRAM_DATA_ADAPTATION: ProgramDataAdaptation = {
+  // Value change.
+  programName: "$uppercase(programName)",
+  // Reset.
+  eslEligibility: null,
+  // Restructure, using a property removed by the adaptation.
+  programCodes: "{ 'cipCode': cipCode, 'programName': programName }",
+  cipCode: null,
+  // Expression resulting in undefined.
+  hasTravel: "nonExistingProperty",
+};
+
+/**
+ * Gets the program data expected after applying {@link E2E_PROGRAM_DATA_ADAPTATION}.
+ * @param programData original program data.
+ * @returns the expected adapted program data.
+ */
+export function getE2EAdaptedProgramData(
+  programData: Record<string, unknown>,
+): Record<string, unknown> {
+  const adaptedProgramData: Record<string, unknown> = {
+    ...programData,
+    programName: (programData.programName as string).toUpperCase(),
+    programCodes: {
+      cipCode: programData.cipCode,
+      programName: programData.programName,
+    },
+  };
+  delete adaptedProgramData.eslEligibility;
+  delete adaptedProgramData.cipCode;
+  delete adaptedProgramData.hasTravel;
+  return adaptedProgramData;
+}
 
 /**
  * Program configurations to test the renewal status, where the program
@@ -176,6 +225,64 @@ export function ensureGetEducationProgramForRenewConfigurations(
     E2E_PROGRAM_YEAR_PREFIX.RenewProgramGetAvailable,
     E2E_PROGRAM_YEAR_PREFIX.RenewProgramGetNotAvailable,
   );
+}
+
+/**
+ * Ensures the program configurations for the getEducationProgramForRenew e2e tests
+ * where the next program year configuration has a program data adaptation.
+ * @param db e2e data sources.
+ * @returns inactive configuration of the program year from which the program can be
+ * renewed and the active configuration of the next program year with the
+ * {@link E2E_PROGRAM_DATA_ADAPTATION}.
+ */
+export async function ensureGetEducationProgramForRenewAdaptationConfigurations(
+  db: E2EDataSources,
+): Promise<{
+  renewableProgramConfiguration: EducationProgramConfiguration;
+  nextProgramConfiguration: EducationProgramConfiguration;
+}> {
+  const [renewableProgramConfiguration, nextProgramConfiguration] =
+    await ensureSequentialProgramConfigurations(
+      db,
+      E2E_PROGRAM_YEAR_PREFIX.RenewProgramGetAdaptation,
+      [
+        { isActive: false },
+        {
+          isActive: true,
+          programDataAdaptation: E2E_PROGRAM_DATA_ADAPTATION,
+        },
+      ],
+    );
+  return { renewableProgramConfiguration, nextProgramConfiguration };
+}
+
+/**
+ * Ensures the program configurations for the getEducationProgramConfigurationForUpdate
+ * e2e tests where the active configuration has a program data adaptation.
+ * @param db e2e data sources.
+ * @returns inactive configuration of the program year and the active configuration
+ * of the same program year with the {@link E2E_PROGRAM_DATA_ADAPTATION}.
+ */
+export async function ensureGetEducationProgramForUpdateAdaptationConfigurations(
+  db: E2EDataSources,
+): Promise<{
+  outdatedProgramConfiguration: EducationProgramConfiguration;
+  activeProgramConfiguration: EducationProgramConfiguration;
+}> {
+  const programYear = await ensureProgramYearExists(
+    db,
+    E2E_PROGRAM_YEAR_PREFIX.UpdateProgramGetAdaptation,
+  );
+  const [outdatedProgramConfiguration, activeProgramConfiguration] =
+    await Promise.all([
+      ensureEducationProgramConfigurationExists(db, programYear, {
+        isActive: false,
+      }),
+      ensureEducationProgramConfigurationExists(db, programYear, {
+        programDataAdaptation: E2E_PROGRAM_DATA_ADAPTATION,
+      }),
+    ]);
+  return { outdatedProgramConfiguration, activeProgramConfiguration };
 }
 
 /**
@@ -405,12 +512,16 @@ async function ensureUpdateProgramConfigurations(
  * @param configurationsOptions options for each program year configuration, in order.
  * The number of items defines the number of consecutive program years.
  * - `isActive` indicates if the configuration must be active.
+ * - `programDataAdaptation` optional program data adaptation of the configuration.
  * @returns configurations ordered by program year, including the program year relation.
  */
 async function ensureSequentialProgramConfigurations(
   db: E2EDataSources,
   startingPrefix: number,
-  configurationsOptions: { isActive: boolean }[],
+  configurationsOptions: {
+    isActive: boolean;
+    programDataAdaptation?: ProgramDataAdaptation;
+  }[],
 ): Promise<EducationProgramConfiguration[]> {
   const programYears = await ensureSequentialProgramYearsExist(
     db,

@@ -18,7 +18,11 @@ import {
   getAuthRelatedEntities,
 } from "../../../../testHelpers";
 import request from "supertest";
-import { ensureGetEducationProgramForRenewConfigurations } from "./education-program.utils";
+import {
+  ensureGetEducationProgramForRenewAdaptationConfigurations,
+  ensureGetEducationProgramForRenewConfigurations,
+  getE2EAdaptedProgramData,
+} from "./education-program.utils";
 
 describe("EducationProgramInstitutionsController(e2e)-getEducationProgramForRenew", () => {
   let app: INestApplication;
@@ -41,6 +45,16 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramForRene
    * Configuration of the program year whose next program year has no active configuration.
    */
   let notRenewableProgramConfiguration: EducationProgramConfiguration;
+  /**
+   * Configuration of the program year from which the program can be renewed
+   * into a next program year configuration with a program data adaptation.
+   */
+  let adaptationRenewableProgramConfiguration: EducationProgramConfiguration;
+  /**
+   * Active configuration, with a program data adaptation, of the program year
+   * immediately after the adaptation renewable one.
+   */
+  let adaptationNextProgramConfiguration: EducationProgramConfiguration;
 
   beforeAll(async () => {
     const { nestApplication, dataSource } = await createTestingAppModule();
@@ -62,6 +76,10 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramForRene
       nextProgramConfiguration,
       notRenewableProgramConfiguration,
     } = await ensureGetEducationProgramForRenewConfigurations(db));
+    ({
+      renewableProgramConfiguration: adaptationRenewableProgramConfiguration,
+      nextProgramConfiguration: adaptationNextProgramConfiguration,
+    } = await ensureGetEducationProgramForRenewAdaptationConfigurations(db));
   });
 
   it("Should return the next program configuration for renewal including the program data from the program being renewed when the next program year has an active configuration.", async () => {
@@ -96,6 +114,41 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramForRene
         },
         visualSchema: nextProgramConfiguration.visualSchema,
         validationSchema: nextProgramConfiguration.validationSchema,
+      });
+  });
+
+  it("Should return the next program configuration for renewal including the program data adapted by the next program configuration when the next program configuration has a program data adaptation.", async () => {
+    // Arrange
+    const program = await saveEducationProgram(
+      collegeF,
+      collegeFUser,
+      adaptationRenewableProgramConfiguration,
+    );
+    const institutionUserToken = await getInstitutionToken(
+      InstitutionTokenTypes.CollegeFUser,
+    );
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(getEndpoint({ programId: program.id }))
+      .auth(institutionUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        configurationId: adaptationNextProgramConfiguration.id,
+        programYearId: adaptationNextProgramConfiguration.programYear.id,
+        programYearName:
+          adaptationNextProgramConfiguration.programYear.programYear,
+        hasActiveProgramYearConfiguration: true,
+        programData: {
+          ...getE2EAdaptedProgramData(program.programData),
+          context: {
+            isFullUpdateRestricted: false,
+            isBCPrivate: false,
+            isBCInstitution: true,
+          },
+        },
+        visualSchema: adaptationNextProgramConfiguration.visualSchema,
+        validationSchema: adaptationNextProgramConfiguration.validationSchema,
       });
   });
 

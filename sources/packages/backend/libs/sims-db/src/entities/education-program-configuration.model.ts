@@ -40,6 +40,17 @@ export class EducationProgramConfiguration extends BaseModel {
   validationSchema: unknown;
 
   /**
+   * Adaptation applied to the program data saved with another configuration
+   * before it is used with this configuration.
+   * An empty object means no adaptation.
+   */
+  @Column({
+    name: "program_data_adaptation",
+    type: "jsonb",
+  })
+  programDataAdaptation: ProgramDataAdaptation;
+
+  /**
    * Program year associated with this configuration.
    */
   @ManyToOne(() => ProgramYear, { eager: false, nullable: false })
@@ -57,3 +68,13 @@ export class EducationProgramConfiguration extends BaseModel {
   })
   isActive: boolean;
 }
+
+/**
+ * Adaptation applied to the program data saved with another configuration.
+ * Each key is a top-level program data property and each value is a JSONata
+ * expression evaluated against the original program data, or null to remove
+ * the property. The results are merged over the original program data, and an
+ * expression resulting in undefined also removes the property.
+ * An empty object means no adaptation.
+ */
+export type ProgramDataAdaptation = Record<string, string | null>;
