@@ -172,6 +172,12 @@ export class ProgramsLocationPaginationOptionsAPIInDTO extends PaginationOptions
   inactiveProgramSearch?: boolean;
 }
 
+export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+  @IsOptional()
+  @IsIn(["dateReceived"])
+  sortField?: string;
+}
+
 export class ProgramsManagementPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
   @IsOptional()
   @IsIn([
