@@ -928,7 +928,8 @@ export const PendingOfferingsHeaders = [
  */
 export const PendingReturnedLoanEventsHeaders = [
   { title: "Date received", sortable: true, key: "dateReceived" },
-  { title: "Name", sortable: false, key: "name" },
+  { title: "Given names", sortable: false, key: "firstName" },
+  { title: "Last name", sortable: false, key: "lastName" },
   { title: "SIN", sortable: false, key: "sin" },
   { title: "Date of birth", sortable: false, key: "dateOfBirth" },
   { title: "Return reason", sortable: false, key: "returnReason" },

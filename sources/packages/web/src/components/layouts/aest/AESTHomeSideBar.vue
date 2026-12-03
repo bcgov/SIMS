@@ -5,8 +5,9 @@
       density="compact"
       bg-color="default"
       color="primary"
-      class="no-wrap"
+      class="no-wrap text-md"
       :items="menuItems"
+      nav
     />
     <template #append>
       <v-list
