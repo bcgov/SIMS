@@ -3261,6 +3261,7 @@ describe(
     /**
      * Helper function to check if a notification exists for assertions.
      * @param messageType The type of notification message to check.
+     * @param userId The ID of the user to check the notification for, defaults to the system user.
      * @returns True if the notification exists, otherwise false.
      */
     async function notificationExists(
