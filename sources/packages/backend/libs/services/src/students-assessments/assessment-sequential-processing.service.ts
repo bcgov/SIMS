@@ -127,11 +127,14 @@ export class AssessmentSequentialProcessingService {
       submittedBy: auditUser,
       submittedDate: now,
     } as StudentAssessment;
-    // Update the student appeal record for the student assessment if it exists.
+    // Update the legacy student appeal record for the student assessment if it exists.
     if (futureSequencedApplication.currentAssessmentAppealId) {
       impactedApplication.currentAssessment.studentAppeal = {
         id: futureSequencedApplication.currentAssessmentAppealId,
       } as StudentAppeal;
+    }
+    // Update the form submission record for the student assessment if it exists.
+    if (futureSequencedApplication.currentAssessmentFormSubmissionId) {
       impactedApplication.currentAssessment.formSubmission = {
         id: futureSequencedApplication.currentAssessmentFormSubmissionId,
       } as FormSubmission;
