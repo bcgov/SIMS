@@ -55,7 +55,7 @@ export abstract class SupplementaryDataBaseLoader<
    */
   abstract getSupplementaryData(
     applicationId: number | undefined,
-    studentId: number,
+    studentId: number | undefined,
   ): Promise<T>;
 
   /**
@@ -77,7 +77,7 @@ export abstract class SupplementaryDataBaseLoader<
    */
   protected throwSupplementaryDataNotFoundError(
     applicationId: number | undefined,
-    studentId: number,
+    studentId: number | undefined,
   ): never {
     throw new CustomNamedError(
       `Supplementary data '${this.dataKey}' not found. Student ID ${studentId ?? "not provided"}, application ID ${applicationId ?? "not provided"}.`,
