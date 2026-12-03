@@ -3,7 +3,7 @@
  */
 export interface ReturnedLoanEventSummaryAPIOutDTO {
   id: number;
-  dateReceived: Date;
+  dateReceived: string;
   firstName?: string;
   lastName: string;
   sin: string;

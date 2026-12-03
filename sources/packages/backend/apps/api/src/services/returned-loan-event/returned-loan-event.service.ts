@@ -32,14 +32,14 @@ export class ReturnedLoanEventService {
   ): Promise<PaginatedResults<ReturnedLoanEvent>> {
     const sortField =
       RETURNED_LOAN_EVENT_SORT_FIELDS[paginationOptions.sortField] ||
-      "returnedLoanEvent.createdAt";
+      "returnedLoanEvent.fileCreationDate";
     const sortOrder = paginationOptions.sortOrder ?? FieldSortOrder.ASC;
     const returnedLoanEventsQuery = this.returnedLoanEventRepo
       .createQueryBuilder("returnedLoanEvent")
       .setFindOptions({
         select: {
           id: true,
-          createdAt: true,
+          fileCreationDate: true,
           firstName: true,
           lastName: true,
           sin: true,

@@ -49,7 +49,7 @@ export class ReturnedLoanEventAESTController extends BaseController {
       count: returnedLoanEvents.count,
       results: returnedLoanEvents.results.map((returnedLoanEvent) => ({
         id: returnedLoanEvent.id,
-        dateReceived: returnedLoanEvent.createdAt,
+        dateReceived: returnedLoanEvent.fileCreationDate,
         firstName: returnedLoanEvent.firstName,
         lastName: returnedLoanEvent.lastName,
         sin: returnedLoanEvent.sin,

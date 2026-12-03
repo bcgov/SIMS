@@ -9,5 +9,5 @@ export const RETURNED_LOAN_EVENT_SORT_FIELDS: Record<
   string,
   `returnedLoanEvent.${keyof ReturnedLoanEvent}`
 > = {
-  dateReceived: "returnedLoanEvent.createdAt",
+  dateReceived: "returnedLoanEvent.fileCreationDate",
 };

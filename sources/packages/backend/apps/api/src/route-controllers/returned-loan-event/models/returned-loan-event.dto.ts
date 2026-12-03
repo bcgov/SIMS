@@ -6,7 +6,7 @@ export class ReturnedLoanEventSummaryAPIOutDTO {
   /**
    * Date the returned loan event was received (record creation date).
    */
-  dateReceived: Date;
+  dateReceived: string;
   firstName?: string;
   lastName: string;
   sin: string;
