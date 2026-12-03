@@ -35,7 +35,7 @@ export class ReturnedLoanEventAESTController extends BaseController {
    * @param paginationOptions pagination, sort and search options.
    * @returns paginated pending returned loan events.
    */
-  @Roles(Role.AESTReturnedLoanEvent)
+  @Roles(Role.AESTFinance)
   @Get("pending")
   async getPendingReturnedLoanEvents(
     @Query() paginationOptions: ReturnedLoanEventPaginationOptionsAPIInDTO,

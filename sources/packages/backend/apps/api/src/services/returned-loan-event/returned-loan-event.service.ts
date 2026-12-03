@@ -1,14 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
-  combineWhereConditions,
-  EMPTY_WHERE,
   getUserFullNameLikeSearch,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
 } from "@sims/sims-db";
 import { FieldSortOrder } from "@sims/utilities";
-import { FindOptionsWhere, Raw, Repository } from "typeorm";
+import { Brackets, Repository } from "typeorm";
 import { PaginatedResults, PaginationOptions } from "../../utilities";
 import { RETURNED_LOAN_EVENT_SORT_FIELDS } from "./returned-loan-event.models";
 
@@ -32,14 +30,11 @@ export class ReturnedLoanEventService {
     paginationOptions: PaginationOptions,
     options?: { eventStatus?: ReturnedLoanEventStatus },
   ): Promise<PaginatedResults<ReturnedLoanEvent>> {
-    const baseWhere: FindOptionsWhere<ReturnedLoanEvent> = {
-      eventStatus: options?.eventStatus,
-    };
     const sortField =
       RETURNED_LOAN_EVENT_SORT_FIELDS[paginationOptions.sortField] ||
       "returnedLoanEvent.createdAt";
     const sortOrder = paginationOptions.sortOrder ?? FieldSortOrder.ASC;
-    const [results, count] = await this.returnedLoanEventRepo
+    const returnedLoanEventsQuery = this.returnedLoanEventRepo
       .createQueryBuilder("returnedLoanEvent")
       .setFindOptions({
         select: {
@@ -51,11 +46,29 @@ export class ReturnedLoanEventService {
           dateOfBirth: true,
           returnReason: true,
         },
-        where: combineWhereConditions(
-          baseWhere,
-          this.getSearchWhereConditions(paginationOptions),
-        ),
-      })
+      });
+    const searchCriteria = paginationOptions.searchCriteria?.trim();
+    if (options?.eventStatus) {
+      returnedLoanEventsQuery.andWhere(
+        "returnedLoanEvent.eventStatus = :eventStatus",
+        { eventStatus: options.eventStatus },
+      );
+    }
+    if (searchCriteria) {
+      returnedLoanEventsQuery
+        .andWhere(
+          new Brackets((qb) =>
+            qb
+              .where(getUserFullNameLikeSearch("returnedLoanEvent"))
+              .orWhere("returnedLoanEvent.sin = :sin"),
+          ),
+        )
+        .setParameters({
+          searchCriteria: `%${searchCriteria}%`,
+          sin: searchCriteria,
+        });
+    }
+    const [results, count] = await returnedLoanEventsQuery
       .orderBy(sortField, sortOrder)
       // Sort by ID as a secondary criteria to keep the results consistent.
       .addOrderBy("returnedLoanEvent.id", FieldSortOrder.ASC)
@@ -66,29 +79,5 @@ export class ReturnedLoanEventService {
       results,
       count,
     };
-  }
-
-  /**
-   * Builds the where conditions to filter the returned loan events by the search criteria,
-   * matching the full name (first name followed by last name, partial and case insensitive)
-   * or the SIN (exact match).
-   * @param paginationOptions options containing the search criteria.
-   * @returns where conditions, where each array item is combined using OR.
-   */
-  private getSearchWhereConditions(
-    paginationOptions: PaginationOptions,
-  ): FindOptionsWhere<ReturnedLoanEvent>[] {
-    const searchCriteria = paginationOptions.searchCriteria?.trim();
-    if (!searchCriteria) {
-      return EMPTY_WHERE;
-    }
-    return [
-      {
-        firstName: Raw((alias) => getUserFullNameLikeSearch(alias), {
-          searchCriteria: `%${searchCriteria}%`,
-        }),
-      },
-      { sin: searchCriteria },
-    ];
   }
 }

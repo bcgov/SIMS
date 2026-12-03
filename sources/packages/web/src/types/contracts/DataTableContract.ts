@@ -923,6 +923,18 @@ export const PendingOfferingsHeaders = [
 ];
 
 /**
+ * Pending returned loan events headers.
+ * Only the date received is sortable, as it is the only sort field supported by the API.
+ */
+export const PendingReturnedLoanEventsHeaders = [
+  { title: "Date received", sortable: true, key: "dateReceived" },
+  { title: "Name", sortable: false, key: "name" },
+  { title: "SIN", sortable: false, key: "sin" },
+  { title: "Date of birth", sortable: false, key: "dateOfBirth" },
+  { title: "Return reason", sortable: false, key: "returnReason" },
+];
+
+/**
  * MSFAA activity headers.
  */
 export const MSFAAActivityHeaders = [

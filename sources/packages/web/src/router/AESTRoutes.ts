@@ -75,6 +75,7 @@ import ApplicationStatusTracker from "@/views/aest/student/applicationDetails/Ap
 import { AESTRoutesApplicationVersionsDetails } from "@/router/AESTRoutesApplicationVersionsDetails";
 import ViewPendingOfferings from "@/views/aest/institution/ViewPendingOfferings.vue";
 import ViewPendingPrograms from "@/views/aest/institution/ViewPendingPrograms.vue";
+import ViewPendingReturnedLoanEvents from "@/views/aest/finance/ViewPendingReturnedLoanEvents.vue";
 import StudentFormSubmissionApproval from "@/views/aest/student/StudentFormSubmissionApproval.vue";
 import StudentFormSubmissionHistory from "@/views/aest/student/StudentFormSubmissionHistory.vue";
 import StudentFormSubmissionPendingForms from "@/views/aest/student/StudentFormSubmissionPendingForms.vue";
@@ -1018,6 +1019,17 @@ export const aestRoutes: Array<RouteRecordRaw> = [
         name: AESTRoutesConst.PENDING_PROGRAMS,
         components: {
           default: ViewPendingPrograms,
+          sidebar: AESTHomeSideBar,
+        },
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
+        path: AppRoutes.PendingReturnedLoanEvents,
+        name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS,
+        components: {
+          default: ViewPendingReturnedLoanEvents,
           sidebar: AESTHomeSideBar,
         },
         meta: {

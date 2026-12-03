@@ -85,7 +85,7 @@
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { MenuItemModel, Role } from "@/types";
 import { computed, defineComponent } from "vue";
-import { useFeatureToggles } from "@/composables";
+import { useFeatureToggles, useAuth } from "@/composables";
 import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import { UserService } from "@/services/UserService";
 import { AppConfigService } from "@/services/AppConfigService";
@@ -94,6 +94,7 @@ export default defineComponent({
   components: { CheckPermissionRole },
   setup() {
     const { isFormSubmissionEnabled } = useFeatureToggles();
+    const { hasRole } = useAuth();
     const menuItems = computed<MenuItemModel[]>(() => [
       {
         title: "Home",
@@ -245,6 +246,23 @@ export default defineComponent({
           },
         },
       },
+      ...(hasRole(Role.AESTFinance)
+        ? [
+            {
+              type: "subheader",
+              title: "Finance",
+            },
+            {
+              title: "Returned to government",
+              props: {
+                prependIcon: "mdi-cash-refund",
+                to: {
+                  name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS,
+                },
+              },
+            },
+          ]
+        : []),
     ]);
 
     /**
