@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { forwardRef, Inject, Injectable } from "@nestjs/common";
 import {
   DataSource,
   In,
@@ -120,6 +120,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
     private readonly sequenceService: SequenceControlService,
     private readonly fileService: StudentFileService,
     private readonly studentRestrictionService: StudentRestrictionService,
+    @Inject(forwardRef(() => EducationProgramOfferingService))
     private readonly offeringService: EducationProgramOfferingService,
     private readonly notificationActionsService: NotificationActionsService,
     private readonly institutionLocationService: InstitutionLocationService,
@@ -2334,10 +2335,72 @@ export class ApplicationService extends RecordDataModelService<Application> {
     options?: { entityManager?: EntityManager },
   ): Promise<Application> {
     const [application] = await this.findApplicationsAssessmentStatusDetails(
-      { id: applicationId },
+      {
+        id: applicationId,
+        studentAssessments: {
+          triggerType: AssessmentTriggerType.OriginalAssessment,
+        },
+      },
       options,
     );
     return application;
+  }
+
+  /**
+   * Validates application eligibility for a Ministry-initiated reassessment.
+   * @param application Application with its current assessment and original assessment status loaded.
+   */
+  validateReassessment(application?: Application): void {
+    if (!application) {
+      throw new CustomNamedError(
+        "Application not found.",
+        APPLICATION_NOT_FOUND,
+      );
+    }
+    if (
+      application.isArchived === undefined ||
+      !application.applicationStatus ||
+      !application.studentAssessments ||
+      !application.currentAssessment
+    ) {
+      throw new Error(
+        "Application data required for validation was not loaded.",
+      );
+    }
+    if (application.isArchived) {
+      throw new CustomNamedError(
+        "Application cannot have manual reassessment after being archived.",
+        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
+      );
+    }
+    if (
+      [
+        ApplicationStatus.Cancelled,
+        ApplicationStatus.Edited,
+        ApplicationStatus.Draft,
+      ].includes(application.applicationStatus)
+    ) {
+      throw new CustomNamedError(
+        `Application cannot have manual reassessment in any of the statuses: ${ApplicationStatus.Cancelled}, ${ApplicationStatus.Edited} or ${ApplicationStatus.Draft}.`,
+        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
+      );
+    }
+    const [originalAssessment] = application.studentAssessments;
+    if (
+      originalAssessment?.studentAssessmentStatus !==
+      StudentAssessmentStatus.Completed
+    ) {
+      throw new CustomNamedError(
+        `Application original assessment expected to be '${StudentAssessmentStatus.Completed}' to allow manual reassessment.`,
+        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
+      );
+    }
+    if (!application.currentAssessment.assessmentDate) {
+      throw new CustomNamedError(
+        "The assessment must have been completed to allow its reassessment.",
+        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
+      );
+    }
   }
 
   /**
@@ -2355,26 +2418,26 @@ export class ApplicationService extends RecordDataModelService<Application> {
       {
         applicationNumber: In(applicationNumbers),
         applicationStatus: Not(ApplicationStatus.Edited),
+        studentAssessments: {
+          triggerType: AssessmentTriggerType.OriginalAssessment,
+        },
       },
       options,
     );
   }
 
   /**
-   * Gets the applications and the related data required to validate and
-   * create a manual reassessment.
-   * @param where application filter. The original assessment filter is always applied.
-   * @param options method options:
-   * - `entityManager`: entity manager to be optionally used.
-   * @returns applications matching the filter.
+   * Loads the application and assessment details needed for reassessment.
+   * @param where Filters that determine which applications and assessments are loaded.
+   * @param options Options for using the caller's transaction.
+   * @returns Applications matching the caller's filters.
    */
-  private async findApplicationsAssessmentStatusDetails(
+  async findApplicationsAssessmentStatusDetails(
     where: FindOptionsWhere<Application>,
     options?: { entityManager?: EntityManager },
   ): Promise<Application[]> {
-    const applicationRepo = options?.entityManager
-      ? options.entityManager.getRepository(Application)
-      : this.repo;
+    const applicationRepo =
+      options?.entityManager?.getRepository(Application) ?? this.repo;
     return applicationRepo.find({
       select: {
         id: true,
@@ -2388,7 +2451,10 @@ export class ApplicationService extends RecordDataModelService<Application> {
           studentAppeal: { id: true },
           formSubmission: { id: true },
         },
-        studentAssessments: { studentAssessmentStatus: true },
+        studentAssessments: {
+          triggerType: true,
+          studentAssessmentStatus: true,
+        },
         student: { id: true },
       },
       relations: {
@@ -2400,12 +2466,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         studentAssessments: true,
         student: true,
       },
-      where: {
-        ...where,
-        studentAssessments: {
-          triggerType: AssessmentTriggerType.OriginalAssessment,
-        },
-      },
+      where,
     });
   }
 
