@@ -289,6 +289,12 @@ export class BatchRestrictionStudentPaginationOptionsAPIInDTO extends Pagination
   result?: BatchRestrictionStudentResult;
 }
 
+export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+  @IsOptional()
+  @IsIn(["dateReceived"])
+  sortField?: string;
+}
+
 /**
  * Common DTO result used when an API endpoint
  * must enable pagination and search options.

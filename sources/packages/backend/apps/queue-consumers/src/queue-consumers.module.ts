@@ -60,6 +60,7 @@ import { DatabaseModule } from "@sims/sims-db";
 import { IER12IntegrationModule } from "@sims/integrations/institution-integration/ier12-integration";
 import { NotificationsModule } from "@sims/services/notifications";
 import { SystemUserModule } from "@sims/services/system-users";
+import { SystemLookupConfigurationModule } from "@sims/services/system-lookup-configuration";
 import { MSFAANumberService, SshService } from "@sims/integrations/services";
 import {
   ApplicationChangesReportIntegrationModule,
@@ -127,6 +128,7 @@ import { Queue } from "bullmq";
     ECEIntegrationModule,
     NotificationsModule,
     SystemUserModule,
+    SystemLookupConfigurationModule,
     CRAIntegrationModule,
     SFASIntegrationModule,
     ATBCIntegrationModule,

@@ -40,6 +40,7 @@ import { MSFAANumberApi } from "@/services/http/MSFAANumberApi";
 import { DisabilityProfileApi } from "@/services/http/DisabilityProfileApi";
 import { BatchReassessmentApi } from "@/services/http/BatchReassessmentApi";
 import { BatchRestrictionApi } from "@/services/http/BatchRestrictionApi";
+import { ReturnedLoanEventApi } from "@/services/http/ReturnedLoanEventApi";
 
 const ApiClient = {
   AuditApi: new AuditApi(),
@@ -85,6 +86,7 @@ const ApiClient = {
   DisabilityProfileApi: new DisabilityProfileApi(),
   BatchReassessmentApi: new BatchReassessmentApi(),
   BatchRestrictionApi: new BatchRestrictionApi(),
+  ReturnedLoanEvent: new ReturnedLoanEventApi(),
 };
 
 export default ApiClient;

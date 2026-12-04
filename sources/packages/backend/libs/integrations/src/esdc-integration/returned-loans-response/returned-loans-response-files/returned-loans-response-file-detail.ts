@@ -19,7 +19,13 @@ export class ReturnedLoansResponseFileDetail extends ReturnedLoansResponseFileRe
   }
 
   /**
-   * Validate the data to sanitize the record.
+   * Validate the detail record.
+   * @param params validation parameters as a record of key-value pairs.
+   */
+  validate(params?: Record<string, unknown>): string[];
+
+  /**
+   * Validate the data.
    * @returns validation errors if any, otherwise an empty array.
    */
   validate(): string[] {

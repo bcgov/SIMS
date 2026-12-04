@@ -1,18 +1,41 @@
 import { Injectable } from "@nestjs/common";
-import { CustomNamedError, processInParallel } from "@sims/utilities";
+import { basename } from "node:path";
+import {
+  addDays,
+  CustomNamedError,
+  getISODateOnlyString,
+  processInParallel,
+  RETURNED_LOAN_COUNTRY_CANADA,
+} from "@sims/utilities";
 import { ConfigService, ESDCIntegrationConfig } from "@sims/utilities/config";
 import { LoggerService, ProcessSummary } from "@sims/utilities/logger";
 import {
+  ReturnedLoanUniqueInfo,
   IndividualReturnedLoan,
   ReturnedLoansDownloadResponse,
   ReturnedLoansResponseResult,
+  ReturnedLoansResponseValidationLookups,
+  ReturnedLoanRecord,
 } from "./models/returned-loans-response.model";
 import { ReturnedLoansResponseIntegrationService } from "./returned-loans-response.integration.service";
 import { ReturnedLoansResponseFileAddressDetail } from "./returned-loans-response-files/returned-loans-response-file-address-detail";
 import { ReturnedLoansResponseFileReturnedLoanDetail } from "./returned-loans-response-files/returned-loans-response-file-returned-loan-detail";
+import { ReturnedLoansResponseFileHeader } from "./returned-loans-response-files/returned-loans-response-file-header";
 import { DefaultedStudentLoansProcessingService } from "../../finance";
-import { FeatureTogglesService } from "@sims/services";
-import { DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE } from "@sims/integrations/constants";
+import { FeatureTogglesService, SystemUsersService } from "@sims/services";
+import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
+import {
+  ReturnedLoanEvent,
+  ReturnedLoanEventStatus,
+  SystemLookupCategory,
+  User,
+} from "@sims/sims-db";
+import {
+  DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE,
+  RETURNED_LOANS_DELINQUENT_DAYS,
+} from "@sims/integrations/constants";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Any, DataSource, Repository } from "typeorm";
 
 /**
  * Processes the returned loans response file(s)
@@ -28,6 +51,11 @@ export class ReturnedLoansResponseProcessingService {
     private readonly defaultedStudentLoansProcessingService: DefaultedStudentLoansProcessingService,
     private readonly logger: LoggerService,
     featureToggleService: FeatureTogglesService,
+    private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
+    private readonly dataSource: DataSource,
+    @InjectRepository(ReturnedLoanEvent)
+    private readonly returnedLoanEventRepo: Repository<ReturnedLoanEvent>,
+    private readonly systemUsersService: SystemUsersService,
   ) {
     this.esdcConfig = configService.esdcIntegration;
     this.featureToggles = featureToggleService.featureToggles;
@@ -65,10 +93,12 @@ export class ReturnedLoansResponseProcessingService {
     processSummary.info(
       `Received ${remoteFilePaths.length} returned loans response file(s) to process.`,
     );
+    // Lookup keys used to validate the records, shared by all the files.
+    const validationLookups = this.getValidationLookups();
     // Process all the files in parallel.
     await processInParallel<void, string>(
       (remoteFilePath: string) =>
-        this.processFile(remoteFilePath, processSummary),
+        this.processFile(remoteFilePath, validationLookups, processSummary),
       remoteFilePaths,
     );
     return { receivedFiles: remoteFilePaths.length };
@@ -77,12 +107,17 @@ export class ReturnedLoansResponseProcessingService {
   /**
    * Processes a returned loans response file.
    * @param remoteFilePath remote file path.
+   * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary.
    */
   private async processFile(
     remoteFilePath: string,
+    validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): Promise<void> {
+    const isDefaultedStudentLoansFeatureEnabled = this.featureToggles?.includes(
+      DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE,
+    );
     // Create a child process summary for logging.
     const fileProcessSummary = new ProcessSummary();
     processSummary.children(fileProcessSummary);
@@ -111,15 +146,17 @@ export class ReturnedLoansResponseProcessingService {
       }
       return;
     }
-    const { addressDetailRecords, returnedLoanDetailRecords, unknownRecords } =
-      downloadResponse;
+    const {
+      headerRecord,
+      addressDetailRecords,
+      returnedLoanDetailRecords,
+      unknownRecords,
+    } = downloadResponse;
     if (unknownRecords.length) {
       fileProcessSummary.warn(
         `The downloaded file ${remoteFilePath} contains records with unknown record types: ${downloadResponse.unknownRecords.map((r) => r.recordType).join(", ")}.`,
       );
     }
-    // TODO: When the details records are being persisted, business must confirm if we should continue processing
-    // when there are no returned loan detail records but there are address detail records.
     if (!returnedLoanDetailRecords.length) {
       fileProcessSummary.error(
         `The downloaded file ${remoteFilePath} contains no returned loan detail records to process.`,
@@ -131,24 +168,62 @@ export class ReturnedLoansResponseProcessingService {
       string,
       ReturnedLoansResponseFileAddressDetail
     > = new Map(addressDetailRecords.map((record) => [record.sin, record]));
-    // TODO: The individual and returned loan details should be persisted to the database.
+    let returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>;
+    try {
+      // Returned loan events already persisted for the customers in the file, keyed by SIN.
+      returnedLoanEventsMap =
+        await this.getExistingCustomerReturnedLoansMap(addressDetailRecords);
+    } catch (error: unknown) {
+      fileProcessSummary.error(
+        `Unexpected error retrieving existing returned loan events for the customers in the file ${remoteFilePath}.`,
+        error,
+      );
+      return;
+    }
+
     const individualReturnedLoans: IndividualReturnedLoan[] = [];
+    // Records are processed sequentially to allow the returned loan events map to
+    // be updated with the events persisted from this same file.
     for (const returnedLoanDetailRecord of returnedLoanDetailRecords) {
       const recordProcessSummary = new ProcessSummary();
       fileProcessSummary.children(recordProcessSummary);
-      // Process the returned loans record.
-      this.processReturnedLoan(
+
+      recordProcessSummary.info(
+        `Received returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber}.`,
+      );
+      const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
+        returnedLoanDetailRecord.sin,
+      );
+      const canProcess = this.validateReturnedLoanDetail(
         returnedLoanDetailRecord,
-        returnedLoanAddressDetailRecordsMap,
-        individualReturnedLoans,
+        addressDetailRecord,
+        validationLookups,
         recordProcessSummary,
       );
+      if (!canProcess) {
+        // Skip processing this returned loan detail record if it cannot be processed due to validation errors.
+        continue;
+      }
+      // TODO: this will be removed lated when MAE06 is generated based on database records.
+      individualReturnedLoans.push({
+        individual: addressDetailRecord,
+        returnedLoan: returnedLoanDetailRecord,
+      });
+      if (isDefaultedStudentLoansFeatureEnabled) {
+        // Process the returned loans record.
+        await this.processReturnedLoan(
+          { headerRecord, returnedLoanDetailRecord, addressDetailRecord },
+          returnedLoanEventsMap,
+          basename(remoteFilePath),
+          recordProcessSummary,
+        );
+      }
     }
     fileProcessSummary.info(
       `Finished processing records for the returned loans response file ${remoteFilePath}.`,
     );
     // Check if the defaulted student loans feature toggle is enabled and process accordingly.
-    if (this.featureToggles?.includes(DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE)) {
+    if (isDefaultedStudentLoansFeatureEnabled) {
       fileProcessSummary.info(
         `Begin defaulted student loans file generation for returned loans response file ${remoteFilePath}.`,
       );
@@ -159,6 +234,12 @@ export class ReturnedLoansResponseProcessingService {
       fileProcessSummary.info(
         "Defaulted student loans file generation completed.",
       );
+      // Archive the processed file on successful completion.
+      if (!fileProcessSummary.getLogLevelSum().error) {
+        await this.archiveFile(remoteFilePath, fileProcessSummary);
+      }
+    } else {
+      fileProcessSummary.info("Defaulted student loans feature is disabled.");
     }
   }
 
@@ -166,57 +247,242 @@ export class ReturnedLoansResponseProcessingService {
    * Process a returned loans response record.
    * @param returnedLoanDetailRecord returned loan detail record to process.
    * @param returnedLoanAddressDetailRecordsMap map of returned loan address detail records keyed by SIN.
-   * @param individualReturnedLoans array to collect processed individual returned loans.
+   * @param existingCustomerReturnedLoansMap existing returned loan events keyed by SIN, updated with
+   * the events persisted while processing the file.
+   * @param header header of the file being processed.
+   * @param fileName name of the file being processed.
+   * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary for logging the processing steps and errors.
    */
-  private processReturnedLoan(
-    returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail,
-    returnedLoanAddressDetailRecordsMap: Map<
-      string,
-      ReturnedLoansResponseFileAddressDetail
-    >,
-    individualReturnedLoans: IndividualReturnedLoan[],
+  private async processReturnedLoan(
+    returnedLoanRecord: ReturnedLoanRecord,
+    existingCustomerReturnedLoansMap: Map<string, ReturnedLoanUniqueInfo[]>,
+    fileName: string,
     processSummary: ProcessSummary,
-  ): void {
+  ): Promise<void> {
     processSummary.info(
-      `Received returned loan detail record with return reason ${returnedLoanDetailRecord.returnReason} at line ${returnedLoanDetailRecord.lineNumber}.`,
+      `Processing returned loan detail record at line ${returnedLoanRecord.returnedLoanDetailRecord.lineNumber}.`,
     );
-    const canProcess = this.validateReturnedLoanDetail(
-      returnedLoanDetailRecord,
-      returnedLoanAddressDetailRecordsMap,
-      processSummary,
-    );
-    if (!canProcess) {
-      // Skip processing this returned loan detail record if it cannot be processed due to validation errors.
+    const { headerRecord, returnedLoanDetailRecord, addressDetailRecord } =
+      returnedLoanRecord;
+    try {
+      // Check if the returned loan event already exists for the customer and file.
+      const isReturnedLoanEventExists = existingCustomerReturnedLoansMap.has(
+        addressDetailRecord.sin,
+      )
+        ? this.isReturnedLoanEventExists(
+            existingCustomerReturnedLoansMap,
+            addressDetailRecord.sin,
+            {
+              fileCreationDate: getISODateOnlyString(
+                headerRecord.fileCreationDate,
+              ),
+              fileSequenceNumber: headerRecord.fileSequenceNumber,
+              loanIdentificationDivisionCode:
+                returnedLoanDetailRecord.loanIdentificationDivisionCode,
+              loanIdentificationLoanNumber:
+                returnedLoanDetailRecord.loanIdentificationLoanNumber,
+              contractNumber: returnedLoanDetailRecord.contractNumber,
+            },
+          )
+        : false;
+      if (isReturnedLoanEventExists) {
+        processSummary.info(
+          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} already exists for the same customer and loan in the same file.`,
+        );
+        return;
+      }
+      // Proceed to insert the returned loan event as it does not already exist.
+      const returnedLoanEvent = await this.insertReturnedLoanEvent(
+        addressDetailRecord,
+        returnedLoanDetailRecord,
+        headerRecord,
+        fileName,
+      );
+      processSummary.info(
+        `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} was successfully inserted.`,
+      );
+      // Add the newly inserted returned loan event to the map to validate duplicate events within the file.
+      this.addReturnedLoanToExistingEventsMap(
+        existingCustomerReturnedLoansMap,
+        returnedLoanEvent.sin,
+        returnedLoanEvent,
+      );
+    } catch (error: unknown) {
+      processSummary.error(
+        `Unexpected error while processing the returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber}.`,
+        error,
+      );
       return;
     }
-    const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
-      returnedLoanDetailRecord.sin,
-    );
+  }
 
-    individualReturnedLoans.push({
-      individual: addressDetailRecord,
-      returnedLoan: returnedLoanDetailRecord,
+  /**
+   * Checks if a returned loan event already exists for the given customer in a given file.
+   * @param returnedLoanEventsMap Map of existing returned loan events keyed by customer SIN.
+   * @param customerSIN SIN of the customer to check for existing returned loan events.
+   * @param returnedLoanUniqueInfo Unique information of the returned loan event.
+   * @returns true if the returned loan event already exists, otherwise false.
+   */
+  private isReturnedLoanEventExists(
+    returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>,
+    customerSIN: string,
+    returnedLoanUniqueInfo: ReturnedLoanUniqueInfo,
+  ): boolean {
+    const customerReturnedLoanEvents =
+      returnedLoanEventsMap.get(customerSIN) ?? [];
+    return customerReturnedLoanEvents.some(
+      (existingEvent) =>
+        existingEvent.fileCreationDate ===
+          returnedLoanUniqueInfo.fileCreationDate &&
+        existingEvent.fileSequenceNumber ===
+          returnedLoanUniqueInfo.fileSequenceNumber &&
+        existingEvent.loanIdentificationDivisionCode ===
+          returnedLoanUniqueInfo.loanIdentificationDivisionCode &&
+        existingEvent.loanIdentificationLoanNumber ===
+          returnedLoanUniqueInfo.loanIdentificationLoanNumber &&
+        existingEvent.contractNumber === returnedLoanUniqueInfo.contractNumber,
+    );
+  }
+
+  /**
+   * Inserts the returned loan event, also inserting the customer when
+   * there is no customer with the same SIN.
+   * @param addressDetailRecord address detail record with the customer details.
+   * @param returnedLoanDetailRecord returned loan detail record with the event details.
+   * @param headerRecord header record of the file the records belong to.
+   * @param fileName name of the file the records belong to.
+   * @returns The inserted returned loan event.
+   */
+  private async insertReturnedLoanEvent(
+    addressDetailRecord: ReturnedLoansResponseFileAddressDetail,
+    returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail,
+    headerRecord: ReturnedLoansResponseFileHeader,
+    fileName: string,
+  ): Promise<ReturnedLoanEvent> {
+    const auditUser = { id: this.systemUsersService.systemUser.id } as User;
+    const auditDate = new Date();
+
+    const returnedLoanEvent = new ReturnedLoanEvent();
+    const fileCreationDate = getISODateOnlyString(
+      headerRecord.fileCreationDate,
+    );
+    returnedLoanEvent.eventStatus = ReturnedLoanEventStatus.Pending;
+    returnedLoanEvent.sin = addressDetailRecord.sin;
+    returnedLoanEvent.lastName = addressDetailRecord.lastName;
+    returnedLoanEvent.firstName = addressDetailRecord.firstName;
+    returnedLoanEvent.dateOfBirth = getISODateOnlyString(
+      addressDetailRecord.dateOfBirth,
+    );
+    returnedLoanEvent.country = addressDetailRecord.country;
+    if (addressDetailRecord.country === RETURNED_LOAN_COUNTRY_CANADA) {
+      returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
+    }
+    returnedLoanEvent.gender = addressDetailRecord.gender;
+    returnedLoanEvent.addressLine1 = addressDetailRecord.addressLine1;
+    returnedLoanEvent.addressLine2 = addressDetailRecord.addressLine2;
+    returnedLoanEvent.city = addressDetailRecord.city;
+    returnedLoanEvent.postalZipCode = addressDetailRecord.postalCode;
+    returnedLoanEvent.homePhone = addressDetailRecord.homePhone;
+    returnedLoanEvent.addressEffectiveDate = getISODateOnlyString(
+      addressDetailRecord.addressEffectiveDate,
+    );
+    returnedLoanEvent.returnReason = returnedLoanDetailRecord.returnReason;
+    returnedLoanEvent.fileName = fileName;
+    returnedLoanEvent.fileSequenceNumber = headerRecord.fileSequenceNumber;
+    returnedLoanEvent.fileCreationDate = fileCreationDate;
+    returnedLoanEvent.loanType = returnedLoanDetailRecord.loanType;
+    returnedLoanEvent.loanAgreementType =
+      returnedLoanDetailRecord.loanAgreementType;
+    returnedLoanEvent.issuingProvince =
+      returnedLoanDetailRecord.issuingProvince;
+    returnedLoanEvent.educationInstitutionCode =
+      returnedLoanDetailRecord.educationInstitutionCode;
+    returnedLoanEvent.loanClass = returnedLoanDetailRecord.loanClass;
+    returnedLoanEvent.loanIdentificationDivisionCode =
+      returnedLoanDetailRecord.loanIdentificationDivisionCode;
+    returnedLoanEvent.loanIdentificationLoanNumber =
+      returnedLoanDetailRecord.loanIdentificationLoanNumber;
+    returnedLoanEvent.contractNumber = returnedLoanDetailRecord.contractNumber;
+    returnedLoanEvent.consolidationDate = getISODateOnlyString(
+      returnedLoanDetailRecord.consolidationDate,
+    );
+    returnedLoanEvent.eventDate = getISODateOnlyString(
+      returnedLoanDetailRecord.returnEventDate,
+    );
+    returnedLoanEvent.studyEndMonth = getISODateOnlyString(
+      returnedLoanDetailRecord.studyEndMonth,
+    );
+    returnedLoanEvent.acknowledgmentDate = getISODateOnlyString(
+      returnedLoanDetailRecord.debtAcknowledgementDate,
+    );
+    returnedLoanEvent.totalPrincipalOutstanding =
+      returnedLoanDetailRecord.totalPrincipalOutstanding;
+    returnedLoanEvent.accruedInterest =
+      returnedLoanDetailRecord.totalInterestOutstanding;
+    returnedLoanEvent.totalReturnedAmount =
+      returnedLoanDetailRecord.totalPrincipalOutstanding +
+      returnedLoanDetailRecord.totalInterestOutstanding;
+    returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
+      returnedLoanDetailRecord.interestOwingFromDate,
+    );
+    returnedLoanEvent.interestOwingToDate = getISODateOnlyString(
+      returnedLoanDetailRecord.interestOwingToDate,
+    );
+    returnedLoanEvent.interestRateType =
+      returnedLoanDetailRecord.interestRateType;
+    returnedLoanEvent.fixedInterestRate =
+      returnedLoanDetailRecord.fixedInterestRate;
+    returnedLoanEvent.variableInterestSpread =
+      returnedLoanDetailRecord.variableInterestSpread;
+    const calculatedLimitationStartDate = getISODateOnlyString(
+      addDays(
+        RETURNED_LOANS_DELINQUENT_DAYS + 1,
+        returnedLoanDetailRecord.returnEventDate,
+      ),
+    );
+    returnedLoanEvent.calculatedLimitationStartDate =
+      calculatedLimitationStartDate;
+    returnedLoanEvent.originalDueDate = calculatedLimitationStartDate;
+    returnedLoanEvent.reviewThresholdDate = getISODateOnlyString(
+      addDays(-RETURNED_LOANS_DELINQUENT_DAYS, fileCreationDate),
+    );
+    returnedLoanEvent.creator = auditUser;
+    returnedLoanEvent.createdAt = auditDate;
+    await this.dataSource.transaction(async (entityManager) => {
+      const returnedLoanEventRepo =
+        entityManager.getRepository(ReturnedLoanEvent);
+      const insertResult =
+        await returnedLoanEventRepo.insert(returnedLoanEvent);
+      const [insertResultIdentifier] = insertResult.identifiers as [
+        { id: number },
+      ];
+      const returnedLoanEventId = insertResultIdentifier.id;
+      await returnedLoanEventRepo.update(
+        { id: insertResultIdentifier.id },
+        { parentEvent: { id: returnedLoanEventId } as ReturnedLoanEvent },
+      );
+      returnedLoanEvent.id = returnedLoanEventId;
     });
+    return returnedLoanEvent;
   }
 
   /**
    * Validates a returned loan detail and it's associated address detail record to identify if it can be processed.
    * @param returnedLoanDetailRecord returned loan detail record to validate.
    * @param returnedLoanAddressDetailRecordsMap map of returned loan address detail records keyed by SIN.
+   * @param validationLookups lookup keys for gender, province code and return reason.
    * @param processSummary process summary for logging the validation steps and errors.
    * @returns true if the returned loan detail record can be processed, false otherwise.
    */
   private validateReturnedLoanDetail(
     returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail,
-    returnedLoanAddressDetailRecordsMap: Map<
-      string,
-      ReturnedLoansResponseFileAddressDetail
-    >,
+    addressDetailRecord: ReturnedLoansResponseFileAddressDetail | undefined,
+    validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): boolean {
-    const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
-      returnedLoanDetailRecord.sin,
+    processSummary.info(
+      `Validating returned loan detail record at line ${returnedLoanDetailRecord.lineNumber}.`,
     );
     if (!addressDetailRecord) {
       processSummary.error(
@@ -224,18 +490,147 @@ export class ReturnedLoansResponseProcessingService {
       );
       return false;
     }
-    const validationErrors = returnedLoanDetailRecord.validate();
+    const validationErrors = returnedLoanDetailRecord.validate({
+      validReturnReasons: validationLookups.validReturnReasons,
+    });
     if (validationErrors.length) {
       processSummary.error(
         `Validation errors for returned loan detail record at line ${returnedLoanDetailRecord.lineNumber}: ${validationErrors.join(", ")}.`,
       );
     }
-    const addressValidationErrors = addressDetailRecord.validate();
+    const addressValidationErrors = addressDetailRecord.validate({
+      genderValues: validationLookups.genderValues,
+      provinceCodeValues: validationLookups.provinceCodeValues,
+    });
     if (addressValidationErrors.length) {
       processSummary.error(
         `Validation errors for address detail record at line ${addressDetailRecord.lineNumber}: ${addressValidationErrors.join(", ")}.`,
       );
     }
     return !validationErrors.length && !addressValidationErrors.length;
+  }
+
+  /**
+   * Gets the system lookup keys used to validate the returned loans response records.
+   * @returns valid keys for customer gender, province code and return reason.
+   */
+  private getValidationLookups(): ReturnedLoansResponseValidationLookups {
+    const getLookupKeys = (category: SystemLookupCategory): string[] =>
+      this.systemLookupConfigurationService
+        .getLookupByCategory(category)
+        .map((lookup) => lookup.lookupKey);
+    return {
+      genderValues: getLookupKeys(
+        SystemLookupCategory.ReturnedLoanCustomerGender,
+      ),
+      provinceCodeValues: getLookupKeys(SystemLookupCategory.Province),
+      validReturnReasons: getLookupKeys(
+        SystemLookupCategory.ReturnedLoanReasons,
+      ),
+    };
+  }
+
+  /**
+   * Gets the existing returned loan events for the customers in the address detail records.
+   * @param addressDetailRecords address detail records providing the customers SIN.
+   * @returns map keyed by customer SIN where each value is the list of the customer's returned loan events.
+   */
+  private async getExistingCustomerReturnedLoansMap(
+    addressDetailRecords: ReturnedLoansResponseFileAddressDetail[],
+  ): Promise<Map<string, ReturnedLoanUniqueInfo[]>> {
+    const returnedLoanEventsMap = new Map<string, ReturnedLoanUniqueInfo[]>();
+    // Unique SINs, ignoring the records with an empty SIN.
+    const sins = [
+      ...new Set(
+        addressDetailRecords
+          .map((addressDetailRecord) => addressDetailRecord.sin)
+          .filter((sin) => !!sin),
+      ),
+    ];
+    if (!sins.length) {
+      return returnedLoanEventsMap;
+    }
+    const returnedLoanEvents = await this.returnedLoanEventRepo.find({
+      select: {
+        id: true,
+        sin: true,
+        returnReason: true,
+        fileCreationDate: true,
+        fileSequenceNumber: true,
+        loanIdentificationDivisionCode: true,
+        loanIdentificationLoanNumber: true,
+        contractNumber: true,
+      },
+      where: {
+        sin: Any(sins),
+      },
+    });
+    for (const returnedLoanEvent of returnedLoanEvents) {
+      const sin = returnedLoanEvent.sin;
+      this.addReturnedLoanToExistingEventsMap(
+        returnedLoanEventsMap,
+        sin,
+        returnedLoanEvent,
+      );
+    }
+    return returnedLoanEventsMap;
+  }
+
+  /**
+   * Adds a returned loan event to the map of existing returned loan events for the provided customer SIN.
+   * @param returnedLoanEventsMap Map of existing returned loan events keyed by customer SIN.
+   * @param sin Customer SIN.
+   * @param returnedLoanEvent Returned loan event to add to the map.
+   */
+  private addReturnedLoanToExistingEventsMap(
+    returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>,
+    sin: string,
+    returnedLoanEvent: ReturnedLoanEvent,
+  ): void {
+    const customerReturnedLoanEvents = returnedLoanEventsMap.get(sin) ?? [];
+    customerReturnedLoanEvents.push(
+      this.getReturnedLoanUniqueInfo(returnedLoanEvent),
+    );
+    returnedLoanEventsMap.set(sin, customerReturnedLoanEvents);
+  }
+
+  /**
+   * Extracts unique information from a returned loan event record for a customer SIN.
+   * @param returnedLoanRecord Returned loan event record to extract unique information from.
+   * @returns Unique information of the returned loan event.
+   */
+  private getReturnedLoanUniqueInfo(
+    returnedLoanRecord: ReturnedLoanEvent,
+  ): ReturnedLoanUniqueInfo {
+    return {
+      fileCreationDate: returnedLoanRecord.fileCreationDate,
+      fileSequenceNumber: returnedLoanRecord.fileSequenceNumber,
+      loanIdentificationDivisionCode:
+        returnedLoanRecord.loanIdentificationDivisionCode,
+      loanIdentificationLoanNumber:
+        returnedLoanRecord.loanIdentificationLoanNumber,
+      contractNumber: returnedLoanRecord.contractNumber,
+    };
+  }
+
+  /**
+   * Archive the processed file after successful processing.
+   * @param remoteFilePath remote file path to archive.
+   * @param processSummary process summary.
+   */
+  private async archiveFile(
+    remoteFilePath: string,
+    processSummary: ProcessSummary,
+  ): Promise<void> {
+    try {
+      processSummary.info(`Archiving the file ${remoteFilePath}.`);
+      await this.integrationService.archiveFile(remoteFilePath);
+    } catch (error: unknown) {
+      // Log the error but do not abort the process, allowing other records to be processed.
+      processSummary.error(
+        `Error archiving the file ${remoteFilePath}.`,
+        error,
+      );
+    }
   }
 }

@@ -67,6 +67,7 @@ export class DefaultedStudentLoansFileDetail extends IntegrationFileLine {
   middleNames?: string;
   /**
    * Current initials of client.
+   * It is always sent as space from RTG.
    */
   initials?: string;
   /**

@@ -62,3 +62,4 @@ export * from "./factories/form-submission-item";
 export * from "./factories/form-submission-item-decision";
 export * from "./factories/student-disability-profile";
 export * from "./factories/student-disability-profile-disability";
+export * from "./factories/returned-loan-event";
