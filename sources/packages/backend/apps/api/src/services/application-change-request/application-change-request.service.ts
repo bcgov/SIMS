@@ -5,6 +5,8 @@ import {
   ApplicationStatus,
   EducationProgramOffering,
   FormSubmission,
+  FormSubmissionCancellationReason,
+  FormSubmissionStatus,
   getUserFullNameLikeSearch,
   NoteType,
   StudentAppeal,
@@ -20,6 +22,7 @@ import {
 import { NoteSharedService, WorkflowClientService } from "@sims/services";
 import { NotificationActionsService } from "@sims/services/notifications";
 import { ApplicationService } from "../application/application.service";
+import { FormSubmissionCancellationService } from "../form-submission/form-submission-cancellation.service";
 import {
   APPLICATION_NOT_FOUND,
   INVALID_APPLICATION_EDIT_STATUS,
@@ -39,6 +42,7 @@ export class ApplicationChangeRequestService {
     private readonly workflowClientService: WorkflowClientService,
     private readonly applicationService: ApplicationService,
     private readonly notificationActionsService: NotificationActionsService,
+    private readonly formSubmissionCancellationService: FormSubmissionCancellationService,
     @InjectRepository(Application)
     private readonly applicationRepo: Repository<Application>,
   ) {}
@@ -118,6 +122,16 @@ export class ApplicationChangeRequestService {
       // Previously completed application that will be replaced by the newly approved application change request.
       const completedApplication =
         changeRequestApplication.precedingApplication;
+      // Once the previous application version is replaced no decision can be applied to its
+      // pending form submissions (e.g. appeals), hence they must be cancelled.
+      await this.formSubmissionCancellationService.cancelApplicationScopedFormSubmissions(
+        completedApplication.id,
+        FormSubmissionCancellationReason.ChangeRequestApproved,
+        auditUserId,
+        currentDate,
+        transactionalEntityManager,
+        [FormSubmissionStatus.Pending],
+      );
       completedApplication.applicationStatus = ApplicationStatus.Edited;
       completedApplication.applicationStatusUpdatedOn = currentDate;
       completedApplication.modifier = auditUser;

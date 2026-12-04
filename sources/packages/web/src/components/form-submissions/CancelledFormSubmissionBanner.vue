@@ -52,6 +52,12 @@ const applicationScopedBannerDetails = computed<BannerDetails | undefined>(
           summary:
             "Your appeal is no longer active and will not be considered when assessing your application. This is due to you editing your application. If you still require an appeal, you must submit a new appeal for your current application.",
         };
+      case FormSubmissionCancellationReason.ChangeRequestApproved:
+        return {
+          header,
+          summary:
+            "Your pending appeal is no longer active and will not be considered when assessing your application. This is due to you changing your application. If you still require an appeal, you must submit a new appeal for your current version of this application.",
+        };
       default:
         return {} as BannerDetails;
     }
