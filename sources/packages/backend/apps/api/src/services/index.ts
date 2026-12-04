@@ -93,4 +93,5 @@ export * from "./education-program/education-program.manager.models";
 export * from "./education-program/data-validation/custom-validators/custom-validators.models";
 export * from "./education-program/data-validation/education-program-data-validation.service";
 export * from "./education-program/data-validation/data-validation-schema-cache.service";
+export * from "./education-program/data-adaptation/education-program-data-adaptation.service";
 export * from "./education-program/data-validation/custom-validators/unique-sabc-validator.service";

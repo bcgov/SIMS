@@ -19,7 +19,11 @@ import {
   getAuthRelatedEntities,
 } from "../../../../testHelpers";
 import request from "supertest";
-import { ensureGetEducationProgramForUpdateConfigurations } from "./education-program.utils";
+import {
+  ensureGetEducationProgramForUpdateAdaptationConfigurations,
+  ensureGetEducationProgramForUpdateConfigurations,
+  getE2EAdaptedProgramData,
+} from "./education-program.utils";
 
 describe("EducationProgramInstitutionsController(e2e)-getEducationProgramConfigurationForUpdate", () => {
   let app: INestApplication;
@@ -40,6 +44,16 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramConfigu
    * Inactive configuration of a program year without an active configuration.
    */
   let noActiveProgramConfiguration: EducationProgramConfiguration;
+  /**
+   * Inactive configuration of a program year whose active configuration
+   * has a program data adaptation.
+   */
+  let adaptationOutdatedProgramConfiguration: EducationProgramConfiguration;
+  /**
+   * Active configuration, with a program data adaptation, of the same
+   * program year as the adaptation outdated configuration.
+   */
+  let adaptationActiveProgramConfiguration: EducationProgramConfiguration;
 
   beforeAll(async () => {
     const { nestApplication, dataSource } = await createTestingAppModule();
@@ -61,6 +75,10 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramConfigu
       activeProgramConfiguration,
       noActiveProgramConfiguration,
     } = await ensureGetEducationProgramForUpdateConfigurations(db));
+    ({
+      outdatedProgramConfiguration: adaptationOutdatedProgramConfiguration,
+      activeProgramConfiguration: adaptationActiveProgramConfiguration,
+    } = await ensureGetEducationProgramForUpdateAdaptationConfigurations(db));
   });
 
   it("Should return the active program configuration of the program year including the program data when the program has no offerings and was saved with an inactive configuration.", async () => {
@@ -134,6 +152,117 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramConfigu
         },
         visualSchema: outdatedProgramConfiguration.visualSchema,
         validationSchema: outdatedProgramConfiguration.validationSchema,
+      });
+  });
+
+  it("Should return the active program configuration of the program year including the program data adapted by the active configuration when the program has no offerings and was saved with an inactive configuration.", async () => {
+    // Arrange
+    const program = await saveEducationProgram(
+      collegeF,
+      collegeFUser,
+      adaptationOutdatedProgramConfiguration,
+    );
+    const institutionUserToken = await getInstitutionToken(
+      InstitutionTokenTypes.CollegeFUser,
+    );
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(getEndpoint({ programId: program.id }))
+      .auth(institutionUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        configurationId: adaptationActiveProgramConfiguration.id,
+        programYearId: adaptationActiveProgramConfiguration.programYear.id,
+        programYearName:
+          adaptationActiveProgramConfiguration.programYear.programYear,
+        hasActiveProgramYearConfiguration: true,
+        programData: {
+          ...getE2EAdaptedProgramData(program.programData),
+          context: {
+            isFullUpdateRestricted: false,
+            isBCPrivate: false,
+            isBCInstitution: true,
+          },
+        },
+        visualSchema: adaptationActiveProgramConfiguration.visualSchema,
+        validationSchema: adaptationActiveProgramConfiguration.validationSchema,
+      });
+  });
+
+  it("Should return the program configuration the program was saved with including the program data not adapted when the program has offerings and the active configuration has a program data adaptation.", async () => {
+    // Arrange
+    const program = await saveEducationProgram(
+      collegeF,
+      collegeFUser,
+      adaptationOutdatedProgramConfiguration,
+    );
+    const offering = createFakeEducationProgramOffering({
+      auditUser: collegeFUser,
+      program,
+    });
+    await db.educationProgramOffering.save(offering);
+    const institutionUserToken = await getInstitutionToken(
+      InstitutionTokenTypes.CollegeFUser,
+    );
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(getEndpoint({ programId: program.id }))
+      .auth(institutionUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        configurationId: adaptationOutdatedProgramConfiguration.id,
+        programYearId: adaptationOutdatedProgramConfiguration.programYear.id,
+        programYearName:
+          adaptationOutdatedProgramConfiguration.programYear.programYear,
+        hasActiveProgramYearConfiguration: true,
+        programData: {
+          ...program.programData,
+          context: {
+            isFullUpdateRestricted: true,
+            isBCPrivate: false,
+            isBCInstitution: true,
+          },
+        },
+        visualSchema: adaptationOutdatedProgramConfiguration.visualSchema,
+        validationSchema:
+          adaptationOutdatedProgramConfiguration.validationSchema,
+      });
+  });
+
+  it("Should return the active program configuration of the program year including the program data not adapted when the program was saved with the active configuration that has a program data adaptation.", async () => {
+    // Arrange
+    const program = await saveEducationProgram(
+      collegeF,
+      collegeFUser,
+      adaptationActiveProgramConfiguration,
+    );
+    const institutionUserToken = await getInstitutionToken(
+      InstitutionTokenTypes.CollegeFUser,
+    );
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(getEndpoint({ programId: program.id }))
+      .auth(institutionUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        configurationId: adaptationActiveProgramConfiguration.id,
+        programYearId: adaptationActiveProgramConfiguration.programYear.id,
+        programYearName:
+          adaptationActiveProgramConfiguration.programYear.programYear,
+        hasActiveProgramYearConfiguration: true,
+        programData: {
+          ...program.programData,
+          context: {
+            isFullUpdateRestricted: false,
+            isBCPrivate: false,
+            isBCInstitution: true,
+          },
+        },
+        visualSchema: adaptationActiveProgramConfiguration.visualSchema,
+        validationSchema: adaptationActiveProgramConfiguration.validationSchema,
       });
   });
 

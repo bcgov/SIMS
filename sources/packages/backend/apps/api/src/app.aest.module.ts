@@ -64,6 +64,7 @@ import {
   FormSubmissionCancellationService,
   EducationProgramDataValidationService,
   DataValidationSchemaCache,
+  EducationProgramDataAdaptationService,
   UniqueSABCValidator,
 } from "./services";
 import {
@@ -222,6 +223,7 @@ import {
     EducationProgramManagerService,
     EducationProgramDataValidationService,
     DataValidationSchemaCache,
+    EducationProgramDataAdaptationService,
     UniqueSABCValidator,
     InstitutionService,
     BCeIDService,

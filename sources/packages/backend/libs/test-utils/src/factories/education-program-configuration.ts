@@ -1,4 +1,8 @@
-import { EducationProgramConfiguration, ProgramYear } from "@sims/sims-db";
+import {
+  EducationProgramConfiguration,
+  ProgramDataAdaptation,
+  ProgramYear,
+} from "@sims/sims-db";
 import { E2EDataSources } from "../data-source/e2e-data-source";
 import { DataSource } from "typeorm";
 
@@ -13,12 +17,18 @@ import { DataSource } from "typeorm";
  * @param programYear program year to be associated with the configuration.
  * @param options method options.
  * - `isActive` indicates if the configuration must be active. Defaults to true.
+ * - `programDataAdaptation` program data adaptation to be set in the configuration.
+ * When provided, it is also set in an existing configuration. Defaults to an empty
+ * adaptation (no adaptation) for a new configuration.
  * @returns the existing or created education program configuration.
  */
 export async function ensureEducationProgramConfigurationExists(
   db: E2EDataSources,
   programYear: ProgramYear,
-  options?: { isActive?: boolean },
+  options?: {
+    isActive?: boolean;
+    programDataAdaptation?: ProgramDataAdaptation;
+  },
 ): Promise<EducationProgramConfiguration> {
   const isActive = options?.isActive ?? true;
   const existingConfiguration = await db.educationProgramConfiguration.findOne({
@@ -26,6 +36,7 @@ export async function ensureEducationProgramConfigurationExists(
       id: true,
       visualSchema: true,
       validationSchema: true,
+      programDataAdaptation: true,
       isActive: true,
       programYear: { id: true, programYear: true, startDate: true },
     },
@@ -33,6 +44,11 @@ export async function ensureEducationProgramConfigurationExists(
     where: { programYear: { id: programYear.id }, isActive },
   });
   if (existingConfiguration) {
+    if (options?.programDataAdaptation) {
+      existingConfiguration.programDataAdaptation =
+        options.programDataAdaptation;
+      return db.educationProgramConfiguration.save(existingConfiguration);
+    }
     return existingConfiguration;
   }
   const mostRecentConfiguration =
@@ -42,6 +58,7 @@ export async function ensureEducationProgramConfigurationExists(
   configuration.validationSchema = mostRecentConfiguration.validationSchema;
   configuration.programYear = programYear;
   configuration.isActive = isActive;
+  configuration.programDataAdaptation = options?.programDataAdaptation ?? {};
   return db.educationProgramConfiguration.save(configuration);
 }
 

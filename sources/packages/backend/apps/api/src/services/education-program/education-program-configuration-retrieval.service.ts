@@ -26,6 +26,7 @@ const PROGRAM_CONFIGURATION_FIND_OPTIONS: FindOneOptions<EducationProgramConfigu
       id: true,
       visualSchema: true,
       validationSchema: true,
+      programDataAdaptation: true,
       isActive: true,
       updatedAt: true,
       programYear: {
@@ -106,6 +107,7 @@ export class EducationProgramConfigurationRetrievalService {
       },
       visualSchema: programConfiguration.visualSchema,
       validationSchema: programConfiguration.validationSchema,
+      programDataAdaptation: programConfiguration.programDataAdaptation,
     };
   }
 
