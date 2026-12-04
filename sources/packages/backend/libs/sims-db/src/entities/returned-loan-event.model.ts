@@ -427,7 +427,7 @@ export class ReturnedLoanEvent extends RecordDataModel {
   })
   interestOwingToDate?: string;
   /**
-   * Interest rate type. FXD - fixed interest rate, PR+ - prime plus interest (variable).
+   * Interest rate type. F - fixed interest rate, V - variable interest spread.
    */
   @Column({
     name: "interest_rate_type",
