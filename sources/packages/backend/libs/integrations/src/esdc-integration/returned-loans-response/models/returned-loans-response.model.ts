@@ -39,11 +39,6 @@ export enum ReturnedLoanInterestRateType {
 export const RETURNED_LOANS_RESPONSE_DATE_FORMAT = "YYYYMMDD";
 
 /**
- * Country value for Canada.
- */
-export const COUNTRY_CANADA = "CANADA";
-
-/**
  * Returned loans response downloaded file.
  */
 export interface ReturnedLoansDownloadResponse {
@@ -83,7 +78,6 @@ export interface ReturnedLoansResponseValidationLookups {
 export interface ReturnedLoanUniqueInfo {
   fileCreationDate: string;
   fileSequenceNumber: number;
-  returnReason: string;
   loanIdentificationDivisionCode: string;
   loanIdentificationLoanNumber: number;
   contractNumber: number;

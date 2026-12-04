@@ -4,9 +4,12 @@ import {
   ReturnedLoanEventStatus,
   User,
 } from "@sims/sims-db";
-import { COUNTRY_CANADA } from "@sims/integrations/esdc-integration/returned-loans-response/models/returned-loans-response.model";
 import { createFakeUser, E2EDataSources } from "@sims/test-utils";
-import { addDays, getISODateOnlyString } from "@sims/utilities";
+import {
+  addDays,
+  getISODateOnlyString,
+  RETURNED_LOAN_COUNTRY_CANADA,
+} from "@sims/utilities";
 import { BC_PROVINCE_CODE } from "@sims/sims-db/constant";
 import dayjs from "dayjs";
 
@@ -54,7 +57,7 @@ export function createFakeReturnedLoanEvent(
     .substring(0, 30);
   returnedLoanEvent.city = faker.location.city().substring(0, 20);
   returnedLoanEvent.provinceCode = BC_PROVINCE_CODE;
-  returnedLoanEvent.country = COUNTRY_CANADA;
+  returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_CANADA;
   returnedLoanEvent.postalZipCode = faker.location.zipCode().substring(0, 10);
   returnedLoanEvent.homePhone = faker.phone.number().substring(0, 10);
   returnedLoanEvent.returnReason =

@@ -378,30 +378,27 @@ export class ReturnedLoanEvent extends RecordDataModel {
   @Column({
     name: "total_principal_outstanding",
     type: "numeric",
-    nullable: true,
     transformer: numericTransformer,
   })
-  totalPrincipalOutstanding?: number;
+  totalPrincipalOutstanding: number;
   /**
    * Accrued interest calculating from interest owing from date up to interest owing to date.
    */
   @Column({
     name: "accrued_interest",
     type: "numeric",
-    nullable: true,
     transformer: numericTransformer,
   })
-  accruedInterest?: number;
+  accruedInterest: number;
   /**
    * Total returned amount.
    */
   @Column({
     name: "total_returned_amount",
     type: "numeric",
-    nullable: true,
     transformer: numericTransformer,
   })
-  totalReturnedAmount?: number;
+  totalReturnedAmount: number;
   /**
    * Interest owing from date.
    */

@@ -5,6 +5,7 @@ import {
   CustomNamedError,
   getISODateOnlyString,
   processInParallel,
+  RETURNED_LOAN_COUNTRY_CANADA,
 } from "@sims/utilities";
 import { ConfigService, ESDCIntegrationConfig } from "@sims/utilities/config";
 import { LoggerService, ProcessSummary } from "@sims/utilities/logger";
@@ -164,9 +165,19 @@ export class ReturnedLoansResponseProcessingService {
       string,
       ReturnedLoansResponseFileAddressDetail
     > = new Map(addressDetailRecords.map((record) => [record.sin, record]));
-    // Returned loan events already persisted for the customers in the file, keyed by SIN.
-    const returnedLoanEventsMap =
-      await this.getExistingCustomerReturnedLoansMap(addressDetailRecords);
+    let returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>;
+    try {
+      // Returned loan events already persisted for the customers in the file, keyed by SIN.
+      returnedLoanEventsMap =
+        await this.getExistingCustomerReturnedLoansMap(addressDetailRecords);
+    } catch (error: unknown) {
+      fileProcessSummary.error(
+        `Unexpected error retrieving existing returned loan events for the customers in the file ${remoteFilePath}.`,
+        error,
+      );
+      return;
+    }
+
     const individualReturnedLoans: IndividualReturnedLoan[] = [];
     // Records are processed sequentially to allow the returned loan events map to
     // be updated with the events persisted from this same file.
@@ -175,7 +186,7 @@ export class ReturnedLoansResponseProcessingService {
       fileProcessSummary.children(recordProcessSummary);
 
       recordProcessSummary.info(
-        `Received returned loan detail record with loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} at line ${returnedLoanDetailRecord.lineNumber}.`,
+        `Received returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber}.`,
       );
       const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
         returnedLoanDetailRecord.sin,
@@ -254,7 +265,6 @@ export class ReturnedLoansResponseProcessingService {
                 headerRecord.fileCreationDate,
               ),
               fileSequenceNumber: headerRecord.fileSequenceNumber,
-              returnReason: returnedLoanDetailRecord.returnReason,
               loanIdentificationDivisionCode:
                 returnedLoanDetailRecord.loanIdentificationDivisionCode,
               loanIdentificationLoanNumber:
@@ -265,7 +275,7 @@ export class ReturnedLoansResponseProcessingService {
         : false;
       if (isReturnedLoanEventExists) {
         processSummary.info(
-          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} already exists for the same file and customer.`,
+          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} already exists for the same file and customer.`,
         );
         return;
       }
@@ -277,7 +287,7 @@ export class ReturnedLoansResponseProcessingService {
         fileName,
       );
       processSummary.info(
-        `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason} was successfully inserted.`,
+        `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} was successfully inserted.`,
       );
       // Add the newly inserted returned loan event to the map to validate duplicate events within the file.
       this.addReturnedLoanToExistingEventsMap(
@@ -287,7 +297,7 @@ export class ReturnedLoansResponseProcessingService {
       );
     } catch (error: unknown) {
       processSummary.error(
-        `Unexpected error while processing the returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} and return reason ${returnedLoanDetailRecord.returnReason}.`,
+        `Unexpected error while processing the returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber}.`,
         error,
       );
       return;
@@ -318,7 +328,6 @@ export class ReturnedLoansResponseProcessingService {
           returnedLoanUniqueInfo.fileCreationDate &&
         existingEvent.fileSequenceNumber ===
           returnedLoanUniqueInfo.fileSequenceNumber &&
-        existingEvent.returnReason === returnedLoanUniqueInfo.returnReason &&
         existingEvent.loanIdentificationDivisionCode ===
           returnedLoanUniqueInfo.loanIdentificationDivisionCode &&
         existingEvent.loanIdentificationLoanNumber ===
@@ -356,15 +365,16 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.dateOfBirth = getISODateOnlyString(
       addressDetailRecord.dateOfBirth,
     );
+    returnedLoanEvent.country = addressDetailRecord.country;
+    if (addressDetailRecord.country === RETURNED_LOAN_COUNTRY_CANADA) {
+      returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
+    }
     returnedLoanEvent.gender = addressDetailRecord.gender;
     returnedLoanEvent.addressLine1 = addressDetailRecord.addressLine1;
     returnedLoanEvent.addressLine2 = addressDetailRecord.addressLine2;
     returnedLoanEvent.city = addressDetailRecord.city;
-    returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
-    returnedLoanEvent.country = addressDetailRecord.country;
     returnedLoanEvent.postalZipCode = addressDetailRecord.postalCode;
     returnedLoanEvent.homePhone = addressDetailRecord.homePhone;
-    returnedLoanEvent.otherPhone = addressDetailRecord.otherPhone;
     returnedLoanEvent.addressEffectiveDate = getISODateOnlyString(
       addressDetailRecord.addressEffectiveDate,
     );
@@ -397,6 +407,9 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.totalPrincipalOutstanding =
       returnedLoanDetailRecord.totalPrincipalOutstanding;
     returnedLoanEvent.accruedInterest =
+      returnedLoanDetailRecord.totalInterestOutstanding;
+    returnedLoanEvent.totalReturnedAmount =
+      returnedLoanDetailRecord.totalPrincipalOutstanding +
       returnedLoanDetailRecord.totalInterestOutstanding;
     returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
       returnedLoanDetailRecord.interestOwingFromDate,
@@ -579,7 +592,6 @@ export class ReturnedLoansResponseProcessingService {
     return {
       fileCreationDate: returnedLoanRecord.fileCreationDate,
       fileSequenceNumber: returnedLoanRecord.fileSequenceNumber,
-      returnReason: returnedLoanRecord.returnReason,
       loanIdentificationDivisionCode:
         returnedLoanRecord.loanIdentificationDivisionCode,
       loanIdentificationLoanNumber:
