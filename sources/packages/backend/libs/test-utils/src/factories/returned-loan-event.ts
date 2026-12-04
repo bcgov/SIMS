@@ -100,6 +100,7 @@ export function createFakeReturnedLoanEvent(
   );
   returnedLoanEvent.totalPrincipalOutstanding = 500;
   returnedLoanEvent.accruedInterest = 100;
+  returnedLoanEvent.totalReturnedAmount = 600;
   returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
     addDays(-30, today),
   );
