@@ -180,7 +180,7 @@ COMMENT ON COLUMN sims.returned_loan_events.interest_owing_from_date IS 'Interes
 
 COMMENT ON COLUMN sims.returned_loan_events.interest_owing_to_date IS 'Interest owing to date.';
 
-COMMENT ON COLUMN sims.returned_loan_events.interest_rate_type IS 'Interest rate type. FXD - fixed interest rate, PR+ - prime plus interest (variable).';
+COMMENT ON COLUMN sims.returned_loan_events.interest_rate_type IS 'Interest rate type. F - fixed interest rate, V - variable interest spread.';
 
 COMMENT ON COLUMN sims.returned_loan_events.fixed_interest_rate IS 'Interest rate (fixed rate).';
 
