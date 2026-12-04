@@ -118,9 +118,7 @@ const getReturnedLoanEvents = async () => {
   }
 };
 
-onMounted(async () => {
-  await getReturnedLoanEvents();
-});
+onMounted(getReturnedLoanEvents);
 
 /**
  * Page/Sort event handler.
@@ -133,10 +131,6 @@ const pageSortEvent = async (event: DataTableOptions) => {
     const [sortBy] = event.sortBy;
     currentPagination.sortField = sortBy.key;
     currentPagination.sortOrder = sortBy.order;
-  } else {
-    // Sorting was removed, reset to default.
-    currentPagination.sortField = DEFAULT_SORT_FIELD;
-    currentPagination.sortOrder = DataTableSortByOrder.ASC;
   }
   await getReturnedLoanEvents();
 };
