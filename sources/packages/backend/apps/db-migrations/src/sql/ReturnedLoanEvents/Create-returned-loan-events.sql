@@ -204,6 +204,6 @@ WHERE
 
 COMMENT ON INDEX sims.returned_loan_events_unique_customer_loan_event IS 'Enforces uniqueness of returned loan events for a customer returned loan received in a returned loan response file. This is applicable only for events that are not edited.';
 
-CREATE INDEX customer_first_name_last_name ON sims.returned_loan_events USING gin ((first_name || ' ' || last_name) gin_trgm_ops);
+CREATE INDEX customer_first_name_last_name ON sims.returned_loan_events USING gin ((COALESCE(first_name || ' ', '') || last_name) gin_trgm_ops);
 
 COMMENT ON INDEX sims.customer_first_name_last_name IS 'Index to optimize searches by customer first and last name using trigram search.';
