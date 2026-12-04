@@ -6,7 +6,7 @@ import {
   FORM_SUBMISSION_WITH_MINISTRY_DECISION,
   FormSubmissionService,
 } from "..";
-import { DataSource, EntityManager, In, Not } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import {
   FormSubmission,
   FormSubmissionCancellationReason,
@@ -14,6 +14,15 @@ import {
 } from "@sims/sims-db";
 import { CustomNamedError, processInParallel } from "@sims/utilities";
 import { FormSubmissionActionProcessor } from "./form-submission-actions/form-submission-action-processor";
+
+/**
+ * All the form submission statuses that are not cancelled.
+ */
+const NOT_CANCELLED_FORM_SUBMISSION_STATUSES = [
+  FormSubmissionStatus.Pending,
+  FormSubmissionStatus.Completed,
+  FormSubmissionStatus.Declined,
+];
 
 @Injectable()
 export class FormSubmissionCancellationService {
@@ -118,6 +127,8 @@ export class FormSubmissionCancellationService {
    * @param auditUserId The ID of the user performing the cancellation.
    * @param auditDate The date of the cancellation action.
    * @param entityManager The entity manager to execute in transaction.
+   * @param submissionStatuses statuses of the form submissions to be cancelled,
+   * defaults to all the statuses that are not cancelled.
    */
   async cancelApplicationScopedFormSubmissions(
     applicationId: number,
@@ -125,6 +136,7 @@ export class FormSubmissionCancellationService {
     auditUserId: number,
     auditDate: Date,
     entityManager: EntityManager,
+    submissionStatuses = NOT_CANCELLED_FORM_SUBMISSION_STATUSES,
   ): Promise<void> {
     const formSubmissionRepo = entityManager.getRepository(FormSubmission);
     // Acquire a DB lock for the form submissions to prevent concurrent updates.
@@ -132,7 +144,7 @@ export class FormSubmissionCancellationService {
       select: { id: true },
       where: {
         application: { id: applicationId },
-        submissionStatus: Not(FormSubmissionStatus.Cancelled),
+        submissionStatus: In(submissionStatuses),
       },
       lock: { mode: "pessimistic_write" },
     });
