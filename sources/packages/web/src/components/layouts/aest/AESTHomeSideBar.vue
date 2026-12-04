@@ -5,7 +5,7 @@
       density="compact"
       bg-color="default"
       color="primary"
-      class="no-wrap text-md"
+      class="no-wrap"
       :items="menuItems"
       nav
     />
