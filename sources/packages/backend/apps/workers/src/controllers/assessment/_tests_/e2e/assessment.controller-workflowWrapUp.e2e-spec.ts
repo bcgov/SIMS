@@ -7,6 +7,7 @@ import {
   E2EDataSources,
   saveFakeApplication,
   saveFakeApplicationDisbursements,
+  saveFakeFormSubmission,
   saveFakeStudent,
   getMostRecentEducationProgramConfiguration,
 } from "@sims/test-utils";
@@ -24,6 +25,7 @@ import {
   COEStatus,
   DisbursementScheduleStatus,
   EducationProgramConfiguration,
+  FormCategory,
   OfferingIntensity,
   StudentAssessment,
   StudentAssessmentStatus,
@@ -260,10 +262,11 @@ describe("AssessmentController(e2e)-workflowWrapUp", () => {
           id: true,
           triggerType: true,
           studentAppeal: { id: true },
+          formSubmission: { id: true },
         },
       },
       relations: {
-        currentAssessment: { studentAppeal: true },
+        currentAssessment: { studentAppeal: true, formSubmission: true },
       },
       where: {
         id: impactedApplication.id,
@@ -274,6 +277,91 @@ describe("AssessmentController(e2e)-workflowWrapUp", () => {
     );
     expect(expectedAssessment.currentAssessment.studentAppeal.id).toBe(
       impactedApplication.currentAssessment.studentAppeal.id,
+    );
+    expect(expectedAssessment.currentAssessment.formSubmission).toBeNull();
+  });
+
+  it("Should keep the form submission linked to the current assessment when a reassessment is created for an impacted application.", async () => {
+    // Arrange
+    const student = await saveFakeStudent(db.dataSource);
+    const currentApplicationToWrapUp = await saveFakeApplicationDisbursements(
+      db.dataSource,
+      { student },
+      {
+        offeringIntensity: OfferingIntensity.partTime,
+        applicationStatus: ApplicationStatus.Assessment,
+        currentAssessmentInitialValues: {
+          assessmentWorkflowId: "some fake id",
+          assessmentDate: new Date(),
+          studentAssessmentStatus: StudentAssessmentStatus.InProgress,
+        },
+      },
+    );
+    await db.studentAssessment.update(
+      currentApplicationToWrapUp.currentAssessment.id,
+      { workflowData: null },
+    );
+    const impactedApplication = await saveFakeApplicationDisbursements(
+      db.dataSource,
+      { student },
+      {
+        offeringIntensity: OfferingIntensity.partTime,
+        applicationStatus: ApplicationStatus.Completed,
+        currentAssessmentInitialValues: {
+          assessmentWorkflowId: "some fake id",
+          assessmentDate: addDays(1),
+          studentAssessmentStatus: StudentAssessmentStatus.Completed,
+        },
+      },
+    );
+    const formSubmission = await saveFakeFormSubmission(
+      db,
+      { student, application: impactedApplication },
+      { initialValues: { formCategory: FormCategory.StudentAppeal } },
+    );
+    impactedApplication.currentAssessment.formSubmission = formSubmission;
+    await db.studentAssessment.save(impactedApplication.currentAssessment);
+    const workflowData = {
+      studentData: {
+        dependantStatus: "independant",
+      },
+    } as WorkflowData;
+
+    // Act
+    const result = await assessmentController.workflowWrapUp(
+      createFakeWorkflowWrapUpPayload(
+        currentApplicationToWrapUp.currentAssessment.id,
+        { workflowData },
+      ),
+    );
+
+    // Asserts
+    expect(FakeWorkerJobResult.getResultType(result)).toBe(
+      MockedZeebeJobResult.Complete,
+    );
+    const expectedAssessment = await db.application.findOne({
+      select: {
+        id: true,
+        currentAssessment: {
+          id: true,
+          triggerType: true,
+          studentAppeal: { id: true },
+          formSubmission: { id: true },
+        },
+      },
+      relations: {
+        currentAssessment: { studentAppeal: true, formSubmission: true },
+      },
+      where: {
+        id: impactedApplication.id,
+      },
+    });
+    expect(expectedAssessment.currentAssessment.triggerType).toBe(
+      AssessmentTriggerType.RelatedApplicationChanged,
+    );
+    expect(expectedAssessment.currentAssessment.studentAppeal).toBeNull();
+    expect(expectedAssessment.currentAssessment.formSubmission.id).toBe(
+      impactedApplication.currentAssessment.formSubmission.id,
     );
   });
 
