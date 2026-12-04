@@ -224,10 +224,6 @@ export class ReturnedLoansResponseProcessingService {
     );
     // Check if the defaulted student loans feature toggle is enabled and process accordingly.
     if (isDefaultedStudentLoansFeatureEnabled) {
-      // Archive the processed file on successful completion.
-      if (!fileProcessSummary.getLogLevelSum().error) {
-        await this.archiveFile(remoteFilePath, fileProcessSummary);
-      }
       fileProcessSummary.info(
         `Begin defaulted student loans file generation for returned loans response file ${remoteFilePath}.`,
       );
@@ -238,6 +234,10 @@ export class ReturnedLoansResponseProcessingService {
       fileProcessSummary.info(
         "Defaulted student loans file generation completed.",
       );
+      // Archive the processed file on successful completion.
+      if (!fileProcessSummary.getLogLevelSum().error) {
+        await this.archiveFile(remoteFilePath, fileProcessSummary);
+      }
     } else {
       fileProcessSummary.info("Defaulted student loans feature is disabled.");
     }
