@@ -446,7 +446,7 @@ export class ReturnedLoansResponseProcessingService {
     );
     returnedLoanEvent.creator = auditUser;
     returnedLoanEvent.createdAt = auditDate;
-    return this.dataSource.transaction(async (entityManager) => {
+    await this.dataSource.transaction(async (entityManager) => {
       const returnedLoanEventRepo =
         entityManager.getRepository(ReturnedLoanEvent);
       const insertResult =
@@ -459,8 +459,9 @@ export class ReturnedLoansResponseProcessingService {
         { id: insertResultIdentifier.id },
         { parentEvent: { id: returnedLoanEventId } as ReturnedLoanEvent },
       );
-      return returnedLoanEvent;
+      returnedLoanEvent.id = returnedLoanEventId;
     });
+    return returnedLoanEvent;
   }
 
   /**
