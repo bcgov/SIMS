@@ -53,7 +53,7 @@ export const T4A_FILE_GROUP_NAME = "Tax Documents";
 export const DEFAULT_MAX_FILE_UPLOADS_PER_BATCH = 100;
 
 /**
- * Feature toggle for enabling the defaulted student loans file generation functionality.
+ * Feature toggle for enabling the returned loans import and generating defaulted student loans file.
  */
 export const DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE =
   "DEFAULTED_STUDENT_LOANS_FILE_GENERATION";

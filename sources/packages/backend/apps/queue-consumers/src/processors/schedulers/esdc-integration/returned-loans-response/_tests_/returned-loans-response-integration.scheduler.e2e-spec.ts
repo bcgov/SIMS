@@ -16,8 +16,13 @@ import { join } from "node:path";
 import { ReturnedLoansResponseIntegrationScheduler } from "../returned-loans-response-integration.scheduler";
 import { ReturnedLoansResponseRecordType } from "@sims/integrations/esdc-integration";
 import { DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE } from "@sims/integrations/constants";
-import { createE2EDataSources, E2EDataSources } from "@sims/test-utils";
+import {
+  createE2EDataSources,
+  E2EDataSources,
+  saveFakeReturnedLoanEvent,
+} from "@sims/test-utils";
 import { In } from "typeorm";
+import { ReturnedLoanEvent } from "@sims/sims-db";
 
 const OTH_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.OTH.D2026222.001";
 const PDD_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.PDD.D2026222.001";
@@ -25,6 +30,14 @@ const OTH_RECORD_1_SIN = "621604933";
 const OTH_RECORD_2_SIN = "376584983";
 const PDD_RECORD_1_SIN = "741136915";
 const ALL_TEST_SINS = [OTH_RECORD_1_SIN, OTH_RECORD_2_SIN, PDD_RECORD_1_SIN];
+const PDD_RECORD_1_UNIQUE_INFO: Partial<ReturnedLoanEvent> = {
+  sin: PDD_RECORD_1_SIN,
+  fileCreationDate: "2025-12-22",
+  fileSequenceNumber: 571,
+  loanIdentificationDivisionCode: "9",
+  loanIdentificationLoanNumber: 917480,
+  contractNumber: 2,
+};
 
 describe(
   describeQueueProcessorRootTest(QueueNames.ReturnedLoansResponseIntegration),
@@ -206,7 +219,7 @@ describe(
           "Process finalized with success.",
           "Received files: 1.",
           "Attention, process finalized with success but some errors and/or warnings messages may require some attention.",
-          "Error(s): 0, Warning(s): 1, Info: 17",
+          "Error(s): 0, Warning(s): 1, Info: 18",
         ]);
         const downloadedFile = join(
           process.env.ESDC_RESPONSE_FOLDER,
@@ -228,7 +241,7 @@ describe(
           ]),
         ).toBe(true);
         // Assert that the file is not expected to be archived on SFTP.
-        expect(sftpClientMock.rename).not.toHaveBeenCalled();
+        expect(sftpClientMock.rename).toHaveBeenCalled();
       },
     );
 
@@ -321,8 +334,8 @@ describe(
           "Defaulted student loans file generation completed.",
         ]),
       ).toBe(true);
-      // Assert that the file is not expected to be archived on SFTP.
-      expect(sftpClientMock.rename).not.toHaveBeenCalled();
+      // Assert that the file is archived on SFTP.
+      expect(sftpClientMock.rename).toHaveBeenCalled();
     });
 
     it("Should process all the detail record(s) and log the return reason for each returned loan detail record when the PDD returned loans response file is valid.", async () => {
@@ -356,8 +369,47 @@ describe(
           "No eligible returned loans to process for defaulted student loans file generation.",
         ]),
       ).toBe(true);
-      // Assert that the file is not expected to be archived on SFTP.
-      expect(sftpClientMock.rename).not.toHaveBeenCalled();
+      // Assert that the file is archived on SFTP.
+      expect(sftpClientMock.rename).toHaveBeenCalled();
+    });
+
+    it("Should ignore the returned loan record(s) and log the message when the returned loan record for the same customer and loan in the same file already exists.", async () => {
+      // Arrange
+      // Create a fake returned loan event to simulate the existing record scenario.
+      await saveFakeReturnedLoanEvent(db, undefined, {
+        initialValues: PDD_RECORD_1_UNIQUE_INFO,
+      });
+      mockDownloadFiles(sftpClientMock, [PDD_RETURNED_LOANS_RESPONSE_FILE]);
+      // Queued job.
+      const mockedJob = mockBullMQJob<void>();
+
+      // Act
+      const result = await processor.process(mockedJob.job);
+
+      // Assert
+      expect(result).toStrictEqual([
+        "Process finalized with success.",
+        "Received files: 1.",
+      ]);
+      const downloadedFile = join(
+        process.env.ESDC_RESPONSE_FOLDER,
+        PDD_RETURNED_LOANS_RESPONSE_FILE,
+      );
+      // Check for the log messages.
+      expect(
+        mockedJob.containLogMessages([
+          "Received 1 returned loans response file(s) to process.",
+          `The downloaded file ${downloadedFile} contains 1 address detail records, 1 returned loan detail records, and 0 unknown records.`,
+          "Validating returned loan detail record at line 3.",
+          "Processing returned loan detail record at line 3.",
+          "Returned loan detail record at line 3 for loan number 917480 already exists for the same customer and loan in the same file.",
+          `Finished processing records for the returned loans response file ${downloadedFile}.`,
+          `Begin defaulted student loans file generation for returned loans response file ${downloadedFile}.`,
+          "No eligible returned loans to process for defaulted student loans file generation.",
+        ]),
+      ).toBe(true);
+      // Assert that the file is archived on SFTP.
+      expect(sftpClientMock.rename).toHaveBeenCalled();
     });
 
     afterAll(async () => {

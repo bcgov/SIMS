@@ -115,6 +115,9 @@ export class ReturnedLoansResponseProcessingService {
     validationLookups: ReturnedLoansResponseValidationLookups,
     processSummary: ProcessSummary,
   ): Promise<void> {
+    const isDefaultedStudentLoansFeatureEnabled = this.featureToggles?.includes(
+      DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE,
+    );
     // Create a child process summary for logging.
     const fileProcessSummary = new ProcessSummary();
     processSummary.children(fileProcessSummary);
@@ -201,20 +204,30 @@ export class ReturnedLoansResponseProcessingService {
         // Skip processing this returned loan detail record if it cannot be processed due to validation errors.
         continue;
       }
-      // Process the returned loans record.
-      await this.processReturnedLoan(
-        { headerRecord, returnedLoanDetailRecord, addressDetailRecord },
-        returnedLoanEventsMap,
-        basename(remoteFilePath),
-        individualReturnedLoans,
-        recordProcessSummary,
-      );
+      // TODO: this will be removed lated when MAE06 is generated based on database records.
+      individualReturnedLoans.push({
+        individual: addressDetailRecord,
+        returnedLoan: returnedLoanDetailRecord,
+      });
+      if (isDefaultedStudentLoansFeatureEnabled) {
+        // Process the returned loans record.
+        await this.processReturnedLoan(
+          { headerRecord, returnedLoanDetailRecord, addressDetailRecord },
+          returnedLoanEventsMap,
+          basename(remoteFilePath),
+          recordProcessSummary,
+        );
+      }
     }
     fileProcessSummary.info(
       `Finished processing records for the returned loans response file ${remoteFilePath}.`,
     );
     // Check if the defaulted student loans feature toggle is enabled and process accordingly.
-    if (this.featureToggles?.includes(DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE)) {
+    if (isDefaultedStudentLoansFeatureEnabled) {
+      // Archive the processed file on successful completion.
+      if (!fileProcessSummary.getLogLevelSum().error) {
+        await this.archiveFile(remoteFilePath, fileProcessSummary);
+      }
       fileProcessSummary.info(
         `Begin defaulted student loans file generation for returned loans response file ${remoteFilePath}.`,
       );
@@ -225,6 +238,8 @@ export class ReturnedLoansResponseProcessingService {
       fileProcessSummary.info(
         "Defaulted student loans file generation completed.",
       );
+    } else {
+      fileProcessSummary.info("Defaulted student loans feature is disabled.");
     }
   }
 
@@ -236,7 +251,6 @@ export class ReturnedLoansResponseProcessingService {
    * the events persisted while processing the file.
    * @param header header of the file being processed.
    * @param fileName name of the file being processed.
-   * @param individualReturnedLoans array to collect processed individual returned loans.
    * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary for logging the processing steps and errors.
    */
@@ -244,7 +258,6 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanRecord: ReturnedLoanRecord,
     existingCustomerReturnedLoansMap: Map<string, ReturnedLoanUniqueInfo[]>,
     fileName: string,
-    individualReturnedLoans: IndividualReturnedLoan[],
     processSummary: ProcessSummary,
   ): Promise<void> {
     processSummary.info(
@@ -275,7 +288,7 @@ export class ReturnedLoansResponseProcessingService {
         : false;
       if (isReturnedLoanEventExists) {
         processSummary.info(
-          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} already exists for the same file and customer.`,
+          `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} already exists for the same customer and loan in the same file.`,
         );
         return;
       }
@@ -302,10 +315,6 @@ export class ReturnedLoansResponseProcessingService {
       );
       return;
     }
-    individualReturnedLoans.push({
-      individual: addressDetailRecord,
-      returnedLoan: returnedLoanDetailRecord,
-    });
   }
 
   /**
@@ -341,9 +350,9 @@ export class ReturnedLoansResponseProcessingService {
    * there is no customer with the same SIN.
    * @param addressDetailRecord address detail record with the customer details.
    * @param returnedLoanDetailRecord returned loan detail record with the event details.
-   * @param header header of the file the records belong to.
+   * @param headerRecord header record of the file the records belong to.
    * @param fileName name of the file the records belong to.
-   * @param entityManager entity manager to execute in transaction.
+   * @returns The inserted returned loan event.
    */
   private async insertReturnedLoanEvent(
     addressDetailRecord: ReturnedLoansResponseFileAddressDetail,
@@ -598,5 +607,26 @@ export class ReturnedLoansResponseProcessingService {
         returnedLoanRecord.loanIdentificationLoanNumber,
       contractNumber: returnedLoanRecord.contractNumber,
     };
+  }
+
+  /**
+   * Archive the processed file after successful processing.
+   * @param remoteFilePath remote file path to archive.
+   * @param processSummary process summary.
+   */
+  private async archiveFile(
+    remoteFilePath: string,
+    processSummary: ProcessSummary,
+  ): Promise<void> {
+    try {
+      processSummary.info(`Archiving the file ${remoteFilePath}.`);
+      await this.integrationService.archiveFile(remoteFilePath);
+    } catch (error: unknown) {
+      // Log the error but do not abort the process, allowing other records to be processed.
+      processSummary.error(
+        `Error archiving the file ${remoteFilePath}.`,
+        error,
+      );
+    }
   }
 }

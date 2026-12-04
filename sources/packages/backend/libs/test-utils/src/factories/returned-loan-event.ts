@@ -79,14 +79,18 @@ export function createFakeReturnedLoanEvent(
     length: 4,
   });
   returnedLoanEvent.loanClass = "B";
-  returnedLoanEvent.loanIdentificationDivisionCode = faker.string
-    .alpha(1)
-    .toUpperCase();
-  returnedLoanEvent.loanIdentificationLoanNumber = faker.number.int({
-    min: 1,
-    max: 99999,
-  });
-  returnedLoanEvent.contractNumber = faker.number.int({ min: 1, max: 999 });
+  returnedLoanEvent.loanIdentificationDivisionCode =
+    options?.initialValues?.loanIdentificationDivisionCode ??
+    faker.string.alpha(1).toUpperCase();
+  returnedLoanEvent.loanIdentificationLoanNumber =
+    options?.initialValues?.loanIdentificationLoanNumber ??
+    faker.number.int({
+      min: 1,
+      max: 99999,
+    });
+  returnedLoanEvent.contractNumber =
+    options?.initialValues?.contractNumber ??
+    faker.number.int({ min: 1, max: 999 });
   returnedLoanEvent.eventDate = today;
   returnedLoanEvent.originalDueDate = today;
   returnedLoanEvent.calculatedLimitationStartDate = today;

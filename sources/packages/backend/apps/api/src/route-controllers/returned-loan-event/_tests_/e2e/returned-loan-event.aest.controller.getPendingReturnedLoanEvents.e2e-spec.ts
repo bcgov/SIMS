@@ -160,6 +160,26 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
       });
   });
 
+  it("Should get the empty results and 0 count when there is no pending returned loans matching the search criteria.", async () => {
+    // Arrange
+    const firstPageEndpoint = getEndpoint({
+      searchCriteria: `${sharedSearchKey}-nonexistent`,
+      page: 0,
+      pageLimit: 2,
+    });
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(firstPageEndpoint)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        count: 0,
+        results: [],
+      });
+  });
+
   it("Should get the pending returned loan event matching the SIN when the search criteria is the exact SIN.", async () => {
     // Arrange
     const endpoint = getEndpoint({ searchCriteria: pendingEvent3.sin });
