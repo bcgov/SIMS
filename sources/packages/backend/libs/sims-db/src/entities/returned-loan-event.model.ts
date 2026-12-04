@@ -328,6 +328,15 @@ export class ReturnedLoanEvent extends RecordDataModel {
   })
   eventDate: string;
   /**
+   * Date the borrower last acknowledged the debt in writing.
+   */
+  @Column({
+    name: "acknowledgment_date",
+    type: "date",
+    nullable: true,
+  })
+  acknowledgmentDate?: string;
+  /**
    * The final limitation start date provided by ministry user.
    */
   @Column({

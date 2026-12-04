@@ -413,6 +413,9 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.studyEndMonth = getISODateOnlyString(
       returnedLoanDetailRecord.studyEndMonth,
     );
+    returnedLoanEvent.acknowledgmentDate = getISODateOnlyString(
+      returnedLoanDetailRecord.debtAcknowledgementDate,
+    );
     returnedLoanEvent.totalPrincipalOutstanding =
       returnedLoanDetailRecord.totalPrincipalOutstanding;
     returnedLoanEvent.accruedInterest =

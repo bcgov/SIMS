@@ -50,6 +50,7 @@ CREATE TABLE
     contract_number INT NOT NULL,
     consolidation_date DATE,
     event_date DATE NOT NULL,
+    acknowledgment_date DATE,
     original_due_date DATE NOT NULL,
     calculated_limitation_start_date DATE NOT NULL,
     review_threshold_date DATE NOT NULL,
@@ -157,6 +158,8 @@ COMMENT ON COLUMN sims.returned_loan_events.consolidation_date IS 'Consolidation
 
 COMMENT ON COLUMN sims.returned_loan_events.event_date IS 'Date of ''Return to Government'' event.';
 
+COMMENT ON COLUMN sims.returned_loan_events.acknowledgment_date IS 'Date the borrower last acknowledged the debt in writing.';
+
 COMMENT ON COLUMN sims.returned_loan_events.original_due_date IS 'The final limitation start date provided by ministry user.';
 
 COMMENT ON COLUMN sims.returned_loan_events.calculated_limitation_start_date IS 'The limitation start date calculated based on event date.';
@@ -204,6 +207,8 @@ WHERE
 
 COMMENT ON INDEX sims.returned_loan_events_unique_customer_loan_event IS 'Enforces uniqueness of returned loan events for a customer returned loan received in a returned loan response file. This is applicable only for events that are not edited.';
 
-CREATE INDEX customer_first_name_last_name ON sims.returned_loan_events USING gin ((COALESCE(first_name || ' ', '') || last_name) gin_trgm_ops);
+CREATE INDEX customer_first_name_last_name ON sims.returned_loan_events USING gin (
+  (COALESCE(first_name || ' ', '') || last_name) gin_trgm_ops
+);
 
 COMMENT ON INDEX sims.customer_first_name_last_name IS 'Index to optimize searches by customer first and last name using trigram search.';
