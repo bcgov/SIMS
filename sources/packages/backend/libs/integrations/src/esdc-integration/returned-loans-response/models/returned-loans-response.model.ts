@@ -1,5 +1,6 @@
 import { ReturnedLoansResponseFileAddressDetail } from "../returned-loans-response-files/returned-loans-response-file-address-detail";
 import { ReturnedLoansResponseFileDetail } from "../returned-loans-response-files/returned-loans-response-file-detail";
+import { ReturnedLoansResponseFileHeader } from "../returned-loans-response-files/returned-loans-response-file-header";
 import { ReturnedLoansResponseFileReturnedLoanDetail } from "../returned-loans-response-files/returned-loans-response-file-returned-loan-detail";
 
 /**
@@ -41,9 +42,45 @@ export const RETURNED_LOANS_RESPONSE_DATE_FORMAT = "YYYYMMDD";
  * Returned loans response downloaded file.
  */
 export interface ReturnedLoansDownloadResponse {
+  headerRecord: ReturnedLoansResponseFileHeader;
   addressDetailRecords: ReturnedLoansResponseFileAddressDetail[];
   returnedLoanDetailRecords: ReturnedLoansResponseFileReturnedLoanDetail[];
   unknownRecords: ReturnedLoansResponseFileDetail[];
+}
+
+export interface ReturnedLoanRecord {
+  headerRecord: ReturnedLoansResponseFileHeader;
+  addressDetailRecord: ReturnedLoansResponseFileAddressDetail;
+  returnedLoanDetailRecord: ReturnedLoansResponseFileReturnedLoanDetail;
+}
+
+/**
+ * System lookup keys used to validate the returned loans response records.
+ */
+export interface ReturnedLoansResponseValidationLookups {
+  /**
+   * Valid customer gender keys.
+   */
+  genderValues: string[];
+  /**
+   * Valid Canadian province codes.
+   */
+  provinceCodeValues: string[];
+  /**
+   * Valid returned loan return reasons.
+   */
+  validReturnReasons: string[];
+}
+
+/**
+ * Details of an existing returned loan event.
+ */
+export interface ReturnedLoanUniqueInfo {
+  fileCreationDate: string;
+  fileSequenceNumber: number;
+  loanIdentificationDivisionCode: string;
+  loanIdentificationLoanNumber: number;
+  contractNumber: number;
 }
 
 /**
@@ -59,7 +96,6 @@ export interface ReturnedLoansResponseResult {
 export interface ReturnedLoanIndividual {
   sin: string;
   lastName: string;
-  initialName: string;
   firstName: string;
   dateOfBirth: Date;
   gender: string;

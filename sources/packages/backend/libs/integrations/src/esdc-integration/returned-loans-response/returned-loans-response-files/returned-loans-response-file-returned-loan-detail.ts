@@ -20,11 +20,63 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
   }
 
   /**
+   * Loan type.
+   * Field: RTG-DET-LOAN-TYPE.
+   */
+  get loanType(): string {
+    return this.line.substring(11, 13).trim();
+  }
+
+  /**
+   * Type of loan agreement.
+   * Field: RTG-DET-LOAN-AGMT.
+   */
+  get loanAgreementType(): string {
+    return this.line.substring(13, 19).trim();
+  }
+
+  /**
+   * Issuing province.
+   * Field: RTG-DET-PROVINCE.
+   */
+  get issuingProvince(): string {
+    return this.line.substring(19, 21).trim();
+  }
+
+  /**
+   * Education institution(EI) code.
+   * Field: RTG-DET-EDINST.
+   */
+  get educationInstitutionCode(): string {
+    return this.line.substring(21, 25).trim();
+  }
+
+  /**
+   * End of study date provided as month.
+   * Format: YYYYMM.
+   * Field: RTG-DET-PSED.
+   */
+  get studyEndMonth(): Date | null {
+    // Month string in YYYYMM.
+    const monthString = this.line.substring(25, 31).trim() || null;
+    // Convert YYYYMM to a date record by appending '01' for the day.
+    return monthString ? this.convertToDateRecord(`${monthString}01`) : null;
+  }
+
+  /**
+   * Loan class.
+   * Field: RTG-DET-LOAN-STAT.
+   */
+  get loanClass(): string {
+    return this.line.substring(31, 32).trim();
+  }
+
+  /**
    * Consolidation date.
    * Field: RTG-DET-CONS-DATE.
    */
   get consolidationDate(): Date | null {
-    return this.convertToDateRecord(this.line.substring(32, 40));
+    return this.convertToDateRecord(this.line.substring(32, 40).trim());
   }
 
   /**
@@ -80,7 +132,7 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
    * Field: RTG-DET-INT-FROM-DATE.
    */
   get interestOwingFromDate(): Date | null {
-    return this.convertToDateRecord(this.line.substring(60, 68));
+    return this.convertToDateRecord(this.line.substring(60, 68).trim());
   }
 
   /**
@@ -100,7 +152,7 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
    * Field: RTG-DET-INT-TO-DATE.
    */
   get interestOwingToDate(): Date | null {
-    return this.convertToDateRecord(this.line.substring(75, 83));
+    return this.convertToDateRecord(this.line.substring(75, 83).trim());
   }
 
   /**
@@ -116,7 +168,7 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
    * Field: RTG-DET-EVENT-DATE.
    */
   get returnEventDate(): Date | null {
-    return this.convertToDateRecord(this.line.substring(87, 95));
+    return this.convertToDateRecord(this.line.substring(87, 95).trim());
   }
 
   /**
@@ -124,17 +176,46 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
    * Field: RTG-DET-ACKNW-DATE.
    */
   get debtAcknowledgementDate(): Date | null {
-    return this.convertToDateRecord(this.line.substring(95, 103));
+    return this.convertToDateRecord(this.line.substring(95, 103).trim());
+  }
+
+  /**
+   * Service Provider loan identification number - division code.
+   * Field: RTG-DET-DIVISN.
+   */
+  get loanIdentificationDivisionCode(): string {
+    return this.line.substring(103, 104).trim();
+  }
+
+  /**
+   * Service Provider loan identification number - loan number.
+   * Field: RTG-DET-LEASNO.
+   */
+  get loanIdentificationLoanNumber(): number {
+    return +this.line.substring(104, 110);
+  }
+
+  /**
+   * Contract number.
+   * Field: RTG-DET-CTRNUM.
+   */
+  get contractNumber(): number {
+    return +this.line.substring(110, 113);
   }
 
   /**
    * Validates the returned loan detail fields.
+   * @param params validation parameters to be used for validating the record.
+   * - `validReturnReasons` array of valid return reasons.
    * @returns validation errors as an array of strings.
    */
-  validate(): string[] {
+  validate(params: { validReturnReasons: string[] }): string[] {
     // Get validation errors from the parent class.
     const errors: string[] = super.validate();
-    if (!this.returnReason) {
+    if (
+      !this.returnReason ||
+      !params.validReturnReasons.includes(this.returnReason)
+    ) {
       errors.push("Invalid return reason");
     }
     if (Number.isNaN(this.totalPrincipalOutstanding)) {
@@ -163,6 +244,18 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
       Number.isNaN(this.variableInterestSpread)
     ) {
       errors.push("Invalid variable interest spread");
+    }
+    if (!this.loanIdentificationDivisionCode) {
+      errors.push("Invalid loan identification division code");
+    }
+    if (!this.loanIdentificationLoanNumber) {
+      errors.push("Invalid loan identification loan number");
+    }
+    if (!this.contractNumber) {
+      errors.push("Invalid contract number");
+    }
+    if (!this.returnEventDate) {
+      errors.push("Invalid return event date");
     }
     return errors;
   }

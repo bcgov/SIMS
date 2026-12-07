@@ -29,4 +29,11 @@ export abstract class ReturnedLoansResponseFileRecord {
       true,
     );
   }
+
+  /**
+   * Validates the record.
+   * @param params validation parameters to be used for validating the record.
+   * @returns Validation errors as an array of strings.
+   */
+  abstract validate(params?: Record<string, unknown>): string[];
 }

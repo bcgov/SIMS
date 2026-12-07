@@ -88,7 +88,6 @@ export class DefaultedStudentLoansIntegrationService extends SFTPIntegrationBase
     detail.clientID = individual.sin;
     detail.lastName = individual.lastName;
     detail.firstName = individual.firstName;
-    detail.initials = individual.initialName;
     detail.birthDate = individual.dateOfBirth;
     detail.gender = individual.gender;
     detail.addressEffectiveDate = individual.addressEffectiveDate;

@@ -1,5 +1,5 @@
+import { RETURNED_LOAN_COUNTRY_CANADA } from "@sims/utilities";
 import { ReturnedLoansResponseFileDetail } from "./returned-loans-response-file-detail";
-
 /**
  * Returned loan response file address detail.
  * In all the comment blocks, "Customer" refers to the individual associated with the returned loan.
@@ -17,13 +17,6 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
    */
   get lastName(): string {
     return this.line.substring(11, 41).trim();
-  }
-
-  /**
-   * Customer initial name.
-   */
-  get initialName(): string {
-    return this.line.substring(41, 44).trim();
   }
 
   /**
@@ -97,6 +90,13 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
   }
 
   /**
+   * Customer other phone number(Business or overseas).
+   */
+  get otherPhone(): string {
+    return this.line.substring(209, 229).trim();
+  }
+
+  /**
    * Date that the address information was last updated.
    */
   get addressEffectiveDate(): Date | null {
@@ -105,9 +105,15 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
 
   /**
    * Validates the address detail fields.
+   * @param params validation parameters to be used for validating the record.
+   * - `genderValues` array of valid gender values.
+   * - `provinceCodeValues` array of valid province code values.
    * @returns validation errors as an array of strings.
    */
-  validate(): string[] {
+  validate(params: {
+    genderValues: string[];
+    provinceCodeValues: string[];
+  }): string[] {
     // Get validation errors from the parent class.
     const errors: string[] = super.validate();
     if (!this.lastName) {
@@ -115,6 +121,17 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
     }
     if (!this.dateOfBirth) {
       errors.push("Invalid birth date");
+    }
+    if (!this.gender || !params.genderValues.includes(this.gender)) {
+      errors.push("Invalid gender");
+    }
+    if (this.country === RETURNED_LOAN_COUNTRY_CANADA) {
+      if (
+        !this.provinceCode ||
+        !params.provinceCodeValues.includes(this.provinceCode)
+      ) {
+        errors.push("Invalid province code");
+      }
     }
     return errors;
   }

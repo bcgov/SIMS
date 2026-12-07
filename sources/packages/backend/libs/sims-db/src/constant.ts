@@ -84,6 +84,7 @@ export const TableNames = {
   EducationProgramsConfigurations: "education_programs_configurations",
   BatchRestrictions: "batch_restrictions",
   BatchRestrictionStudents: "batch_restriction_students",
+  ReturnedLoanEvents: "returned_loan_events",
 };
 
 export const INSTITUTION_TYPE_BC_PUBLIC = 1;
