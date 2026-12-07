@@ -167,14 +167,14 @@ export class ReturnedLoansResponseProcessingService {
       return;
     }
     // Create a map of returned loan address detail records keyed by SIN to process returned loan detail records.
-    const returnedLoanAddressDetailRecordsMap: Map<
+    const addressDetailRecordsBySIN: Map<
       string,
       ReturnedLoansResponseFileAddressDetail
     > = new Map(addressDetailRecords.map((record) => [record.sin, record]));
-    let returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>;
+    let existingReturnedLoanEventsBySIN: Map<string, ReturnedLoanUniqueInfo[]>;
     try {
       // Returned loan events already persisted for the customers in the file, keyed by SIN.
-      returnedLoanEventsMap =
+      existingReturnedLoanEventsBySIN =
         await this.getExistingCustomerReturnedLoansMap(addressDetailRecords);
     } catch (error: unknown) {
       fileProcessSummary.error(
@@ -194,7 +194,7 @@ export class ReturnedLoansResponseProcessingService {
       recordProcessSummary.info(
         `Received returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber}.`,
       );
-      const addressDetailRecord = returnedLoanAddressDetailRecordsMap.get(
+      const addressDetailRecord = addressDetailRecordsBySIN.get(
         returnedLoanDetailRecord.sin,
       );
       const canProcess = this.validateReturnedLoanDetail(
@@ -216,7 +216,7 @@ export class ReturnedLoansResponseProcessingService {
         // Process the returned loans record.
         await this.processReturnedLoan(
           { headerRecord, returnedLoanDetailRecord, addressDetailRecord },
-          returnedLoanEventsMap,
+          existingReturnedLoanEventsBySIN,
           basename(remoteFilePath),
           recordProcessSummary,
         );
@@ -246,13 +246,13 @@ export class ReturnedLoansResponseProcessingService {
   /**
    * Process a returned loans response record.
    * @param returnedLoanRecord returned loan record consisting of the header, returned loan detail, and address detail record of a returned loan.
-   * @param existingCustomerReturnedLoansMap map of existing returned loan events for a customer and file keyed by the customer's SIN.
+   * @param existingReturnedLoanEventsBySIN map of existing returned loan events for a customer and file keyed by the customer's SIN.
    * @param fileName name of the file being processed.
    * @param processSummary process summary for logging the processing steps and errors.
    */
   private async processReturnedLoan(
     returnedLoanRecord: ReturnedLoanRecord,
-    existingCustomerReturnedLoansMap: Map<string, ReturnedLoanUniqueInfo[]>,
+    existingReturnedLoanEventsBySIN: Map<string, ReturnedLoanUniqueInfo[]>,
     fileName: string,
     processSummary: ProcessSummary,
   ): Promise<void> {
@@ -265,7 +265,7 @@ export class ReturnedLoansResponseProcessingService {
       // Check if the returned loan event already exists for the customer and file.
       const isReturnedLoanEventExists = this.isReturnedLoanEventExists(
         returnedLoanRecord,
-        existingCustomerReturnedLoansMap,
+        existingReturnedLoanEventsBySIN,
       );
       if (isReturnedLoanEventExists) {
         processSummary.info(
@@ -285,7 +285,7 @@ export class ReturnedLoansResponseProcessingService {
       );
       // Add the newly inserted returned loan event to the map to validate duplicate events within the file.
       this.addReturnedLoanToExistingEventsMap(
-        existingCustomerReturnedLoansMap,
+        existingReturnedLoanEventsBySIN,
         returnedLoanEvent.sin,
         returnedLoanEvent,
       );

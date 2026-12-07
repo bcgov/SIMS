@@ -20,6 +20,7 @@ import {
 import { addDays, FieldSortOrder, getISODateOnlyString } from "@sims/utilities";
 import { ReturnedLoanEventSummaryAPIOutDTO } from "../../models/returned-loan-event.dto";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
+import { PaginationOptions } from "../../../../utilities";
 
 describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", () => {
   let app: INestApplication;
@@ -247,7 +248,7 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
  * @param query query string parameters.
  * @returns endpoint with the query string.
  */
-function getEndpoint(query: Record<string, string | number>): string {
+function getEndpoint(query: Partial<PaginationOptions>): string {
   const queryString = new URLSearchParams(
     Object.entries({ page: 0, pageLimit: 10, ...query }).map(([key, value]) => [
       key,
