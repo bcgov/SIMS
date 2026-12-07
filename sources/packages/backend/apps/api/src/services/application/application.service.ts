@@ -2432,7 +2432,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * @param options Options for using the caller's transaction.
    * @returns Applications matching the caller's filters.
    */
-  async findApplicationsAssessmentStatusDetails(
+  findApplicationsAssessmentStatusDetails(
     where: FindOptionsWhere<Application>,
     options?: { entityManager?: EntityManager },
   ): Promise<Application[]> {
