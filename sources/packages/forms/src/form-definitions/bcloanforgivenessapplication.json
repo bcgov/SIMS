@@ -112,14 +112,32 @@
       ]
     },
     {
-      "label": "Employment information",
-      "title": "Employment information",
+      "label": "Employment information panel",
+      "title": "Employment information panel",
       "collapsible": false,
+      "hideLabel": true,
       "key": "employmentInformationPanel",
       "type": "panel",
       "input": false,
       "tableView": false,
       "components": [
+        {
+          "label": "HTML",
+          "tag": "h3",
+          "className": "category-header-medium primary-color",
+          "attrs": [
+            {
+              "attr": "",
+              "value": ""
+            }
+          ],
+          "content": "Employment information",
+          "refreshOnChange": false,
+          "key": "html10",
+          "type": "htmlelement",
+          "input": false,
+          "tableView": false
+        },
         {
           "label": "Please enter the name of your employer.",
           "applyMaskOn": "change",
