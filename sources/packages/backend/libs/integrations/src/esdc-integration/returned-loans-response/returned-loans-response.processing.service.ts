@@ -18,9 +18,12 @@ import {
   ReturnedLoanRecord,
 } from "./models/returned-loans-response.model";
 import { ReturnedLoansResponseIntegrationService } from "./returned-loans-response.integration.service";
-import { ReturnedLoansResponseFileAddressDetail } from "./returned-loans-response-files/returned-loans-response-file-address-detail";
-import { ReturnedLoansResponseFileReturnedLoanDetail } from "./returned-loans-response-files/returned-loans-response-file-returned-loan-detail";
-import { ReturnedLoansResponseFileHeader } from "./returned-loans-response-files/returned-loans-response-file-header";
+import {
+  ReturnedLoansResponseFileHeader,
+  ReturnedLoansResponseFileAddressDetail,
+  ReturnedLoansResponseFileReturnedLoanDetail,
+} from "./returned-loans-response-files";
+
 import { DefaultedStudentLoansProcessingService } from "../../finance";
 import { FeatureTogglesService, SystemUsersService } from "@sims/services";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
@@ -234,10 +237,7 @@ export class ReturnedLoansResponseProcessingService {
       fileProcessSummary.info(
         "Defaulted student loans file generation completed.",
       );
-      // Archive the processed file on successful completion.
-      if (!fileProcessSummary.getLogLevelSum().error) {
-        await this.archiveFile(remoteFilePath, fileProcessSummary);
-      }
+      await this.archiveFile(remoteFilePath, fileProcessSummary);
     } else {
       fileProcessSummary.info("Defaulted student loans feature is disabled.");
     }
@@ -245,13 +245,9 @@ export class ReturnedLoansResponseProcessingService {
 
   /**
    * Process a returned loans response record.
-   * @param returnedLoanDetailRecord returned loan detail record to process.
-   * @param returnedLoanAddressDetailRecordsMap map of returned loan address detail records keyed by SIN.
-   * @param existingCustomerReturnedLoansMap existing returned loan events keyed by SIN, updated with
-   * the events persisted while processing the file.
-   * @param header header of the file being processed.
+   * @param returnedLoanRecord returned loan record consisting of the header, returned loan detail, and address detail record of a returned loan.
+   * @param existingCustomerReturnedLoansMap map of existing returned loan events for a customer and file keyed by the customer's SIN.
    * @param fileName name of the file being processed.
-   * @param validationLookups lookup keys used to validate the records.
    * @param processSummary process summary for logging the processing steps and errors.
    */
   private async processReturnedLoan(
@@ -267,25 +263,10 @@ export class ReturnedLoansResponseProcessingService {
       returnedLoanRecord;
     try {
       // Check if the returned loan event already exists for the customer and file.
-      const isReturnedLoanEventExists = existingCustomerReturnedLoansMap.has(
-        addressDetailRecord.sin,
-      )
-        ? this.isReturnedLoanEventExists(
-            existingCustomerReturnedLoansMap,
-            addressDetailRecord.sin,
-            {
-              fileCreationDate: getISODateOnlyString(
-                headerRecord.fileCreationDate,
-              ),
-              fileSequenceNumber: headerRecord.fileSequenceNumber,
-              loanIdentificationDivisionCode:
-                returnedLoanDetailRecord.loanIdentificationDivisionCode,
-              loanIdentificationLoanNumber:
-                returnedLoanDetailRecord.loanIdentificationLoanNumber,
-              contractNumber: returnedLoanDetailRecord.contractNumber,
-            },
-          )
-        : false;
+      const isReturnedLoanEventExists = this.isReturnedLoanEventExists(
+        returnedLoanRecord,
+        existingCustomerReturnedLoansMap,
+      );
       if (isReturnedLoanEventExists) {
         processSummary.info(
           `Returned loan detail record at line ${returnedLoanDetailRecord.lineNumber} for loan number ${returnedLoanDetailRecord.loanIdentificationLoanNumber} already exists for the same customer and loan in the same file.`,
@@ -319,30 +300,47 @@ export class ReturnedLoansResponseProcessingService {
 
   /**
    * Checks if a returned loan event already exists for the given customer in a given file.
+   * @param returnedLoanRecord returned loan record to check for existing events.
    * @param returnedLoanEventsMap Map of existing returned loan events keyed by customer SIN.
-   * @param customerSIN SIN of the customer to check for existing returned loan events.
-   * @param returnedLoanUniqueInfo Unique information of the returned loan event.
    * @returns true if the returned loan event already exists, otherwise false.
    */
   private isReturnedLoanEventExists(
+    returnedLoanRecord: ReturnedLoanRecord,
     returnedLoanEventsMap: Map<string, ReturnedLoanUniqueInfo[]>,
-    customerSIN: string,
-    returnedLoanUniqueInfo: ReturnedLoanUniqueInfo,
   ): boolean {
-    const customerReturnedLoanEvents =
-      returnedLoanEventsMap.get(customerSIN) ?? [];
-    return customerReturnedLoanEvents.some(
-      (existingEvent) =>
-        existingEvent.fileCreationDate ===
-          returnedLoanUniqueInfo.fileCreationDate &&
-        existingEvent.fileSequenceNumber ===
-          returnedLoanUniqueInfo.fileSequenceNumber &&
-        existingEvent.loanIdentificationDivisionCode ===
-          returnedLoanUniqueInfo.loanIdentificationDivisionCode &&
-        existingEvent.loanIdentificationLoanNumber ===
-          returnedLoanUniqueInfo.loanIdentificationLoanNumber &&
-        existingEvent.contractNumber === returnedLoanUniqueInfo.contractNumber,
-    );
+    const customerSIN = returnedLoanRecord.addressDetailRecord.sin;
+    if (!returnedLoanEventsMap.has(customerSIN)) {
+      return false;
+    }
+    const returnedLoanUniqueInfo = {
+      fileCreationDate: getISODateOnlyString(
+        returnedLoanRecord.headerRecord.fileCreationDate,
+      ),
+      fileSequenceNumber: returnedLoanRecord.headerRecord.fileSequenceNumber,
+      loanIdentificationDivisionCode:
+        returnedLoanRecord.returnedLoanDetailRecord
+          .loanIdentificationDivisionCode,
+      loanIdentificationLoanNumber:
+        returnedLoanRecord.returnedLoanDetailRecord
+          .loanIdentificationLoanNumber,
+      contractNumber:
+        returnedLoanRecord.returnedLoanDetailRecord.contractNumber,
+    };
+    return returnedLoanEventsMap
+      .get(customerSIN)
+      .some(
+        (existingEvent) =>
+          existingEvent.fileCreationDate ===
+            returnedLoanUniqueInfo.fileCreationDate &&
+          existingEvent.fileSequenceNumber ===
+            returnedLoanUniqueInfo.fileSequenceNumber &&
+          existingEvent.loanIdentificationDivisionCode ===
+            returnedLoanUniqueInfo.loanIdentificationDivisionCode &&
+          existingEvent.loanIdentificationLoanNumber ===
+            returnedLoanUniqueInfo.loanIdentificationLoanNumber &&
+          existingEvent.contractNumber ===
+            returnedLoanUniqueInfo.contractNumber,
+      );
   }
 
   /**
@@ -623,8 +621,15 @@ export class ReturnedLoansResponseProcessingService {
     processSummary: ProcessSummary,
   ): Promise<void> {
     try {
-      processSummary.info(`Archiving the file ${remoteFilePath}.`);
-      await this.integrationService.archiveFile(remoteFilePath);
+      // Archive the processed file on successful completion.
+      if (!processSummary.getLogLevelSum().error) {
+        processSummary.info(`Archiving the file ${remoteFilePath}.`);
+        await this.integrationService.archiveFile(remoteFilePath);
+      } else {
+        processSummary.info(
+          `Not archiving the file ${remoteFilePath} due to errors.`,
+        );
+      }
     } catch (error: unknown) {
       // Log the error but do not abort the process, allowing other records to be processed.
       processSummary.error(

@@ -105,7 +105,9 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
 
   /**
    * Validates the address detail fields.
-   * @param params
+   * @param params validation parameters to be used for validating the record.
+   * - `genderValues` array of valid gender values.
+   * - `provinceCodeValues` array of valid province code values.
    * @returns validation errors as an array of strings.
    */
   validate(params: {

@@ -205,6 +205,8 @@ export class ReturnedLoansResponseFileReturnedLoanDetail extends ReturnedLoansRe
 
   /**
    * Validates the returned loan detail fields.
+   * @param params validation parameters to be used for validating the record.
+   * - `validReturnReasons` array of valid return reasons.
    * @returns validation errors as an array of strings.
    */
   validate(params: { validReturnReasons: string[] }): string[] {
