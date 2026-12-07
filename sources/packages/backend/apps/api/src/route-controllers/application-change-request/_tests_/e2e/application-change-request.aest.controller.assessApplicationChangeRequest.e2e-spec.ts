@@ -296,6 +296,81 @@ describe("ApplicationChangeRequestAESTController(e2e)-assessApplicationChangeReq
     });
   });
 
+  it("Should approve a change request and copy the offering and form submission appeal when the application change request is waiting for approval.", async () => {
+    // Arrange
+    // Application to be replaced by the change request.
+    const applicationToBeReplaced = await saveFakeApplication(
+      appDataSource,
+      undefined,
+      {
+        initialValues: {
+          applicationStatus: ApplicationStatus.Completed,
+          applicationEditStatus: ApplicationEditStatus.Original,
+        },
+      },
+    );
+    // Create a completed appeal and have it associated with the "applicationToBeReplaced" current assessment.
+    const appeal = await saveFakeFormSubmission(
+      db,
+      {
+        student: applicationToBeReplaced.student,
+        application: applicationToBeReplaced,
+      },
+      {
+        initialValues: {
+          formCategory: FormCategory.StudentAppeal,
+          submissionStatus: FormSubmissionStatus.Completed,
+        },
+      },
+    );
+    applicationToBeReplaced.currentAssessment.formSubmission = appeal;
+    await db.application.save(applicationToBeReplaced);
+    // Change request to be approved replacing the "applicationToBeReplaced".
+    const changeRequest = await saveFakeApplication(
+      appDataSource,
+      { precedingApplication: applicationToBeReplaced },
+      {
+        initialValues: {
+          applicationStatus: ApplicationStatus.Edited,
+          applicationEditStatus: ApplicationEditStatus.ChangePendingApproval,
+        },
+      },
+    );
+    const payload = getPayload(ApplicationEditStatus.ChangedWithApproval);
+    const endpoint = getEndpoint(changeRequest.id);
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .patch(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK);
+    const applicationChangeRequest = await db.application.findOne({
+      select: {
+        id: true,
+        currentAssessment: {
+          id: true,
+          offering: { id: true },
+          formSubmission: { id: true },
+        },
+      },
+      relations: {
+        currentAssessment: { offering: true, formSubmission: true },
+      },
+      where: { id: changeRequest.id },
+      loadEagerRelations: false,
+    });
+    expect(applicationChangeRequest).toEqual({
+      id: changeRequest.id,
+      currentAssessment: {
+        id: expect.any(Number),
+        offering: { id: applicationToBeReplaced.currentAssessment.offering.id },
+        formSubmission: { id: appeal.id },
+      },
+    });
+  });
+
   it("Should cancel the pending appeal of the previous application version when a change request is approved.", async () => {
     // Arrange
     const applicationToBeReplaced = await saveFakeApplication(

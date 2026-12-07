@@ -121,7 +121,7 @@ export class FormSubmissionCancellationService {
   }
 
   /**
-   * Cancel all the form submissions associated with the given application.
+   * Cancel the form submissions of the given statuses associated with the given application.
    * @param applicationId The ID of the application whose form submissions are to be cancelled.
    * @param cancellationReason The reason for cancelling the form submissions.
    * @param auditUserId The ID of the user performing the cancellation.
@@ -148,7 +148,7 @@ export class FormSubmissionCancellationService {
       },
       lock: { mode: "pessimistic_write" },
     });
-    // If there is no pending form submission to cancel then return.
+    // If there is no form submission to cancel then return.
     if (!formSubmissionsToCancel.length) {
       return;
     }

@@ -122,7 +122,7 @@ export class ApplicationChangeRequestService {
       // Previously completed application that will be replaced by the newly approved application change request.
       const completedApplication =
         changeRequestApplication.precedingApplication;
-      // Once the previous application version is replaced no decision can be applied to its
+      // Once the previous application version is replaced, no decision can be applied to its
       // pending form submissions (e.g. appeals), hence they must be cancelled.
       await this.formSubmissionCancellationService.cancelApplicationScopedFormSubmissions(
         completedApplication.id,
