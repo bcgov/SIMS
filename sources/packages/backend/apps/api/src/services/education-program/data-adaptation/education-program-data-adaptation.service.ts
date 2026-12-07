@@ -1,7 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import jsonata from "jsonata";
-import { EducationProgramDynamicConfiguration } from "../education-program-save.models";
-import { CompiledProgramDataAdaptation } from "./education-program-data-adaptation.models";
+import {
+  CompiledProgramDataAdaptation,
+  ProgramDataAdaptationConfiguration,
+} from "./education-program-data-adaptation.models";
 
 /**
  * Adapts the program data saved with a program configuration to be used with another
@@ -30,10 +32,7 @@ export class EducationProgramDataAdaptationService {
    * configuration adaptation is empty.
    */
   async adaptProgramData(
-    configuration: Pick<
-      EducationProgramDynamicConfiguration,
-      "configurationId" | "updatedAt" | "programDataAdaptation"
-    >,
+    configuration: ProgramDataAdaptationConfiguration,
     programData: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     if (!Object.keys(configuration.programDataAdaptation).length) {
@@ -58,6 +57,11 @@ export class EducationProgramDataAdaptationService {
       const result = results[index];
       if (result === undefined || result === null) {
         delete adaptedProgramData[property];
+      } else if (typeof result === "object") {
+        // JSONata creates objects without prototype (Object.create(null)) and arrays
+        // with additional internal properties (e.g. sequence). The program data is
+        // persisted as JSON, hence normalize the result to plain JSON values.
+        adaptedProgramData[property] = JSON.parse(JSON.stringify(result));
       } else {
         adaptedProgramData[property] = result;
       }
@@ -99,10 +103,7 @@ export class EducationProgramDataAdaptationService {
    * @returns compiled adaptation.
    */
   private getCompiledAdaptation(
-    configuration: Pick<
-      EducationProgramDynamicConfiguration,
-      "configurationId" | "updatedAt" | "programDataAdaptation"
-    >,
+    configuration: ProgramDataAdaptationConfiguration,
   ): CompiledProgramDataAdaptation {
     if (!configuration.updatedAt) {
       // Without the version, an adaptation compiled from an outdated configuration could be used.

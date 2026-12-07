@@ -1,4 +1,13 @@
 import jsonata from "jsonata";
+import { EducationProgramDynamicConfiguration } from "../education-program-save.models";
+
+/**
+ * Program configuration properties required to adapt the program data.
+ */
+export type ProgramDataAdaptationConfiguration = Pick<
+  EducationProgramDynamicConfiguration,
+  "configurationId" | "updatedAt" | "programDataAdaptation"
+>;
 
 /**
  * Adaptation expression compiled for a program data property.
