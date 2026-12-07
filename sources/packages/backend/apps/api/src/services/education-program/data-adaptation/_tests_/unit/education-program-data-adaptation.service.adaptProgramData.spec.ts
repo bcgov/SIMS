@@ -62,7 +62,7 @@ describe("EducationProgramDataAdaptationService-adaptProgramData", () => {
     expect(PROGRAM_DATA.eslEligibility).toBe("lessThan20");
   });
 
-  it("Should evaluate all the expressions against the original program data regardless of the order of the properties.", async () => {
+  it("Should evaluate all the expressions against the original program data when an expression uses a property changed by a previous expression.", async () => {
     // Arrange
     const configuration = createConfiguration({
       programName: "'Changed name'",
