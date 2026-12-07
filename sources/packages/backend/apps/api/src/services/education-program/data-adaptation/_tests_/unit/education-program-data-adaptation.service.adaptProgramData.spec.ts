@@ -43,6 +43,8 @@ describe("EducationProgramDataAdaptationService-adaptProgramData", () => {
       minHoursWeekAvi: null,
       // Expression resulting in undefined.
       cipCode: "nonExistingProperty",
+      // Expression resulting in null.
+      programName: "null",
     });
 
     // Act
@@ -50,7 +52,7 @@ describe("EducationProgramDataAdaptationService-adaptProgramData", () => {
 
     // Assert
     expect(result).toStrictEqual({
-      programName: PROGRAM_DATA.programName,
+      programName: null,
       completionYears: "53WeeksTo59Weeks",
       isAviationProgram: PROGRAM_DATA.isAviationProgram,
       aviation: {

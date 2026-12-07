@@ -25,7 +25,8 @@ export class EducationProgramDataAdaptationService {
    * Adapts the program data to the target configuration.
    * All the expressions are evaluated against the original program data and
    * their results are merged over it. Properties set to null, or whose expression
-   * results in undefined, are removed.
+   * results in undefined, are removed. An expression resulting in null sets the
+   * property to null.
    * @param configuration target configuration defining the adaptation.
    * @param programData program data saved with a different configuration.
    * @returns adapted program data, or the same program data when the
@@ -55,9 +56,9 @@ export class EducationProgramDataAdaptationService {
     const adaptedProgramData = { ...programData };
     adaptation.properties.forEach(({ property }, index) => {
       const result = results[index];
-      if (result === undefined || result === null) {
+      if (result === undefined) {
         delete adaptedProgramData[property];
-      } else if (typeof result === "object") {
+      } else if (result !== null && typeof result === "object") {
         // JSONata creates objects without prototype (Object.create(null)) and arrays
         // with additional internal properties (e.g. sequence). The program data is
         // persisted as JSON, hence normalize the result to plain JSON values.

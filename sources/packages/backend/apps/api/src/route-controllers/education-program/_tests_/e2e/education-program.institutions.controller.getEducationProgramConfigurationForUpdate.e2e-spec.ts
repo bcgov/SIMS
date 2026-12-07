@@ -195,6 +195,7 @@ describe("EducationProgramInstitutionsController(e2e)-getEducationProgramConfigu
     const program = await saveEducationProgram(
       collegeF,
       collegeFUser,
+      // A program with offerings stays on the configuration it was saved.
       adaptationOutdatedProgramConfiguration,
     );
     const offering = createFakeEducationProgramOffering({
