@@ -16,6 +16,7 @@ import {
   createFakeEducationProgramOffering,
   createFakeInstitutionLocation,
   createFakeStudentAppeal,
+  createFakeStudentAssessment,
   createFakeUser,
   getProviderInstanceForModule,
   saveFakeApplication,
@@ -280,6 +281,10 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
           },
           {
             applicationStatus: ApplicationStatus.Completed,
+            currentAssessmentInitialValues: {
+              studentAssessmentStatus: StudentAssessmentStatus.Completed,
+              assessmentDate: new Date(),
+            },
           },
         ),
       ),
@@ -341,8 +346,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     // Arrange
     const notCompletedApplicationStatus = [
       ApplicationStatus.InProgress,
-      ApplicationStatus.Assessment,
-      ApplicationStatus.Enrolment,
+      ApplicationStatus.Submitted,
     ];
     const applications = await Promise.all(
       notCompletedApplicationStatus.map((applicationStatus) =>
@@ -454,7 +458,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         offering: precedingOffering,
       },
       {
-        applicationStatus: ApplicationStatus.Assessment,
+        applicationStatus: ApplicationStatus.InProgress,
       },
     );
     const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -507,6 +511,10 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         },
         {
           applicationStatus: ApplicationStatus.Completed,
+          currentAssessmentInitialValues: {
+            studentAssessmentStatus: StudentAssessmentStatus.Completed,
+            assessmentDate: new Date(),
+          },
         },
       );
       const payload: OfferingChangeAssessmentAPIInDTO = {
@@ -580,6 +588,200 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       expect(cancelApplicationScopedFormSubmissionsSpy).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ApplicationStatus.Assessment,
+    ApplicationStatus.Enrolment,
+    ApplicationStatus.Completed,
+  ])(
+    "Should reassess an application in %s status when the offering change is approved.",
+    async (applicationStatus) => {
+      // Arrange
+      const application = await saveFakeApplication(
+        db.dataSource,
+        {
+          institution: collegeFLocation.institution,
+          institutionLocation: collegeFLocation,
+          offering: precedingOffering,
+        },
+        {
+          applicationStatus,
+          currentAssessmentInitialValues: {
+            studentAssessmentStatus: StudentAssessmentStatus.Completed,
+            assessmentDate: new Date(),
+          },
+        },
+      );
+      const payload: OfferingChangeAssessmentAPIInDTO = {
+        offeringStatus: OfferingStatus.Approved,
+        assessmentNotes: "offering change approved",
+      };
+      const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+      const endpoint = getEndpoint({ offeringId: requestedOffering.id });
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .patch(endpoint)
+        .send(payload)
+        .auth(token, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK);
+
+      const reassessedApplication = await db.application.findOne({
+        select: {
+          id: true,
+          applicationStatus: true,
+          currentAssessment: {
+            triggerType: true,
+            offering: { id: true },
+          },
+        },
+        relations: {
+          currentAssessment: { offering: true },
+        },
+        where: { id: application.id },
+      });
+      expect(reassessedApplication.applicationStatus).toBe(applicationStatus);
+      expect(reassessedApplication.currentAssessment.triggerType).toBe(
+        AssessmentTriggerType.OfferingChange,
+      );
+      expect(reassessedApplication.currentAssessment.offering.id).toBe(
+        requestedOffering.id,
+      );
+    },
+  );
+
+  it.each([
+    {
+      scenario:
+        "reassess an application with a calculated current reassessment",
+      hasDate: true,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: true,
+    },
+    {
+      scenario:
+        "cancel an application with an uncalculated current reassessment",
+      hasDate: false,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: false,
+    },
+    {
+      scenario: "cancel an application with an incomplete original assessment",
+      hasDate: true,
+      isArchived: false,
+      originalStatus: StudentAssessmentStatus.InProgress,
+      shouldReassess: false,
+    },
+    {
+      scenario: "skip an archived application",
+      hasDate: true,
+      isArchived: true,
+      originalStatus: StudentAssessmentStatus.Completed,
+      shouldReassess: null,
+    },
+  ])("Should $scenario.", async (options) => {
+    // Arrange
+    const { hasDate, isArchived, originalStatus, shouldReassess } = options;
+    const application = await saveFakeApplication(
+      db.dataSource,
+      {
+        institution: collegeFLocation.institution,
+        institutionLocation: collegeFLocation,
+        offering: precedingOffering,
+      },
+      {
+        applicationStatus: ApplicationStatus.Completed,
+        isArchived,
+        currentAssessmentInitialValues: {
+          studentAssessmentStatus: originalStatus,
+          assessmentDate: new Date(),
+        },
+      },
+    );
+
+    // Set a separate reassessment as the current assessment.
+    const currentReassessment = createFakeStudentAssessment(
+      {
+        application,
+        offering: precedingOffering,
+        auditUser: savedUser,
+      },
+      {
+        initialValue: {
+          triggerType: AssessmentTriggerType.ManualReassessment,
+          assessmentDate: hasDate ? new Date() : null,
+          studentAssessmentStatus: hasDate
+            ? StudentAssessmentStatus.Completed
+            : StudentAssessmentStatus.Submitted,
+        },
+      },
+    );
+    application.currentAssessment =
+      await db.studentAssessment.save(currentReassessment);
+    await db.application.save(application);
+
+    const payload: OfferingChangeAssessmentAPIInDTO = {
+      offeringStatus: OfferingStatus.Approved,
+      assessmentNotes: "offering change approved",
+    };
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    const endpoint = getEndpoint({ offeringId: requestedOffering.id });
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .patch(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK);
+
+    const reassessedApplication = await db.application.findOne({
+      select: {
+        id: true,
+        applicationStatus: true,
+        currentAssessment: {
+          id: true,
+          studentAssessmentStatus: true,
+          triggerType: true,
+          offering: { id: true },
+        },
+      },
+      relations: { currentAssessment: { offering: true } },
+      where: { id: application.id },
+    });
+
+    if (shouldReassess) {
+      // Should be reassessed and have the offering change applied.
+      expect(reassessedApplication.applicationStatus).toBe(
+        ApplicationStatus.Completed,
+      );
+      expect(reassessedApplication.currentAssessment.triggerType).toBe(
+        AssessmentTriggerType.OfferingChange,
+      );
+      expect(reassessedApplication.currentAssessment.offering.id).toBe(
+        requestedOffering.id,
+      );
+    } else if (shouldReassess === false) {
+      // Should be cancelled and have the student assessment status set to cancellation requested.
+      expect(reassessedApplication.applicationStatus).toBe(
+        ApplicationStatus.Cancelled,
+      );
+      expect(
+        reassessedApplication.currentAssessment.studentAssessmentStatus,
+      ).toBe(StudentAssessmentStatus.CancellationRequested);
+
+      expect(cancelApplicationScopedFormSubmissionsSpy).toHaveBeenCalledTimes(
+        1,
+      );
+    } else {
+      // Should skip reassessment and keep the current assessment as is.
+      // e.g. Archived.
+      expect(reassessedApplication.currentAssessment.id).toBe(
+        currentReassessment.id,
+      );
+    }
+  });
 
   afterAll(async () => {
     await app?.close();

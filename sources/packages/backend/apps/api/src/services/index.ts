@@ -40,6 +40,7 @@ export * from "./form-submission/form-submission-actions/form-submission-update-
 export * from "./education-program-offering/education-program-offering.service";
 export * from "./education-program/education-program.service";
 export * from "./application/application.service";
+export * from "./application/application-reassessment.service";
 export * from "./student-file/student-file.service";
 export * from "./program-year/program-year.service";
 export * from "./pir-denied-reason/pir-denied-reason.service";

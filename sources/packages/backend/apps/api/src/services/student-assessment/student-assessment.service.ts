@@ -8,22 +8,17 @@ import {
   StudentAssessment,
   User,
   Application,
-  StudentAssessmentStatus,
   NoteType,
 } from "@sims/sims-db";
 import { Brackets, DataSource } from "typeorm";
+import { ApplicationReassessmentService } from "../application/application-reassessment.service";
 import { CustomNamedError } from "@sims/utilities";
 import {
   ASSESSMENT_CANNOT_BE_ACCEPTED_DUE_TO_INSTITUTION_RESTRICTION,
   ASSESSMENT_INVALID_OPERATION_IN_THE_CURRENT_STATE,
   ASSESSMENT_NOT_FOUND,
 } from "./student-assessment.constants";
-import {
-  APPLICATION_NOT_FOUND,
-  INVALID_OPERATION_IN_THE_CURRENT_STATUS,
-} from "@sims/services/constants";
 import { NoteSharedService, RestrictionSharedService } from "@sims/services";
-import { ApplicationService } from "../../services";
 import { ECertPreValidationService } from "@sims/integrations/services/disbursement-schedule/e-cert-calculation";
 import {
   AcceptAssessmentEvaluationResult,
@@ -38,7 +33,7 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
   constructor(
     private readonly dataSource: DataSource,
     private readonly noteSharedService: NoteSharedService,
-    private readonly applicationService: ApplicationService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
     private readonly eCertPreValidationService: ECertPreValidationService,
     private readonly restrictionSharedService: RestrictionSharedService,
   ) {
@@ -348,12 +343,12 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
   ): Promise<StudentAssessment> {
     return this.dataSource.transaction(async (transactionalEntityManager) => {
       const application =
-        await this.applicationService.getApplicationAssessmentStatusDetails(
+        await this.applicationReassessmentService.getApplicationAssessmentStatusDetails(
           applicationId,
           { entityManager: transactionalEntityManager },
         );
 
-      this.validateManualAssessment(application);
+      this.applicationReassessmentService.validateReassessment(application);
 
       await this.noteSharedService.createStudentNote(
         application.student.id,
@@ -389,7 +384,7 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
     note: string,
     userId: number,
   ): BatchManualReassessmentResult {
-    this.validateManualAssessment(application);
+    this.applicationReassessmentService.validateReassessment(application);
     return {
       application: this.buildManualReassessmentApplication(application, userId),
       note: {
@@ -431,67 +426,5 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
       submittedDate: now,
     } as StudentAssessment;
     return applicationToBeSaved;
-  }
-
-  /**
-   * Validates whether the application is eligible for a manual reassessment.
-   * @param application the application to validate for manual reassessment.
-   */
-  private validateManualAssessment(application?: Application): void {
-    if (!application) {
-      throw new CustomNamedError(
-        "Application not found.",
-        APPLICATION_NOT_FOUND,
-      );
-    }
-
-    // Ensure that the provided application has the necessary data for validation.
-    // A regular Error is thrown as failure would be due to a misconfigured call rather than a business rule violation.
-    if (
-      application.isArchived === undefined ||
-      !application.applicationStatus ||
-      !application.studentAssessments ||
-      !application.currentAssessment
-    ) {
-      throw new Error(
-        "Application data required for validation was not loaded.",
-      );
-    }
-    if (application.isArchived) {
-      throw new CustomNamedError(
-        "Application cannot have manual reassessment after being archived.",
-        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
-      );
-    }
-    if (
-      [
-        ApplicationStatus.Cancelled,
-        ApplicationStatus.Edited,
-        ApplicationStatus.Draft,
-      ].includes(application.applicationStatus)
-    ) {
-      throw new CustomNamedError(
-        `Application cannot have manual reassessment in any of the statuses: ${ApplicationStatus.Cancelled}, ${ApplicationStatus.Edited} or ${ApplicationStatus.Draft}.`,
-        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
-      );
-    }
-    const [originalAssessment] = application.studentAssessments;
-    if (
-      originalAssessment.studentAssessmentStatus !==
-      StudentAssessmentStatus.Completed
-    ) {
-      throw new CustomNamedError(
-        `Application original assessment expected to be '${StudentAssessmentStatus.Completed}' to allow manual reassessment.`,
-        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
-      );
-    }
-    // Check if the current assessment date is populated to ensure
-    // the assessment had its calculations completed.
-    if (!application.currentAssessment.assessmentDate) {
-      throw new CustomNamedError(
-        "The assessment must have been completed to allow its reassessment.",
-        INVALID_OPERATION_IN_THE_CURRENT_STATUS,
-      );
-    }
   }
 }

@@ -27,7 +27,9 @@ import {
 import {
   DataSource,
   EntityManager,
+  Any,
   In,
+  Not,
   Repository,
   SelectQueryBuilder,
   UpdateResult,
@@ -73,6 +75,8 @@ import {
   OfferingActionType,
 } from "./education-program-offering-validation.models";
 import { EducationProgramOfferingValidationService } from "./education-program-offering-validation.service";
+import { ApplicationReassessmentService } from "../application/application-reassessment.service";
+import { INVALID_OPERATION_IN_THE_CURRENT_STATUS } from "@sims/services/constants";
 import { LoggerService } from "@sims/utilities/logger";
 import {
   InstitutionAddsPendingOfferingNotification,
@@ -94,6 +98,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     private readonly userService: UserService,
     private readonly formSubmissionCancellationService: FormSubmissionCancellationService,
     private readonly logger: LoggerService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
   ) {
     super(dataSource.getRepository(EducationProgramOffering));
   }
@@ -1261,41 +1266,93 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
   }
 
   /**
-   * Get applications that are impacted by an offering change
-   * to submit reassessment.
-   * @param offeringId offering requested for change.
-   * @returns applications.
+   * Checks whether an impacted application can be reassessed without blocking the offering approval.
+   * @param application Application with assessment details loaded.
+   * @returns Whether the application is eligible for reassessment.
    */
-  async getApplicationsToSubmitReassessment(
+  private canReassessOfferingChangeApplication(
+    application: Application,
+  ): boolean {
+    try {
+      this.applicationReassessmentService.validateReassessment(application);
+      return true;
+    } catch (error: unknown) {
+      if (
+        error instanceof CustomNamedError &&
+        error.name === INVALID_OPERATION_IN_THE_CURRENT_STATUS
+      ) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Builds updates for applications affected by an approved offering change.
+   * @param offeringId ID of the approved replacement offering.
+   * @param precedingOfferingId ID of the offering that applications currently reference.
+   * @param auditUser User approving the offering change.
+   * @param currentDate Date of the approval.
+   * @returns Application updates to save and IDs of applications being cancelled.
+   */
+  private async prepareOfferingChangeApplications(
     offeringId: number,
-  ): Promise<Application[]> {
-    return this.dataSource
-      .getRepository(Application)
-      .createQueryBuilder("application")
-      .select("application.id")
-      .addSelect("application.applicationStatus")
-      .addSelect("assessment.id")
-      .addSelect("studentAppeal.id")
-      .addSelect("formSubmission.id")
-      .innerJoin("application.currentAssessment", "assessment")
-      .leftJoin("assessment.studentAppeal", "studentAppeal")
-      .leftJoin("assessment.formSubmission", "formSubmission")
-      .innerJoin(
-        EducationProgramOffering,
-        "offering",
-        "offering.precedingOffering.id = assessment.offering.id",
-      )
-      .where(
-        "application.applicationStatus NOT IN (:...invalidOfferingChangeStatus)",
+    precedingOfferingId: number,
+    auditUser: User,
+    currentDate: Date,
+  ): Promise<{
+    applications: Application[];
+    cancelledApplicationIds: number[];
+  }> {
+    const applications: Application[] = [];
+    const cancelledApplicationIds: number[] = [];
+    const impactedApplications =
+      await this.applicationReassessmentService.findApplicationsAssessmentStatusDetails(
         {
-          invalidOfferingChangeStatus: [
-            ApplicationStatus.Cancelled,
-            ApplicationStatus.Edited,
-          ],
+          isArchived: false,
+          applicationStatus: Not(
+            Any([ApplicationStatus.Cancelled, ApplicationStatus.Edited]),
+          ),
+          currentAssessment: { offering: { id: precedingOfferingId } },
         },
-      )
-      .andWhere("offering.id = :offeringId", { offeringId })
-      .getMany();
+      );
+    for (const application of impactedApplications) {
+      const currentAssessment = application.currentAssessment;
+      // Keep the original assessment outside the save cascade; it is loaded only for validation.
+      const applicationToSave = {
+        id: application.id,
+        currentAssessment,
+        modifier: auditUser,
+        updatedAt: currentDate,
+      } as Application;
+      if (this.canReassessOfferingChangeApplication(application)) {
+        // Prepare the current assessment for reassessment triggered by the offering change.
+        applicationToSave.currentAssessment = {
+          application: { id: application.id } as Application,
+          triggerType: AssessmentTriggerType.OfferingChange,
+          offering: { id: offeringId } as EducationProgramOffering,
+          creator: auditUser,
+          createdAt: currentDate,
+          submittedBy: auditUser,
+          submittedDate: currentDate,
+          studentAppeal: currentAssessment.studentAppeal,
+          formSubmission: currentAssessment.formSubmission,
+        } as StudentAssessment;
+      } else {
+        // Prepare the application for cancellation.
+        applicationToSave.applicationStatus = ApplicationStatus.Cancelled;
+        applicationToSave.applicationStatusUpdatedOn = currentDate;
+        currentAssessment.studentAssessmentStatus =
+          StudentAssessmentStatus.CancellationRequested;
+        currentAssessment.modifier = auditUser;
+        currentAssessment.studentAssessmentStatusUpdatedOn = currentDate;
+        currentAssessment.updatedAt = currentDate;
+        cancelledApplicationIds.push(application.id);
+      }
+
+      applications.push(applicationToSave);
+    }
+    return { applications, cancelledApplicationIds };
   }
 
   /**
@@ -1344,49 +1401,17 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     precedingOffering.assessedBy = auditUser;
     precedingOffering.assessedDate = currentDate;
     let applications: Application[] = [];
-    const cancelledApplicationIds: number[] = [];
-
-    // Populate the status accordingly and get impacted applications
-    // when the offering change is approved.
+    let cancelledApplicationIds: number[] = [];
     if (offeringStatus === OfferingStatus.Approved) {
       requestedOffering.offeringStatus = OfferingStatus.Approved;
       precedingOffering.offeringStatus = OfferingStatus.ChangeOverwritten;
-      applications = await this.getApplicationsToSubmitReassessment(offeringId);
-
-      for (const application of applications) {
-        if (application.applicationStatus === ApplicationStatus.Completed) {
-          application.currentAssessment = {
-            application: { id: application.id } as Application,
-            triggerType: AssessmentTriggerType.OfferingChange,
-            offering: { id: offeringId } as EducationProgramOffering,
-            creator: auditUser,
-            createdAt: currentDate,
-            submittedBy: auditUser,
-            submittedDate: currentDate,
-            studentAppeal: application.currentAssessment.studentAppeal,
-            formSubmission: application.currentAssessment.formSubmission,
-          } as StudentAssessment;
-        }
-
-        // If the application which is affected by offering change is not completed
-        // then set the application as cancelled as it cannot be re-assessed.
-        else {
-          application.applicationStatus = ApplicationStatus.Cancelled;
-          application.applicationStatusUpdatedOn = currentDate;
-          cancelledApplicationIds.push(application.id);
-
-          // Updates the current assessment status to cancellation required.
-          application.currentAssessment.studentAssessmentStatus =
-            StudentAssessmentStatus.CancellationRequested;
-          application.currentAssessment.modifier = auditUser;
-          application.currentAssessment.studentAssessmentStatusUpdatedOn =
-            currentDate;
-          application.currentAssessment.updatedAt = currentDate;
-        }
-
-        application.modifier = auditUser;
-        application.updatedAt = currentDate;
-      }
+      ({ applications, cancelledApplicationIds } =
+        await this.prepareOfferingChangeApplications(
+          offeringId,
+          precedingOffering.id,
+          auditUser,
+          currentDate,
+        ));
     } else {
       requestedOffering.offeringStatus = OfferingStatus.ChangeDeclined;
       precedingOffering.offeringStatus = OfferingStatus.Approved;
@@ -1431,7 +1456,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
           cancelledApplicationIds,
         );
         // Save applications with new current assessment or set application status as cancelled on approval.
-        if (applications?.length > 0) {
+        if (applications.length > 0) {
           await transactionalEntityManager
             .getRepository(Application)
             .save(applications);

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import {
   ApplicationService,
+  ApplicationReassessmentService,
   FormService,
   StudentFileService,
   SupportingUserService,
@@ -60,6 +61,7 @@ import {
   providers: [
     SupportingUserService,
     ApplicationService,
+    ApplicationReassessmentService,
     InstitutionService,
     InstitutionUserAuthService,
     BCeIDService,

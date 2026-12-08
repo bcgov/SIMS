@@ -5,7 +5,6 @@ import {
   Not,
   Brackets,
   EntityManager,
-  FindOptionsWhere,
   SelectQueryBuilder,
 } from "typeorm";
 import {
@@ -2320,93 +2319,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
         OFFERING_PROGRAM_YEAR_MISMATCH,
       );
     }
-  }
-
-  /**
-   * Gets application and assessment status details.
-   * @param applicationId application id.
-   * @param options method options:
-   * - `entityManager`: entity manager to be optionally used.
-   * @returns application with assessment details populated.
-   */
-  async getApplicationAssessmentStatusDetails(
-    applicationId: number,
-    options?: { entityManager?: EntityManager },
-  ): Promise<Application> {
-    const [application] = await this.findApplicationsAssessmentStatusDetails(
-      { id: applicationId },
-      options,
-    );
-    return application;
-  }
-
-  /**
-   * Gets current application and assessment status details for the provided application numbers.
-   * @param applicationNumbers the list of application numbers to retrieve the current applications for.
-   * @param options method options:
-   * - `entityManager`: entity manager to be optionally used.
-   * @returns a list of current applications matching the provided application numbers.
-   */
-  async getApplicationsAssessmentStatusDetails(
-    applicationNumbers: string[],
-    options?: { entityManager?: EntityManager },
-  ): Promise<Application[]> {
-    return this.findApplicationsAssessmentStatusDetails(
-      {
-        applicationNumber: In(applicationNumbers),
-        applicationStatus: Not(ApplicationStatus.Edited),
-      },
-      options,
-    );
-  }
-
-  /**
-   * Gets the applications and the related data required to validate and
-   * create a manual reassessment.
-   * @param where application filter. The original assessment filter is always applied.
-   * @param options method options:
-   * - `entityManager`: entity manager to be optionally used.
-   * @returns applications matching the filter.
-   */
-  private async findApplicationsAssessmentStatusDetails(
-    where: FindOptionsWhere<Application>,
-    options?: { entityManager?: EntityManager },
-  ): Promise<Application[]> {
-    const applicationRepo = options?.entityManager
-      ? options.entityManager.getRepository(Application)
-      : this.repo;
-    return applicationRepo.find({
-      select: {
-        id: true,
-        isArchived: true,
-        applicationStatus: true,
-        applicationNumber: true,
-        currentAssessment: {
-          id: true,
-          assessmentDate: true,
-          offering: { id: true },
-          studentAppeal: { id: true },
-          formSubmission: { id: true },
-        },
-        studentAssessments: { studentAssessmentStatus: true },
-        student: { id: true },
-      },
-      relations: {
-        currentAssessment: {
-          offering: true,
-          studentAppeal: true,
-          formSubmission: true,
-        },
-        studentAssessments: true,
-        student: true,
-      },
-      where: {
-        ...where,
-        studentAssessments: {
-          triggerType: AssessmentTriggerType.OriginalAssessment,
-        },
-      },
-    });
   }
 
   /**

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import {
   ApplicationService,
+  ApplicationReassessmentService,
   StudentFileService,
   SupportingUserService,
   DesignationAgreementService,
@@ -211,6 +212,7 @@ import {
     InstitutionRestrictionService,
     SupportingUserService,
     ApplicationService,
+    ApplicationReassessmentService,
     SequenceControlService,
     StudentFileService,
     StudentFileSharedService,

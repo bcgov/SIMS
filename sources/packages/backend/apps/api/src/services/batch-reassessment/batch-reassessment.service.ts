@@ -8,7 +8,7 @@ import {
   StudentAssessmentStatus,
   User,
 } from "@sims/sims-db";
-import { ApplicationService } from "../application/application.service";
+import { ApplicationReassessmentService } from "../application/application-reassessment.service";
 import { DataSource, Repository } from "typeorm";
 import {
   BatchReassessmentApplicationOutcome,
@@ -52,7 +52,7 @@ export class BatchReassessmentService {
     private readonly batchReassessmentRepo: Repository<BatchReassessment>,
     @InjectRepository(BatchReassessmentApplication)
     private readonly batchReassessmentApplicationRepo: Repository<BatchReassessmentApplication>,
-    private readonly applicationService: ApplicationService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
     private readonly sequenceService: SequenceControlService,
     private readonly studentAssessmentService: StudentAssessmentService,
     private readonly noteSharedService: NoteSharedService,
@@ -284,7 +284,7 @@ export class BatchReassessmentService {
               BATCH_REASSESSMENT_CHUNK_SIZE,
             );
             const applications =
-              await this.applicationService.getApplicationsAssessmentStatusDetails(
+              await this.applicationReassessmentService.getApplicationsAssessmentStatusDetails(
                 applicationNumberChunk,
                 { entityManager },
               );

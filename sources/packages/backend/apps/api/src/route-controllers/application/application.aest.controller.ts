@@ -8,7 +8,10 @@ import {
   ParseIntPipe,
   Query,
 } from "@nestjs/common";
-import { ApplicationService } from "../../services";
+import {
+  ApplicationReassessmentService,
+  ApplicationService,
+} from "../../services";
 import BaseController from "../BaseController";
 import {
   ApplicationAssessmentStatusDetailsAPIOutDTO,
@@ -39,6 +42,7 @@ import { ApplicationStatus } from "@sims/sims-db";
 export class ApplicationAESTController extends BaseController {
   constructor(
     private readonly applicationService: ApplicationService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
     private readonly applicationControllerService: ApplicationControllerService,
   ) {
     super();
@@ -115,7 +119,7 @@ export class ApplicationAESTController extends BaseController {
     @Param("applicationId", ParseIntPipe) applicationId: number,
   ): Promise<ApplicationAssessmentStatusDetailsAPIOutDTO> {
     const application =
-      await this.applicationService.getApplicationAssessmentStatusDetails(
+      await this.applicationReassessmentService.getApplicationAssessmentStatusDetails(
         applicationId,
       );
     if (!application) {
