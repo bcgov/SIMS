@@ -188,18 +188,18 @@
           </v-row>
           <v-row density="compact"
             ><v-col>
-              <v-combobox
+              <v-select
                 density="compact"
                 label="Country"
                 variant="outlined"
-                :items="['CANADA', 'Other']"
-                v-model="formModel.country"
+                :items="SELECTED_COUNTRY_OPTIONS"
+                v-model="formModel.selectedCountry"
                 hide-details
               />
             </v-col>
             <v-col
               ><v-select
-                v-if="formModel.country === 'CANADA'"
+                v-if="isCountryCanada"
                 :readonly="readOnly"
                 v-model="formModel.provinceCode"
                 :items="provinceLookup"
@@ -216,7 +216,7 @@
                 density="compact"
                 label="Other country"
                 variant="outlined"
-                v-model="formModel.otherCountry"
+                v-model="formModel.otherSelectedCountry"
                 :rules="[
                   (v: string) => checkNullOrEmptyRule(v, 'Other country'),
                 ]"
@@ -429,13 +429,22 @@ import {
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import { SystemLookupConfigurationService } from "@/services/SystemLookupConfigurationService";
 import { SystemLookupCategory } from "@/types";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { VForm } from "vuetify/components";
 import MonthPicker from "@/components/generic/MonthPicker.vue";
 const returnedLoanEventForm = ref({} as VForm);
+enum SelectedCountry {
+  CANADA = "CANADA",
+  OTHER = "Other",
+}
+const SELECTED_COUNTRY_OPTIONS = [
+  { title: "Canada", value: SelectedCountry.CANADA },
+  { title: "Other", value: SelectedCountry.OTHER },
+];
 const formModel = ref(
   {} as ReturnedLoanEventAPIOutDTO & {
-    otherCountry?: string;
+    selectedCountry?: string;
+    otherSelectedCountry?: string;
     studyEndMonthValue?: string;
   },
 );
@@ -455,6 +464,9 @@ const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const isLookupLoaded = ref(false);
+const isCountryCanada = computed(
+  () => formModel.value.selectedCountry === SelectedCountry.CANADA,
+);
 
 /**
  * Load lookup values for returned loan reasons and customer gender.
@@ -487,18 +499,38 @@ const loadLookup = async (): Promise<void> => {
  */
 const loadReturnedLoanEvent = async (): Promise<void> => {
   try {
-    formModel.value =
+    const returnedLoanEvent =
       await ReturnedLoanEventService.shared.getReturnedLoanEvent(
         props.returnedLoanEventId,
       );
-    formModel.value.studyEndMonthValue = getYearAndMonth(
-      formModel.value.studyEndMonth!,
-    );
+
+    formModel.value = {
+      ...returnedLoanEvent,
+      ...getSelectedCountryValues(returnedLoanEvent.country),
+      studyEndMonthValue: returnedLoanEvent.studyEndMonth
+        ? getYearAndMonth(returnedLoanEvent.studyEndMonth)
+        : undefined,
+    };
   } catch {
     snackBar.error("Unexpected error while loading program data.");
   } finally {
     loading.value = false;
   }
+};
+
+/**
+ * Get the selected country based on the provided country string.
+ * @param country The country string to determine the selected country.
+ */
+const getSelectedCountryValues = (
+  country?: string,
+): { selectedCountry?: SelectedCountry; otherSelectedCountry?: string } => {
+  if (country === SelectedCountry.CANADA) {
+    return { selectedCountry: SelectedCountry.CANADA };
+  }
+  return country
+    ? { selectedCountry: SelectedCountry.OTHER, otherSelectedCountry: country }
+    : {};
 };
 
 watch(
