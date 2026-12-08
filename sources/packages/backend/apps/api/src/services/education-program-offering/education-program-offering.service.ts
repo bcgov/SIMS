@@ -90,9 +90,6 @@ import {
 
 @Injectable()
 export class EducationProgramOfferingService extends RecordDataModelService<EducationProgramOffering> {
-  private static readonly CANCELLABLE_APPLICATION_STATUSES: readonly ApplicationStatus[] =
-    [ApplicationStatus.Submitted, ApplicationStatus.InProgress];
-
   constructor(
     private readonly dataSource: DataSource,
     private readonly offeringValidationService: EducationProgramOfferingValidationService,
@@ -1314,18 +1311,13 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         {
           isArchived: false,
           applicationStatus: Not(
-            Any([
-              ApplicationStatus.Cancelled,
-              ApplicationStatus.Edited,
-              ApplicationStatus.Draft,
-            ]),
+            Any([ApplicationStatus.Cancelled, ApplicationStatus.Edited]),
           ),
           currentAssessment: { offering: { id: precedingOfferingId } },
         },
       );
     for (const application of impactedApplications) {
       const currentAssessment = application.currentAssessment;
-      const [originalAssessment] = application.studentAssessments;
       // Keep the original assessment outside the save cascade; it is loaded only for validation.
       const applicationToSave = {
         id: application.id,
@@ -1346,13 +1338,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
           studentAppeal: currentAssessment.studentAppeal,
           formSubmission: currentAssessment.formSubmission,
         } as StudentAssessment;
-      } else if (
-        EducationProgramOfferingService.CANCELLABLE_APPLICATION_STATUSES.includes(
-          application.applicationStatus,
-        ) &&
-        originalAssessment?.studentAssessmentStatus !==
-          StudentAssessmentStatus.Completed
-      ) {
+      } else {
         // Prepare the application for cancellation.
         applicationToSave.applicationStatus = ApplicationStatus.Cancelled;
         applicationToSave.applicationStatusUpdatedOn = currentDate;
@@ -1362,9 +1348,6 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         currentAssessment.studentAssessmentStatusUpdatedOn = currentDate;
         currentAssessment.updatedAt = currentDate;
         cancelledApplicationIds.push(application.id);
-      } else {
-        // Applications that do not meet the criteria for reassessment or cancellation are skipped.
-        continue;
       }
 
       applications.push(applicationToSave);
