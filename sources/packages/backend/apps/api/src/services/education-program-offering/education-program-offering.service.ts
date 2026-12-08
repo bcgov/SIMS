@@ -1269,29 +1269,6 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
   }
 
   /**
-   * Loads the assessment details needed to handle an offering change.
-   * @param precedingOfferingId ID of the offering being replaced.
-   * @returns Impacted applications with the original and current assessment details used for validation.
-   */
-  private getApplicationsToSubmitReassessment(
-    precedingOfferingId: number,
-  ): Promise<Application[]> {
-    return this.applicationReassessmentService.findApplicationsAssessmentStatusDetails(
-      {
-        isArchived: false,
-        applicationStatus: Not(
-          Any([
-            ApplicationStatus.Cancelled,
-            ApplicationStatus.Edited,
-            ApplicationStatus.Draft,
-          ]),
-        ),
-        currentAssessment: { offering: { id: precedingOfferingId } },
-      },
-    );
-  }
-
-  /**
    * Checks whether an impacted application can be reassessed without blocking the offering approval.
    * @param application Application with assessment details loaded.
    * @returns Whether the application is eligible for reassessment.
@@ -1333,7 +1310,19 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     const applications: Application[] = [];
     const cancelledApplicationIds: number[] = [];
     const impactedApplications =
-      await this.getApplicationsToSubmitReassessment(precedingOfferingId);
+      await this.applicationReassessmentService.findApplicationsAssessmentStatusDetails(
+        {
+          isArchived: false,
+          applicationStatus: Not(
+            Any([
+              ApplicationStatus.Cancelled,
+              ApplicationStatus.Edited,
+              ApplicationStatus.Draft,
+            ]),
+          ),
+          currentAssessment: { offering: { id: precedingOfferingId } },
+        },
+      );
     for (const application of impactedApplications) {
       const currentAssessment = application.currentAssessment;
       const [originalAssessment] = application.studentAssessments;
