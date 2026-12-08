@@ -1,5 +1,6 @@
 import { ProgramDataAdaptation } from "@sims/sims-db";
 import { EducationProgramDataAdaptationService } from "../../education-program-data-adaptation.service";
+import { ProgramDataAdaptationConfiguration } from "../../education-program-data-adaptation.models";
 
 describe("EducationProgramDataAdaptationService-adaptProgramData", () => {
   const PROGRAM_DATA = {
@@ -131,11 +132,7 @@ describe("EducationProgramDataAdaptationService-adaptProgramData", () => {
   function createConfiguration(
     programDataAdaptation: ProgramDataAdaptation,
     options?: { configurationId?: number; updatedAt?: Date },
-  ): {
-    configurationId: number;
-    updatedAt: Date;
-    programDataAdaptation: ProgramDataAdaptation;
-  } {
+  ): ProgramDataAdaptationConfiguration {
     return {
       configurationId: options?.configurationId ?? 1,
       updatedAt: options?.updatedAt ?? new Date("2026-01-01T00:00:00Z"),

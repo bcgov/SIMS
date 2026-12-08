@@ -133,7 +133,6 @@ export class EducationProgramControllerService {
     const sourceConfigurationId =
       options?.programDataSource?.programConfigurationId;
     if (
-      programData &&
       sourceConfigurationId &&
       sourceConfigurationId !== configuration.configurationId
     ) {

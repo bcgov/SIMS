@@ -40,8 +40,10 @@ export class EducationProgramConfiguration extends BaseModel {
   validationSchema: unknown;
 
   /**
-   * Adaptation applied to the program data saved with another configuration
-   * before it is used with this configuration.
+   * Adaptation applied to program data saved with another configuration
+   * before the data is used with this configuration.
+   * Currently, it adapts program data from a previous configuration, which
+   * is not necessarily the immediately preceding one.
    * An empty object means no adaptation.
    */
   @Column({

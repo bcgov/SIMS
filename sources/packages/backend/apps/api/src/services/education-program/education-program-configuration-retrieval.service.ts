@@ -65,7 +65,7 @@ export class EducationProgramConfigurationRetrievalService {
    * @param institutionId ID of the institution requesting the configuration.
    * @param programConfigurationCriteria the criteria to retrieve the program configuration,
    * based on the required configuration.
-   * @returns the program configuration including context, visual schema, and validation schema,
+   * @returns the program configuration including context, visual schema, validation schema,
    * and program data adaptation.
    */
   async getEducationProgramConfiguration(
