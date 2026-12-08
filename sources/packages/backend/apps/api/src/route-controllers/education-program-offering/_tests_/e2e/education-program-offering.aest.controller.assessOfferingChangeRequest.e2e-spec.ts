@@ -660,14 +660,15 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       shouldReassess: true,
     },
     {
-      scenario: "skip an application with an uncalculated current reassessment",
+      scenario:
+        "cancel an application with an uncalculated current reassessment",
       hasDate: false,
       isArchived: false,
       originalStatus: StudentAssessmentStatus.Completed,
       shouldReassess: false,
     },
     {
-      scenario: "skip an application with an incomplete original assessment",
+      scenario: "cancel an application with an incomplete original assessment",
       hasDate: true,
       isArchived: false,
       originalStatus: StudentAssessmentStatus.InProgress,
@@ -678,7 +679,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       hasDate: true,
       isArchived: true,
       originalStatus: StudentAssessmentStatus.Completed,
-      shouldReassess: false,
+      shouldReassess: null,
     },
   ])("Should $scenario.", async (options) => {
     // Arrange
@@ -741,6 +742,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         applicationStatus: true,
         currentAssessment: {
           id: true,
+          studentAssessmentStatus: true,
           triggerType: true,
           offering: { id: true },
         },
@@ -748,22 +750,37 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       relations: { currentAssessment: { offering: true } },
       where: { id: application.id },
     });
-    expect(reassessedApplication.applicationStatus).toBe(
-      ApplicationStatus.Completed,
-    );
-    expect(cancelApplicationScopedFormSubmissionsSpy).not.toHaveBeenCalled();
-    if (!shouldReassess) {
+
+    if (shouldReassess) {
+      // Should be reassessed and have the offering change applied.
+      expect(reassessedApplication.applicationStatus).toBe(
+        ApplicationStatus.Completed,
+      );
+      expect(reassessedApplication.currentAssessment.triggerType).toBe(
+        AssessmentTriggerType.OfferingChange,
+      );
+      expect(reassessedApplication.currentAssessment.offering.id).toBe(
+        requestedOffering.id,
+      );
+    } else if (shouldReassess === false) {
+      // Should be cancelled and have the student assessment status set to cancellation requested.
+      expect(reassessedApplication.applicationStatus).toBe(
+        ApplicationStatus.Cancelled,
+      );
+      expect(
+        reassessedApplication.currentAssessment.studentAssessmentStatus,
+      ).toBe(StudentAssessmentStatus.CancellationRequested);
+
+      expect(cancelApplicationScopedFormSubmissionsSpy).toHaveBeenCalledTimes(
+        1,
+      );
+    } else {
+      // Should skip reassessment and keep the current assessment as is.
+      // e.g. Archived.
       expect(reassessedApplication.currentAssessment.id).toBe(
         currentReassessment.id,
       );
-      return;
     }
-    expect(reassessedApplication.currentAssessment.triggerType).toBe(
-      AssessmentTriggerType.OfferingChange,
-    );
-    expect(reassessedApplication.currentAssessment.offering.id).toBe(
-      requestedOffering.id,
-    );
   });
 
   afterAll(async () => {
