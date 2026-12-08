@@ -1,0 +1,2 @@
+ALTER TABLE sims.education_programs_configurations
+DROP COLUMN program_data_adaptation;

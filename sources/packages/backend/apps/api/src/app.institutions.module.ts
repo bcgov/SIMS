@@ -53,6 +53,7 @@ import {
   EducationProgramManagerService,
   EducationProgramDataValidationService,
   DataValidationSchemaCache,
+  EducationProgramDataAdaptationService,
   UniqueSABCValidator,
 } from "./services";
 import {
@@ -185,6 +186,7 @@ import {
     EducationProgramService,
     EducationProgramDataValidationService,
     DataValidationSchemaCache,
+    EducationProgramDataAdaptationService,
     UniqueSABCValidator,
     EducationProgramSaveService,
     EducationProgramConfigurationRetrievalService,

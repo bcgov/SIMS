@@ -8,6 +8,7 @@ import {
   EducationProgramService,
   InstitutionUserAuthorizations,
   EducationProgramConfigurationRetrievalService,
+  EducationProgramDataAdaptationService,
   ProgramConfigurationCriteria,
   RequiredProgramConfiguration,
 } from "../../services";
@@ -33,6 +34,7 @@ export class EducationProgramControllerService {
     private readonly programService: EducationProgramService,
     private readonly educationProgramConfigurationRetrievalService: EducationProgramConfigurationRetrievalService,
     private readonly institutionService: InstitutionService,
+    private readonly educationProgramDataAdaptationService: EducationProgramDataAdaptationService,
   ) {}
 
   /**
@@ -65,7 +67,7 @@ export class EducationProgramControllerService {
           RequiredProgramConfiguration.ProgramAssociatedConfiguration,
         programId,
       },
-      { overrideProgramData: program.programData },
+      { programDataSource: { programData: program.programData } },
     );
     return {
       id: program.id,
@@ -102,14 +104,24 @@ export class EducationProgramControllerService {
    * @param programConfigurationCriteria the criteria to retrieve the program configuration,
    * based on the required configuration.
    * @param options additional options for retrieving the configuration.
-   * - `overrideProgramData` optional program data that should override the default configuration.
+   * - `programDataSource` optional program data to be returned with the configuration.
+   *   - `programData` program data to be returned.
+   *   - `programConfigurationId` ID of the configuration the program data was saved with.
+   *   Required only when the retrieved configuration can be different from the one the
+   *   program data was saved with (e.g. renewal or update). When provided and different
+   *   from the retrieved configuration, the program data is adapted to the retrieved
+   *   configuration using its program data adaptation. When not provided, the program
+   *   data is returned as is.
    * @returns the education program configuration, including dynamic program data, visual schema, and validation schema.
    */
   async getEducationProgramConfiguration(
     institutionId: number,
     programConfigurationCriteria: ProgramConfigurationCriteria,
     options?: {
-      overrideProgramData?: Record<string, unknown>;
+      programDataSource?: {
+        programData: Record<string, unknown>;
+        programConfigurationId?: number;
+      };
     },
   ): Promise<EducationProgramConfigurationAPIOutDTO> {
     const configuration =
@@ -117,6 +129,19 @@ export class EducationProgramControllerService {
         institutionId,
         programConfigurationCriteria,
       );
+    let programData = options?.programDataSource?.programData;
+    const sourceConfigurationId =
+      options?.programDataSource?.programConfigurationId;
+    if (
+      sourceConfigurationId &&
+      sourceConfigurationId !== configuration.configurationId
+    ) {
+      programData =
+        await this.educationProgramDataAdaptationService.adaptProgramData(
+          configuration,
+          programData,
+        );
+    }
     return {
       configurationId: configuration.configurationId,
       programYearId: configuration.programYearId,
@@ -124,7 +149,7 @@ export class EducationProgramControllerService {
       hasActiveProgramYearConfiguration:
         configuration.hasActiveProgramYearConfiguration,
       programData: {
-        ...options?.overrideProgramData,
+        ...programData,
         context: {
           isFullUpdateRestricted: configuration.context.isFullUpdateRestricted,
           isBCPrivate: configuration.context.isBCPrivate,

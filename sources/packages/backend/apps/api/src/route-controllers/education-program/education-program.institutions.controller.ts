@@ -515,7 +515,12 @@ export class EducationProgramInstitutionsController extends BaseController {
             RequiredProgramConfiguration.NextProgramYearActiveConfiguration,
           currentProgramYearId: program.programConfiguration.programYear.id,
         },
-        { overrideProgramData: program.programData },
+        {
+          programDataSource: {
+            programData: program.programData,
+            programConfigurationId: program.programConfiguration.id,
+          },
+        },
       );
     } catch (error: unknown) {
       if (
@@ -579,7 +584,12 @@ export class EducationProgramInstitutionsController extends BaseController {
             RequiredProgramConfiguration.ProgramAssociatedConfigurationForUpdate,
           programId: program.id,
         },
-        { overrideProgramData: program.programData },
+        {
+          programDataSource: {
+            programData: program.programData,
+            programConfigurationId: program.programConfiguration.id,
+          },
+        },
       );
     } catch (error: unknown) {
       if (
