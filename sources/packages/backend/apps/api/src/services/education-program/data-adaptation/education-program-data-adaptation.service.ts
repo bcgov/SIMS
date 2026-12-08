@@ -40,33 +40,23 @@ export class EducationProgramDataAdaptationService {
       return programData;
     }
     const adaptation = this.getCompiledAdaptation(configuration);
-    // All the expressions are evaluated against the original program data, hence they
-    // are independent of each other. The evaluation is CPU bound, so no performance is
-    // gained by awaiting them together; it only avoids awaiting inside a loop.
-    const results = await Promise.all(
-      adaptation.properties.map(({ property, expression }) =>
-        this.evaluateExpression(
-          property,
-          expression,
-          programData,
-          configuration.configurationId,
-        ),
-      ),
-    );
     const adaptedProgramData = { ...programData };
-    adaptation.properties.forEach(({ property }, index) => {
-      const result = results[index];
+    for (const { property, expression } of adaptation.properties) {
+      // Expressions are evaluated against the original program data, not the adapted one,
+      // hence they are independent of each other and of the evaluation order.
+      // The evaluation is CPU bound, hence there is no gain in awaiting the expressions together.
+      const result = await this.evaluateExpression(
+        property,
+        expression,
+        programData,
+        configuration.configurationId,
+      );
       if (result === undefined) {
         delete adaptedProgramData[property];
-      } else if (result !== null && typeof result === "object") {
-        // JSONata creates objects without prototype (Object.create(null)) and arrays
-        // with additional internal properties (e.g. sequence). The program data is
-        // persisted as JSON, hence normalize the result to plain JSON values.
-        adaptedProgramData[property] = JSON.parse(JSON.stringify(result));
       } else {
         adaptedProgramData[property] = result;
       }
-    });
+    }
     return adaptedProgramData;
   }
 
@@ -76,7 +66,8 @@ export class EducationProgramDataAdaptationService {
    * @param expression compiled expression, or null when the property must be removed.
    * @param programData original program data.
    * @param configurationId ID of the configuration defining the adaptation.
-   * @returns the expression result, or undefined when the property must be removed.
+   * @returns the expression result normalized to plain JSON values, or undefined
+   * when the property must be removed.
    */
   private async evaluateExpression(
     property: string,
@@ -87,14 +78,22 @@ export class EducationProgramDataAdaptationService {
     if (!expression) {
       return undefined;
     }
+    let result: unknown;
     try {
-      return await expression.evaluate(programData);
+      result = await expression.evaluate(programData);
     } catch (error: unknown) {
       throw new Error(
         `There was an error while executing the program data adaptation for the property '${property}' of the program configuration ${configurationId}.`,
         { cause: error },
       );
     }
+    if (result !== null && typeof result === "object") {
+      // JSONata creates objects without prototype (Object.create(null)) and arrays
+      // with additional internal properties (e.g. sequence). The program data is
+      // persisted as JSON, hence normalize the result to plain JSON values.
+      return JSON.parse(JSON.stringify(result));
+    }
+    return result;
   }
 
   /**
@@ -119,11 +118,11 @@ export class EducationProgramDataAdaptationService {
     }
     const properties = Object.entries(configuration.programDataAdaptation).map(
       ([property, expression]) => {
-        if (expression === null) {
-          return { property, expression: null };
-        }
         try {
-          return { property, expression: jsonata(expression) };
+          return {
+            property,
+            expression: expression === null ? null : jsonata(expression),
+          };
         } catch (error: unknown) {
           throw new Error(
             `There was an error while compiling the program data adaptation for the property '${property}' of the program configuration ${configuration.configurationId}.`,
