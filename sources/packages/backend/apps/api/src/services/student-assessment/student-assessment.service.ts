@@ -11,6 +11,7 @@ import {
   NoteType,
 } from "@sims/sims-db";
 import { Brackets, DataSource } from "typeorm";
+import { ApplicationReassessmentService } from "../application/application-reassessment.service";
 import { CustomNamedError } from "@sims/utilities";
 import {
   ASSESSMENT_CANNOT_BE_ACCEPTED_DUE_TO_INSTITUTION_RESTRICTION,
@@ -18,7 +19,6 @@ import {
   ASSESSMENT_NOT_FOUND,
 } from "./student-assessment.constants";
 import { NoteSharedService, RestrictionSharedService } from "@sims/services";
-import { ApplicationService } from "../../services";
 import { ECertPreValidationService } from "@sims/integrations/services/disbursement-schedule/e-cert-calculation";
 import {
   AcceptAssessmentEvaluationResult,
@@ -33,7 +33,7 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
   constructor(
     private readonly dataSource: DataSource,
     private readonly noteSharedService: NoteSharedService,
-    private readonly applicationService: ApplicationService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
     private readonly eCertPreValidationService: ECertPreValidationService,
     private readonly restrictionSharedService: RestrictionSharedService,
   ) {
@@ -343,12 +343,12 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
   ): Promise<StudentAssessment> {
     return this.dataSource.transaction(async (transactionalEntityManager) => {
       const application =
-        await this.applicationService.getApplicationAssessmentStatusDetails(
+        await this.applicationReassessmentService.getApplicationAssessmentStatusDetails(
           applicationId,
           { entityManager: transactionalEntityManager },
         );
 
-      this.applicationService.validateReassessment(application);
+      this.applicationReassessmentService.validateReassessment(application);
 
       await this.noteSharedService.createStudentNote(
         application.student.id,
@@ -384,7 +384,7 @@ export class StudentAssessmentService extends RecordDataModelService<StudentAsse
     note: string,
     userId: number,
   ): BatchManualReassessmentResult {
-    this.applicationService.validateReassessment(application);
+    this.applicationReassessmentService.validateReassessment(application);
     return {
       application: this.buildManualReassessmentApplication(application, userId),
       note: {

@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import {
   RecordDataModelService,
   EducationProgramOffering,
@@ -75,7 +75,7 @@ import {
   OfferingActionType,
 } from "./education-program-offering-validation.models";
 import { EducationProgramOfferingValidationService } from "./education-program-offering-validation.service";
-import { ApplicationService } from "../application/application.service";
+import { ApplicationReassessmentService } from "../application/application-reassessment.service";
 import { INVALID_OPERATION_IN_THE_CURRENT_STATUS } from "@sims/services/constants";
 import { LoggerService } from "@sims/utilities/logger";
 import {
@@ -101,8 +101,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     private readonly userService: UserService,
     private readonly formSubmissionCancellationService: FormSubmissionCancellationService,
     private readonly logger: LoggerService,
-    @Inject(forwardRef(() => ApplicationService))
-    private readonly applicationService: ApplicationService,
+    private readonly applicationReassessmentService: ApplicationReassessmentService,
   ) {
     super(dataSource.getRepository(EducationProgramOffering));
   }
@@ -1274,11 +1273,11 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
    * @param precedingOfferingId ID of the offering being replaced.
    * @returns Impacted applications with the original and current assessment details used for validation.
    */
-  private async getApplicationsToSubmitReassessment(
+  private getApplicationsToSubmitReassessment(
     precedingOfferingId: number,
   ): Promise<Application[]> {
-    const applications =
-      await this.applicationService.findApplicationsAssessmentStatusDetails({
+    return this.applicationReassessmentService.findApplicationsAssessmentStatusDetails(
+      {
         isArchived: false,
         applicationStatus: Not(
           Any([
@@ -1288,15 +1287,8 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
           ]),
         ),
         currentAssessment: { offering: { id: precedingOfferingId } },
-      });
-    // Keep applications without an original assessment so the approval can still handle them.
-    for (const application of applications) {
-      application.studentAssessments = application.studentAssessments.filter(
-        ({ triggerType }) =>
-          triggerType === AssessmentTriggerType.OriginalAssessment,
-      );
-    }
-    return applications;
+      },
+    );
   }
 
   /**
@@ -1308,7 +1300,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     application: Application,
   ): boolean {
     try {
-      this.applicationService.validateReassessment(application);
+      this.applicationReassessmentService.validateReassessment(application);
       return true;
     } catch (error: unknown) {
       if (
