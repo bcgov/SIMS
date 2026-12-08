@@ -86,4 +86,63 @@ export class ReturnedLoanEventService {
       count,
     };
   }
+
+  /**
+   * Gets the returned loan event details.
+   * @param id returned loan event ID.
+   * @returns the returned loan event details, or null when not found.
+   */
+  async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEvent | null> {
+    return this.returnedLoanEventRepo.findOne({
+      select: {
+        id: true,
+        fileName: true,
+        fileCreationDate: true,
+        returnReason: true,
+        sin: true,
+        lastName: true,
+        firstName: true,
+        middleNames: true,
+        dateOfBirth: true,
+        gender: true,
+        email: true,
+        addressName: true,
+        addressLine1: true,
+        addressLine2: true,
+        city: true,
+        country: true,
+        provinceCode: true,
+        postalZipCode: true,
+        homePhone: true,
+        otherPhone: true,
+        addressEffectiveDate: true,
+        addressEndDate: true,
+        loanType: true,
+        loanAgreementType: true,
+        issuingProvince: true,
+        educationInstitutionCode: true,
+        loanClass: true,
+        loanIdentificationDivisionCode: true,
+        loanIdentificationLoanNumber: true,
+        contractNumber: true,
+        consolidationDate: true,
+        eventDate: true,
+        acknowledgmentDate: true,
+        calculatedLimitationStartDate: true,
+        reviewThresholdDate: true,
+        originalDueDate: true,
+        studyEndMonth: true,
+        originalBalance: true,
+        totalPrincipalOutstanding: true,
+        accruedInterest: true,
+        totalReturnedAmount: true,
+        interestOwingFromDate: true,
+        interestOwingToDate: true,
+        interestRateType: true,
+        fixedInterestRate: true,
+        variableInterestSpread: true,
+      },
+      where: { id },
+    });
+  }
 }

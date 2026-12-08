@@ -2,6 +2,7 @@ import { getPaginationQueryString } from "@/helpers";
 import HttpBaseClient from "@/services/http/common/HttpBaseClient";
 import {
   PaginatedResultsAPIOutDTO,
+  ReturnedLoanEventAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
 } from "@/services/http/dto";
 import { PaginationOptions } from "@/types";
@@ -20,5 +21,16 @@ export class ReturnedLoanEventApi extends HttpBaseClient {
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     const url = `returned-loan-event/pending?${getPaginationQueryString(paginationOptions)}`;
     return this.getCall(this.addClientRoot(url));
+  }
+
+  /**
+   * Gets the returned loan event details.
+   * @param id returned loan event ID.
+   * @returns returned loan event details.
+   */
+  async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEventAPIOutDTO> {
+    return this.getCall<ReturnedLoanEventAPIOutDTO>(
+      this.addClientRoot(`returned-loan-event/${id}`),
+    );
   }
 }

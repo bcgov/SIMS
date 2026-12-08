@@ -49,6 +49,15 @@ export function useFormatters() {
   };
 
   /**
+   * Get the year and month of a date.
+   * @param date date to be formatted.
+   * @returns formatted date string in the format YYYY-MM.
+   */
+  const getYearAndMonth = (date: Date | string): string => {
+    return dayjs(date).format("YYYY-MM");
+  };
+
+  /**
    * Get the date hour and minute of a date/time or string.
    * @param date date/time or string to have the date extracted.
    * @returns date only string in ISO format YYYY-MM-DD, if a date is provided.
@@ -486,5 +495,6 @@ export function useFormatters() {
     currencyFormatter,
     isLessThanGivenWeeks,
     parseApplicationNumbers,
+    getYearAndMonth,
   };
 }

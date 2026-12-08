@@ -1,6 +1,7 @@
 import ApiClient from "@/services/http/ApiClient";
 import {
   PaginatedResultsAPIOutDTO,
+  ReturnedLoanEventAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
 } from "@/services/http/dto";
 import { PaginationOptions } from "@/types";
@@ -27,5 +28,14 @@ export class ReturnedLoanEventService {
     return ApiClient.ReturnedLoanEvent.getPendingReturnedLoanEvents(
       paginationOptions,
     );
+  }
+
+  /**
+   * Gets the returned loan event details.
+   * @param id returned loan event ID.
+   * @returns returned loan event details.
+   */
+  async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEventAPIOutDTO> {
+    return ApiClient.ReturnedLoanEvent.getReturnedLoanEvent(id);
   }
 }

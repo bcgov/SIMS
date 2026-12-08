@@ -41,8 +41,25 @@ export function useRules() {
     return checkLengthRule(email, EMAIL_MAX_LENGTH, "Email");
   };
 
-  const checkEmailValidationRule = (email: string) => {
-    return isEmail(email) ? true : "Email is invalid.";
+  /**
+   * Check if an email address is valid.
+   * @param email email address to be validated.
+   * @param fieldName friendly field name to be added to the validation message.
+   * @param isRequiredField whether the email field is required.
+   * @returns true if the email is valid, otherwise a validation message.
+   */
+  const checkEmailValidationRule = (
+    email: string,
+    fieldName = "Email",
+    isRequiredField = true,
+  ) => {
+    if (email) {
+      return isEmail(email) ? true : `${fieldName} is invalid.`;
+    }
+    if (!isRequiredField) {
+      return true;
+    }
+    return `${fieldName} is required.`;
   };
 
   const checkLengthRule = (
