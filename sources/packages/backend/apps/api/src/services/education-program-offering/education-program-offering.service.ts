@@ -1319,15 +1319,19 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
    * @param precedingOfferingId ID of the offering that applications currently reference.
    * @param auditUser User approving the offering change.
    * @param currentDate Date of the approval.
-   * @returns Only applications that will be reassessed or cancelled.
+   * @returns Application updates to save and IDs of applications being cancelled.
    */
   private async prepareOfferingChangeApplications(
     offeringId: number,
     precedingOfferingId: number,
     auditUser: User,
     currentDate: Date,
-  ): Promise<Application[]> {
+  ): Promise<{
+    applications: Application[];
+    cancelledApplicationIds: number[];
+  }> {
     const applications: Application[] = [];
+    const cancelledApplicationIds: number[] = [];
     const impactedApplications =
       await this.getApplicationsToSubmitReassessment(precedingOfferingId);
     for (const application of impactedApplications) {
@@ -1368,6 +1372,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         currentAssessment.modifier = auditUser;
         currentAssessment.studentAssessmentStatusUpdatedOn = currentDate;
         currentAssessment.updatedAt = currentDate;
+        cancelledApplicationIds.push(application.id);
       } else {
         // Applications that do not meet the criteria for reassessment or cancellation are skipped.
         continue;
@@ -1375,7 +1380,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
 
       applications.push(applicationToSave);
     }
-    return applications;
+    return { applications, cancelledApplicationIds };
   }
 
   /**
@@ -1423,27 +1428,22 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
     precedingOffering.updatedAt = currentDate;
     precedingOffering.assessedBy = auditUser;
     precedingOffering.assessedDate = currentDate;
-    const isApproved = offeringStatus === OfferingStatus.Approved;
-    requestedOffering.offeringStatus = isApproved
-      ? OfferingStatus.Approved
-      : OfferingStatus.ChangeDeclined;
-    precedingOffering.offeringStatus = isApproved
-      ? OfferingStatus.ChangeOverwritten
-      : OfferingStatus.Approved;
-    const applications = isApproved
-      ? await this.prepareOfferingChangeApplications(
+    let applications: Application[] = [];
+    let cancelledApplicationIds: number[] = [];
+    if (offeringStatus === OfferingStatus.Approved) {
+      requestedOffering.offeringStatus = OfferingStatus.Approved;
+      precedingOffering.offeringStatus = OfferingStatus.ChangeOverwritten;
+      ({ applications, cancelledApplicationIds } =
+        await this.prepareOfferingChangeApplications(
           offeringId,
           precedingOffering.id,
           auditUser,
           currentDate,
-        )
-      : [];
-    const cancelledApplicationIds = applications
-      .filter(
-        ({ applicationStatus }) =>
-          applicationStatus === ApplicationStatus.Cancelled,
-      )
-      .map(({ id }) => id);
+        ));
+    } else {
+      requestedOffering.offeringStatus = OfferingStatus.ChangeDeclined;
+      precedingOffering.offeringStatus = OfferingStatus.Approved;
+    }
 
     try {
       await this.dataSource.transaction(async (transactionalEntityManager) => {
