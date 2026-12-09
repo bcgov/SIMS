@@ -23,7 +23,11 @@ import {
 } from "./models/returned-loan-event.dto";
 import { ReturnedLoanEventService } from "../../services";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
-import { ReturnedLoanEventStatus, SystemLookupCategory } from "@sims/sims-db";
+import {
+  ReturnedLoanEventStatus,
+  ReturnedLoanInterestRateType,
+  SystemLookupCategory,
+} from "@sims/sims-db";
 
 /**
  * Provides AEST endpoints for the returned loan events.
@@ -90,6 +94,7 @@ export class ReturnedLoanEventAESTController extends BaseController {
     return {
       fileName: returnedLoanEvent.fileName,
       fileCreationDate: returnedLoanEvent.fileCreationDate,
+      eventStatus: returnedLoanEvent.eventStatus,
       returnReason: returnedLoanEvent.returnReason,
       sin: returnedLoanEvent.sin,
       lastName: returnedLoanEvent.lastName,
@@ -133,7 +138,8 @@ export class ReturnedLoanEventAESTController extends BaseController {
       totalReturnedAmount: returnedLoanEvent.totalReturnedAmount,
       interestOwingFromDate: returnedLoanEvent.interestOwingFromDate,
       interestOwingToDate: returnedLoanEvent.interestOwingToDate,
-      interestRateType: returnedLoanEvent.interestRateType,
+      interestRateType:
+        returnedLoanEvent.interestRateType?.trim() as ReturnedLoanInterestRateType,
       fixedInterestRate: returnedLoanEvent.fixedInterestRate,
       variableInterestSpread: returnedLoanEvent.variableInterestSpread,
     };

@@ -20,6 +20,27 @@ export function useRules() {
     return "SIN is required.";
   };
 
+  /**
+   * Check if a SIN is valid.
+   * @param sin SIN value to be validated.
+   * @param fieldName Friendly field name to be used in validation messages.
+   * @param isRequiredField Whether the SIN field is required.
+   * @returns True if the SIN is valid, otherwise a validation message.
+   */
+  const checkValidSINRule = (
+    sin: string,
+    fieldName = "SIN",
+    isRequiredField = true,
+  ) => {
+    if (sin) {
+      return isSINValid(sin) || `${fieldName} is invalid.`;
+    }
+    if (!isRequiredField) {
+      return true;
+    }
+    return `${fieldName} is required.`;
+  };
+
   const checkNotesLengthRule = (notes: string, fieldName = "Note") => {
     return checkLengthRule(notes, NOTES_MAX_CHARACTERS, fieldName);
   };
@@ -154,13 +175,13 @@ export function useRules() {
    * otherwise a validation message.
    */
   const numberRangeRule = (
-    value: string,
+    value: string | number,
     min: number,
     max: number,
     fieldName: string,
-    numberFormatter: (value: number | string) => string,
+    numberFormatter?: (value: number | string) => string,
   ) => {
-    const numberValue = parseFloat(value);
+    const numberValue = Number.parseFloat(value.toString());
     if (numberValue < min || numberValue > max) {
       let minText = min.toString();
       let maxText = max.toString();
@@ -226,5 +247,6 @@ export function useRules() {
     checkRegexPattern,
     requiredDeclarationRule,
     checkApplicationNumbersRule,
+    checkValidSINRule,
   };
 }

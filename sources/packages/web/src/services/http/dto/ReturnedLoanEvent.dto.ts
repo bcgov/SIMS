@@ -1,3 +1,5 @@
+import { ReturnedLoanEventStatus, ReturnedLoanInterestRateType } from "@/types";
+
 /**
  * Summary of a returned loan event.
  */
@@ -17,6 +19,7 @@ export interface ReturnedLoanEventSummaryAPIOutDTO {
 export interface ReturnedLoanEventAPIOutDTO {
   fileName: string;
   fileCreationDate: string;
+  eventStatus: ReturnedLoanEventStatus;
   returnReason: string;
   sin: string;
   lastName: string;
@@ -57,7 +60,7 @@ export interface ReturnedLoanEventAPIOutDTO {
   totalReturnedAmount: number;
   interestOwingFromDate?: string;
   interestOwingToDate?: string;
-  interestRateType: string;
+  interestRateType: ReturnedLoanInterestRateType;
   fixedInterestRate?: number;
   variableInterestSpread?: number;
 }

@@ -434,7 +434,7 @@ export class ReturnedLoanEvent extends RecordDataModel {
     type: "char",
     nullable: true,
   })
-  interestRateType?: string;
+  interestRateType?: ReturnedLoanInterestRateType;
   /**
    * Interest rate (fixed rate).
    */
@@ -455,4 +455,18 @@ export class ReturnedLoanEvent extends RecordDataModel {
     transformer: numericTransformer,
   })
   variableInterestSpread?: number;
+}
+
+/**
+ * Interest rate type of a returned loan.
+ */
+export enum ReturnedLoanInterestRateType {
+  /**
+   * Fixed interest rate.
+   */
+  Fixed = "F",
+  /**
+   * Variable interest rate.
+   */
+  Variable = "V",
 }

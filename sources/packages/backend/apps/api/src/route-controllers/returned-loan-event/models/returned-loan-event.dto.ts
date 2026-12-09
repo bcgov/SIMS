@@ -1,3 +1,8 @@
+import {
+  ReturnedLoanEventStatus,
+  ReturnedLoanInterestRateType,
+} from "@sims/sims-db";
+
 /**
  * Summary of a returned loan event.
  */
@@ -17,6 +22,7 @@ export class ReturnedLoanEventSummaryAPIOutDTO {
 export class ReturnedLoanEventAPIOutDTO {
   fileName: string;
   fileCreationDate: string;
+  eventStatus: ReturnedLoanEventStatus;
   returnReason: string;
   sin: string;
   lastName: string;
@@ -57,7 +63,7 @@ export class ReturnedLoanEventAPIOutDTO {
   totalReturnedAmount: number;
   interestOwingFromDate?: string;
   interestOwingToDate?: string;
-  interestRateType: string;
+  interestRateType: ReturnedLoanInterestRateType;
   fixedInterestRate?: number;
   variableInterestSpread?: number;
 }

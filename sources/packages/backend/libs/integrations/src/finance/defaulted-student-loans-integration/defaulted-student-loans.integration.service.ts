@@ -13,12 +13,9 @@ import {
 import { DefaultedStudentLoansFileHeader } from "./defaulted-student-loans-files/defaulted-student-loans-file-header";
 import { DefaultedStudentLoansFileDetail } from "./defaulted-student-loans-files/defaulted-student-loans-file-detail";
 import { DefaultedStudentLoansFileFooter } from "./defaulted-student-loans-files/defaulted-student-loans-file-footer";
-import {
-  IndividualReturnedLoan,
-  ReturnedLoan,
-  ReturnedLoanInterestRateType,
-} from "../../esdc-integration";
+import { IndividualReturnedLoan, ReturnedLoan } from "../../esdc-integration";
 import { YNFlag } from "@sims/integrations/models";
+import { ReturnedLoanInterestRateType } from "@sims/sims-db";
 
 @Injectable()
 export class DefaultedStudentLoansIntegrationService extends SFTPIntegrationBase<void> {

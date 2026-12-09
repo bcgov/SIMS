@@ -7,16 +7,15 @@
         :route-location="{ name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS }"
       />
     </template>
-    <v-form ref="returnedLoanEventForm" :readonly="props.readOnly">
+    <v-form ref="returnedLoanEventForm" :readonly="readOnly">
       <body-header-container
         header-size="medium"
         header-color="primary"
-        title="Event information"
+        title="Event details"
         ><content-group
           ><v-row density="compact"
             ><v-col cols="12" md="4">
               <v-select
-                :readonly="readOnly"
                 v-model="formModel.returnReason"
                 :items="returnReasonLookup"
                 label="Return reason"
@@ -32,7 +31,7 @@
             </v-col>
             <v-col cols="12" md="4"
               ><v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="File name"
                 variant="outlined"
@@ -43,7 +42,7 @@
             ></v-col>
             <v-col cols="12" md="4"
               ><v-date-input
-                :readonly="true"
+                readonly
                 density="compact"
                 variant="outlined"
                 label="File creation date"
@@ -61,7 +60,7 @@
         title="Student information"
         ><content-group
           ><v-row density="compact"
-            ><v-col cols="12" md="3">
+            ><v-col cols="12" md="4">
               <v-text-field
                 density="compact"
                 label="Social insurance number(SIN)"
@@ -69,40 +68,29 @@
                 v-model="formModel.sin"
                 :rules="[
                   (v: string) =>
-                    checkNullOrEmptyRule(v, 'Social insurance number(SIN)'),
+                    checkValidSINRule(v, 'Social insurance number'),
                 ]"
                 hide-details="auto"
               />
             </v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Last name"
                 variant="outlined"
                 v-model="formModel.lastName"
-                :rules="[(v: string) => checkNullOrEmptyRule(v, 'Last name')]"
+                :rules="[
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.lastNameMaxLength,
+                      'Last name',
+                    ),
+                ]"
                 hide-details="auto"
               />
             </v-col>
-            <v-col cols="12" md="3"
-              ><v-text-field
-                density="compact"
-                label="Given names"
-                variant="outlined"
-                v-model="formModel.firstName"
-                hide-details="auto"
-            /></v-col>
-            <v-col cols="12" md="3"
-              ><v-text-field
-                density="compact"
-                label="Middle name(s)"
-                variant="outlined"
-                v-model="formModel.middleNames"
-                hide-details="auto"
-            /></v-col>
-          </v-row>
-          <v-row density="compact"
-            ><v-col cols="12" md="3">
+            <v-col cols="12" md="4">
               <v-date-input
                 density="compact"
                 variant="outlined"
@@ -117,9 +105,44 @@
                 ]"
               />
             </v-col>
-            <v-col cols="12" md="3"
+          </v-row>
+          <v-row density="compact">
+            <v-col cols="12" md="4"
+              ><v-text-field
+                density="compact"
+                label="Given names"
+                variant="outlined"
+                v-model="formModel.firstName"
+                :rules="[
+                  (v) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.firstNameMaxLength,
+                      'Given names',
+                      false,
+                    ),
+                ]"
+                hide-details="auto"
+            /></v-col>
+            <v-col cols="12" md="4"
+              ><v-text-field
+                density="compact"
+                label="Middle name(s)"
+                variant="outlined"
+                v-model="formModel.middleNames"
+                :rules="[
+                  (v) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.middleNamesMaxLength,
+                      'Middle name(s)',
+                      false,
+                    ),
+                ]"
+                hide-details="auto"
+            /></v-col>
+            <v-col cols="12" md="4"
               ><v-select
-                :readonly="readOnly"
                 v-model="formModel.gender"
                 :items="genderLookup"
                 label="Gender"
@@ -131,7 +154,9 @@
                 :rules="[(v: string) => checkNullOrEmptyRule(v, 'Gender')]"
               />
             </v-col>
-            <v-col cols="12" md="3"
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Email address"
@@ -141,9 +166,15 @@
                 :rules="[
                   (v: string) =>
                     checkEmailValidationRule(v, 'Email address', false),
-                ]"
-            /></v-col>
-          </v-row> </content-group
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.emailMaxLength,
+                      'Email address',
+                      false,
+                    ),
+                ]" /></v-col
+          ></v-row> </content-group
       ></body-header-container>
       <!-- Contact information -->
       <body-header-container
@@ -152,28 +183,42 @@
         title="Contact information"
         ><content-group>
           <v-row density="compact"
-            ><v-col>
+            ><v-col cols="12" md="4">
               <v-text-field
                 density="compact"
                 label="Address name"
                 variant="outlined"
                 v-model="formModel.addressName"
+                :rules="[
+                  (v) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.addressNameMaxLength,
+                      'Address name',
+                      false,
+                    ),
+                ]"
                 hide-details
               />
             </v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Address line 1"
                 variant="outlined"
                 v-model="formModel.addressLine1"
                 :rules="[
-                  (v: string) => checkLengthRule(v, 50, 'Address line 1'),
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.addressLine1MaxLength,
+                      'Address line 1',
+                    ),
                 ]"
                 hide-details="auto"
               />
             </v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Address line 2"
@@ -181,26 +226,31 @@
                 v-model="formModel.addressLine2"
                 :rules="[
                   (v: string) =>
-                    checkLengthRule(v, 50, 'Address line 2', false),
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.addressLine2MaxLength,
+                      'Address line 2',
+                      false,
+                    ),
                 ]"
                 hide-details="auto"
             /></v-col>
           </v-row>
           <v-row density="compact"
-            ><v-col>
+            ><v-col cols="12" md="4">
               <v-select
                 density="compact"
                 label="Country"
                 variant="outlined"
                 :items="SELECTED_COUNTRY_OPTIONS"
                 v-model="formModel.selectedCountry"
+                :rules="[(v: string) => checkNullOrEmptyRule(v, 'Country')]"
                 hide-details
               />
             </v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-select
-                v-if="isCountryCanada"
-                :readonly="readOnly"
+                v-if="componentConditionalProperties.provinceCode.show"
                 v-model="formModel.provinceCode"
                 :items="provinceLookup"
                 label="Province"
@@ -218,30 +268,50 @@
                 variant="outlined"
                 v-model="formModel.otherSelectedCountry"
                 :rules="[
-                  (v: string) => checkNullOrEmptyRule(v, 'Other country'),
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.otherCountryMaxLength,
+                      'Other country',
+                    ),
                 ]"
                 hide-details="auto"
               />
             </v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="City"
                 variant="outlined"
                 v-model="formModel.city"
+                :rules="[
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.cityMaxLength,
+                      'City',
+                    ),
+                ]"
                 hide-details="auto"
             /></v-col>
-            <v-col
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Postal code"
                 variant="outlined"
                 v-model="formModel.postalZipCode"
                 hide-details="auto"
-            /></v-col>
-          </v-row>
-          <v-row density="compact"
-            ><v-col>
+                :rules="[
+                  (v: string) =>
+                    checkLengthRule(
+                      v,
+                      ReturnedLoanFormConstants.postalCodeMaxLength,
+                      'Postal code',
+                    ),
+                ]" /></v-col
+            ><v-col cols="12" md="4">
               <v-text-field
                 density="compact"
                 label="Phone number(home)"
@@ -250,7 +320,7 @@
                 hide-details="auto"
               />
             </v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-text-field
                 density="compact"
                 label="Phone number(business/other)"
@@ -259,7 +329,9 @@
                 hide-details="auto"
               />
             </v-col>
-            <v-col
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
               ><v-date-input
                 density="compact"
                 variant="outlined"
@@ -274,7 +346,7 @@
                     checkNullOrEmptyRule(v, 'Address effective date'),
                 ]"
             /></v-col>
-            <v-col
+            <v-col cols="12" md="4"
               ><v-date-input
                 density="compact"
                 variant="outlined"
@@ -283,9 +355,8 @@
                 hide-details="auto"
                 prepend-icon=""
                 append-inner-icon="mdi-calendar"
-                v-model="formModel.addressEndDate"
-            /></v-col>
-          </v-row> </content-group
+                v-model="formModel.addressEndDate" /></v-col
+          ></v-row> </content-group
       ></body-header-container>
       <!-- Loan information -->
       <body-header-container
@@ -294,9 +365,9 @@
         title="Loan information"
         ><content-group
           ><v-row density="compact"
-            ><v-col cols="12" md="3">
+            ><v-col cols="12" md="4">
               <v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Loan type"
                 variant="outlined"
@@ -304,9 +375,9 @@
                 hide-details
               />
             </v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Loan agreement"
                 variant="outlined"
@@ -314,29 +385,28 @@
                 hide-details
               />
             </v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Issuing province"
                 variant="outlined"
                 v-model="formModel.issuingProvince"
                 hide-details="auto"
             /></v-col>
-            <v-col cols="12" md="3"
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
               ><v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Educational institution"
                 variant="outlined"
                 v-model="formModel.educationInstitutionCode"
-                hide-details="auto"
-            /></v-col>
-          </v-row>
-          <v-row density="compact"
-            ><v-col cols="12" md="3">
+                hide-details="auto" /></v-col
+            ><v-col cols="12" md="4">
               <v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Loan class"
                 variant="outlined"
@@ -344,9 +414,9 @@
                 hide-details="auto"
               />
             </v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-text-field
-                :readonly="true"
+                readonly
                 density="compact"
                 label="Service provider loan number"
                 variant="outlined"
@@ -354,15 +424,17 @@
                 hide-details="auto"
               />
             </v-col>
-            <v-col cols="12" md="3"
-              ><v-text-field
-                :readonly="true"
-                density="compact"
-                label="Contract number"
-                variant="outlined"
-                v-model="formModel.contractNumber"
-                hide-details="auto"
-            /></v-col>
+            <v-row density="compact">
+              <v-col cols="12" md="4"
+                ><v-text-field
+                  readonly
+                  density="compact"
+                  label="Contract number"
+                  variant="outlined"
+                  v-model="formModel.contractNumber"
+                  hide-details="auto"
+              /></v-col>
+            </v-row>
           </v-row> </content-group
       ></body-header-container>
       <!-- Key dates -->
@@ -372,7 +444,7 @@
         title="Key dates"
         ><content-group
           ><v-row density="compact"
-            ><v-col cols="12" md="3">
+            ><v-col cols="12" md="4">
               <v-date-input
                 density="compact"
                 variant="outlined"
@@ -384,7 +456,7 @@
                 v-model="formModel.consolidationDate"
               />
             </v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-date-input
                 density="compact"
                 variant="outlined"
@@ -394,8 +466,11 @@
                 prepend-icon=""
                 append-inner-icon="mdi-calendar"
                 v-model="formModel.eventDate"
+                :rules="[
+                  (v: string) => checkNullOrEmptyRule(v, 'Event date(RTG)'),
+                ]"
             /></v-col>
-            <v-col cols="12" md="3"
+            <v-col cols="12" md="4"
               ><v-date-input
                 density="compact"
                 variant="outlined"
@@ -406,9 +481,223 @@
                 append-inner-icon="mdi-calendar"
                 v-model="formModel.acknowledgmentDate"
             /></v-col>
-            <v-col cols="12" md="3"
-              ><month-picker v-model="formModel.studyEndMonthValue"
-            /></v-col> </v-row></content-group
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4">
+              <v-date-input
+                readonly
+                density="compact"
+                variant="outlined"
+                label="Calculated limitation start date(Event date + 271 days)"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                v-model="formModel.calculatedLimitationStartDate"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-date-input
+                readonly
+                density="compact"
+                variant="outlined"
+                label="Review threshold date(File date - 270 days)"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                v-model="formModel.reviewThresholdDate"
+            /></v-col>
+            <v-col cols="12" md="4"
+              ><v-date-input
+                density="compact"
+                variant="outlined"
+                label="Limitation start date(Original due date)"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                v-model="formModel.originalDueDate"
+            /></v-col> </v-row
+          ><v-row density="compact"
+            ><v-col cols="12" md="4"
+              ><month-picker
+                label="End of study(PSED)"
+                v-model="formModel.studyEndMonthValue"
+                :rules="[
+                  (v: string) => checkNullOrEmptyRule(v, 'End of study(PSED)'),
+                ]"
+            /></v-col>
+            <v-col cols="12" md="4"
+              ><v-date-input
+                readonly
+                density="compact"
+                variant="outlined"
+                label="Academic year end(Last day of PSED month)"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                :model-value="
+                  lastDayOfStudyEndMonth
+                " /></v-col></v-row></content-group
+        ><banner
+          v-if="isLimitationStartDateReviewRequired"
+          class="mb-4"
+          :type="BannerTypes.Warning"
+          density="compact"
+          header="Limitation start date requires review"
+          summary="The calculated limitation start date is more then 270 days before the file creation date. Review the account information and update the Limitation start date (Original due date) if required."
+      /></body-header-container>
+      <!-- Financial information -->
+      <body-header-container
+        header-size="medium"
+        header-color="primary"
+        title="Financial information"
+        ><content-group
+          ><v-row density="compact"
+            ><v-col cols="12" md="4">
+              <v-number-input
+                control-variant="hidden"
+                type="number"
+                density="compact"
+                label="Original balance"
+                variant="outlined"
+                v-model="formModel.originalBalance"
+                :precision="2"
+                hide-details="auto"
+                :rules="[
+                  (v) =>
+                    numberRangeRule(
+                      v,
+                      0,
+                      MAX_NUMERIC_MONEY_VALUE,
+                      'Original balance',
+                    ),
+                ]"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-number-input
+                control-variant="hidden"
+                type="number"
+                density="compact"
+                label="Principal outstanding"
+                variant="outlined"
+                v-model="formModel.totalPrincipalOutstanding"
+                :precision="2"
+                hide-details="auto"
+                :rules="[
+                  (v) =>
+                    numberRangeRule(
+                      v,
+                      0,
+                      MAX_NUMERIC_MONEY_VALUE,
+                      'Principal outstanding',
+                    ),
+                ]"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-number-input
+                control-variant="hidden"
+                type="number"
+                density="compact"
+                label="Accrued interest"
+                variant="outlined"
+                v-model="formModel.accruedInterest"
+                :precision="2"
+                hide-details="auto"
+                :rules="[
+                  (v) =>
+                    numberRangeRule(
+                      v,
+                      0,
+                      MAX_NUMERIC_MONEY_VALUE,
+                      'Accrued interest',
+                    ),
+                ]"
+            /></v-col>
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
+              ><v-number-input
+                control-variant="hidden"
+                type="number"
+                density="compact"
+                label="Total returned amount"
+                variant="outlined"
+                v-model="formModel.totalReturnedAmount"
+                :precision="2"
+                hide-details /></v-col
+            ><v-col cols="12" md="4">
+              <v-date-input
+                density="compact"
+                variant="outlined"
+                label="Interest owing from date"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                v-model="formModel.interestOwingFromDate"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-date-input
+                density="compact"
+                variant="outlined"
+                label="Interest calculated to date"
+                :input-format="DATE_ONLY_ISO_FORMAT"
+                hide-details="auto"
+                prepend-icon=""
+                append-inner-icon="mdi-calendar"
+                v-model="formModel.interestOwingToDate"
+              />
+            </v-col>
+          </v-row>
+          <v-row density="compact"
+            ><v-col cols="12" md="4"
+              ><v-select
+                v-model="formModel.interestRateType"
+                :items="INTEREST_RATE_TYPE_OPTIONS"
+                label="Interest rate type"
+                density="compact"
+                variant="outlined"
+                hide-details="auto"
+                :rules="[
+                  (v: string) => checkNullOrEmptyRule(v, 'Interest rate type'),
+                ]"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-number-input
+                :readonly="
+                  componentConditionalProperties.fixedInterestRate.isReadOnly
+                "
+                control-variant="hidden"
+                :precision="2"
+                density="compact"
+                label="Interest rate"
+                variant="outlined"
+                v-model="formModel.fixedInterestRate"
+                hide-details="auto"
+              />
+            </v-col>
+            <v-col cols="12" md="4"
+              ><v-number-input
+                :readonly="
+                  componentConditionalProperties.variableInterestSpread
+                    .isReadOnly
+                "
+                control-variant="hidden"
+                :precision="2"
+                density="compact"
+                label="Interest spread"
+                variant="outlined"
+                v-model="formModel.variableInterestSpread"
+                hide-details="auto"
+              /> </v-col
+          ></v-row> </content-group
       ></body-header-container>
     </v-form>
   </full-page-container>
@@ -428,19 +717,45 @@ import {
 } from "@/services/http/dto";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import { SystemLookupConfigurationService } from "@/services/SystemLookupConfigurationService";
-import { SystemLookupCategory } from "@/types";
+import {
+  SystemLookupCategory,
+  BannerTypes,
+  ReturnedLoanInterestRateType,
+} from "@/types";
 import { computed, ref, watch } from "vue";
 import { VForm } from "vuetify/components";
 import MonthPicker from "@/components/generic/MonthPicker.vue";
+import {
+  MAX_NUMERIC_MONEY_VALUE,
+  RETURNED_LOAN_COUNTRY_CANADA,
+  RETURNED_LOAN_COUNTRY_OTHER,
+} from "@/constants";
+
+/**
+ * Constants for the returned loan event form.
+ */
+const ReturnedLoanFormConstants = {
+  lastNameMaxLength: 50,
+  firstNameMaxLength: 20,
+  middleNamesMaxLength: 40,
+  addressNameMaxLength: 65,
+  addressLine1MaxLength: 50,
+  addressLine2MaxLength: 50,
+  cityMaxLength: 30,
+  otherCountryMaxLength: 28,
+  postalCodeMaxLength: 15,
+  homePhoneMaxLength: 10,
+  otherPhoneMaxLength: 10,
+  emailMaxLength: 300,
+} as const;
 const returnedLoanEventForm = ref({} as VForm);
-enum SelectedCountry {
-  CANADA = "CANADA",
-  OTHER = "Other",
-}
 const SELECTED_COUNTRY_OPTIONS = [
-  { title: "Canada", value: SelectedCountry.CANADA },
-  { title: "Other", value: SelectedCountry.OTHER },
+  { title: "Canada", value: RETURNED_LOAN_COUNTRY_CANADA },
+  { title: "Other", value: RETURNED_LOAN_COUNTRY_OTHER },
 ];
+const INTEREST_RATE_TYPE_OPTIONS = Object.entries(
+  ReturnedLoanInterestRateType,
+).map(([key, value]) => ({ title: key, value }));
 const formModel = ref(
   {} as ReturnedLoanEventAPIOutDTO & {
     selectedCountry?: string;
@@ -449,9 +764,15 @@ const formModel = ref(
   },
 );
 const snackBar = useSnackBar();
-const { checkNullOrEmptyRule, checkEmailValidationRule, checkLengthRule } =
-  useRules();
-const { getYearAndMonth } = useFormatters();
+const {
+  checkNullOrEmptyRule,
+  checkEmailValidationRule,
+  checkLengthRule,
+  checkValidSINRule,
+  numberRangeRule,
+} = useRules();
+const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly } =
+  useFormatters();
 const loading = ref(false);
 interface Props {
   returnedLoanEventId: number;
@@ -464,9 +785,15 @@ const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const isLookupLoaded = ref(false);
-const isCountryCanada = computed(
-  () => formModel.value.selectedCountry === SelectedCountry.CANADA,
-);
+const isLimitationStartDateReviewRequired = computed(() => {
+  return isBeforeDateOnly(
+    formModel.value.calculatedLimitationStartDate,
+    formModel.value.reviewThresholdDate,
+  );
+});
+const lastDayOfStudyEndMonth = computed(() => {
+  return getISOLastDayOfMonth(`${formModel.value.studyEndMonthValue}-01`);
+});
 
 /**
  * Load lookup values for returned loan reasons and customer gender.
@@ -524,14 +851,70 @@ const loadReturnedLoanEvent = async (): Promise<void> => {
  */
 const getSelectedCountryValues = (
   country?: string,
-): { selectedCountry?: SelectedCountry; otherSelectedCountry?: string } => {
-  if (country === SelectedCountry.CANADA) {
-    return { selectedCountry: SelectedCountry.CANADA };
+): { selectedCountry?: string; otherSelectedCountry?: string } => {
+  if (country === RETURNED_LOAN_COUNTRY_CANADA) {
+    return { selectedCountry: country };
   }
   return country
-    ? { selectedCountry: SelectedCountry.OTHER, otherSelectedCountry: country }
+    ? {
+        selectedCountry: RETURNED_LOAN_COUNTRY_OTHER,
+        otherSelectedCountry: country,
+      }
     : {};
 };
+
+const componentConditionalProperties = computed<
+  Record<
+    string,
+    {
+      isReadOnly: boolean;
+      show: boolean;
+      mustReset: boolean;
+      resetValue: string | number | undefined;
+    }
+  >
+>(() => {
+  return {
+    fixedInterestRate: {
+      isReadOnly:
+        formModel.value.interestRateType ===
+        ReturnedLoanInterestRateType.Variable,
+      show: true,
+      mustReset:
+        formModel.value.interestRateType ===
+        ReturnedLoanInterestRateType.Variable,
+      resetValue: 0,
+    },
+    variableInterestSpread: {
+      isReadOnly:
+        formModel.value.interestRateType === ReturnedLoanInterestRateType.Fixed,
+      show: true,
+      mustReset:
+        formModel.value.interestRateType === ReturnedLoanInterestRateType.Fixed,
+      resetValue: 0,
+    },
+    provinceCode: {
+      isReadOnly: false,
+      show: formModel.value.selectedCountry === RETURNED_LOAN_COUNTRY_CANADA,
+      mustReset:
+        formModel.value.selectedCountry === RETURNED_LOAN_COUNTRY_OTHER,
+      resetValue: undefined,
+    },
+  };
+});
+
+watch(
+  componentConditionalProperties,
+  (conditions) => {
+    Object.entries(conditions).forEach(([key, value]) => {
+      if (value.mustReset && formModel.value[key] !== undefined) {
+        // Reset the form model value when the component is hidden.
+        formModel.value[key] = value.resetValue;
+      }
+    });
+  },
+  { immediate: true },
+);
 
 watch(
   () => props.returnedLoanEventId,

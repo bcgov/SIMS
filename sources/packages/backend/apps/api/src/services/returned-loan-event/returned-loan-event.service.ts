@@ -98,6 +98,7 @@ export class ReturnedLoanEventService {
         id: true,
         fileName: true,
         fileCreationDate: true,
+        eventStatus: true,
         returnReason: true,
         sin: true,
         lastName: true,

@@ -2,6 +2,7 @@ import { faker } from "@faker-js/faker";
 import {
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
+  ReturnedLoanInterestRateType,
   User,
 } from "@sims/sims-db";
 import { createFakeUser, E2EDataSources } from "@sims/test-utils";
@@ -105,7 +106,7 @@ export function createFakeReturnedLoanEvent(
     addDays(-30, today),
   );
   returnedLoanEvent.interestOwingToDate = today;
-  returnedLoanEvent.interestRateType = "F";
+  returnedLoanEvent.interestRateType = ReturnedLoanInterestRateType.Fixed;
   returnedLoanEvent.fixedInterestRate = 0;
   returnedLoanEvent.creator = relations.auditUser;
   // Completed events require the status updated fields (DB check constraint).
