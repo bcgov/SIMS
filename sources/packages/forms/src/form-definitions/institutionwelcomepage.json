@@ -99,7 +99,7 @@
               "value": ""
             }
           ],
-          "content": "<h2 class=\"category-header-large primary-color\">Get started here</h2>\n<p>For a step-by-step guide, use our \n<a\n  href=\"https://studentaidbc.ca/institution-officials\"\n  target=\"_blank\"\n  class=\"formio-href\"\n  rel=\"noopener noreferrer\"\n>training aid document.</a\n>\n</p>",
+          "content": "<h2 class=\"category-header-large primary-color\">Get started here</h2>\n<p>For more information and an instructional guide, visit the \n<a\n  href=\"https://studentaidbc.ca/sims-institution-access\"\n  target=\"_blank\"\n  class=\"formio-href\"\n  rel=\"noopener noreferrer\"\n>SABC website</a\n>.\n</p>",
           "refreshOnChange": false,
           "key": "html3",
           "type": "htmlelement",
