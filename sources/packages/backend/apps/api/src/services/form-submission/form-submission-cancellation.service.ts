@@ -112,12 +112,15 @@ export class FormSubmissionCancellationService {
   }
 
   /**
-   * Cancel all the form submissions associated with the given application.
+   * Cancel the form submissions of the given statuses associated with the given application.
    * @param applicationId The ID of the application whose form submissions are to be cancelled.
    * @param cancellationReason The reason for cancelling the form submissions.
    * @param auditUserId The ID of the user performing the cancellation.
    * @param auditDate The date of the cancellation action.
    * @param entityManager The entity manager to execute in transaction.
+   * @param submissionStatuses statuses of the form submissions to be cancelled,
+   * defaults to all the statuses that are not cancelled when not provided,
+   * while an empty list cancels nothing.
    */
   async cancelApplicationScopedFormSubmissions(
     applicationId: number,
@@ -125,6 +128,7 @@ export class FormSubmissionCancellationService {
     auditUserId: number,
     auditDate: Date,
     entityManager: EntityManager,
+    submissionStatuses?: FormSubmissionStatus[],
   ): Promise<void> {
     const formSubmissionRepo = entityManager.getRepository(FormSubmission);
     // Acquire a DB lock for the form submissions to prevent concurrent updates.
@@ -132,11 +136,13 @@ export class FormSubmissionCancellationService {
       select: { id: true },
       where: {
         application: { id: applicationId },
-        submissionStatus: Not(FormSubmissionStatus.Cancelled),
+        submissionStatus: submissionStatuses
+          ? In(submissionStatuses)
+          : Not(FormSubmissionStatus.Cancelled),
       },
       lock: { mode: "pessimistic_write" },
     });
-    // If there is no pending form submission to cancel then return.
+    // If there is no form submission to cancel then return.
     if (!formSubmissionsToCancel.length) {
       return;
     }
@@ -150,9 +156,9 @@ export class FormSubmissionCancellationService {
   }
 
   /**
-   * Process the cancellation of a form submission.
+   * Process the cancellation of form submissions.
    * The process currently involves updating the form submission status to 'Cancelled' and setting the cancellation reason.
-   * @param formSubmissionId form submission ID to cancel.
+   * @param formSubmissionIds form submission IDs to cancel.
    * @param cancellationReason reason for the cancellation of the form submission.
    * @param auditUserId ID of the user performing the cancellation.
    * @param entityManager entity manager to execute in transaction.

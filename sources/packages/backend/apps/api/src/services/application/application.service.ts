@@ -1129,7 +1129,11 @@ export class ApplicationService extends RecordDataModelService<Application> {
         programYear: true,
         student: { user: true },
         precedingApplication: {
-          currentAssessment: { offering: true, studentAppeal: true },
+          currentAssessment: {
+            offering: true,
+            studentAppeal: true,
+            formSubmission: true,
+          },
         },
         parentApplication: true,
         formSubmissions: true,
