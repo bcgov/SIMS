@@ -180,7 +180,11 @@ export function useRules() {
     max: number,
     fieldName: string,
     numberFormatter?: (value: number | string) => string,
+    isRequiredField = true,
   ) => {
+    if (!value && value !== 0) {
+      return isRequiredField ? `${fieldName} is required.` : true;
+    }
     const numberValue = Number.parseFloat(value.toString());
     if (numberValue < min || numberValue > max) {
       let minText = min.toString();
