@@ -381,7 +381,11 @@ export class ECEResponseProcessingService {
           // Sum confirmed awards in cents to avoid rounding errors before validating the dollar total.
           const tuitionRemittanceInCents = disbursementDetails.awardDetails
             .filter((award) => award.enrolmentConfirmationFlag === YNOptions.Y)
-            .reduce((total, award) => total + award.payToSchoolAmount, 0);
+            .reduce(
+              (total, award) =>
+                total + Math.round(award.payToSchoolAmount * 100),
+              0,
+            );
           const result =
             await this.confirmationOfEnrollmentService.confirmEnrollment(
               +disbursementScheduleId,

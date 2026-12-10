@@ -70,11 +70,11 @@ export class ECEResponseFileDetail extends ECEResponseFileRecord {
   }
 
   /**
-   * Amount to be paid to the educational institution, in cents.
+   * Amount to be paid to the educational institution, including cents.
    * The six-digit CONR field has an implied decimal point before the last two digits.
    */
   get payToSchoolAmount(): number {
-    return +this.line.substring(144, 150);
+    return +this.line.substring(144, 150) / 100;
   }
 
   /**
