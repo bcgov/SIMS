@@ -130,7 +130,7 @@ export class StudentSearchAPIInDTO {
   @IsOptionalIfAnyOtherProvided()
   @IsInt()
   @IsPositive()
-  @Max(999999999.99)
+  @Max(999999999)
   documentNumber?: number;
 }
 
