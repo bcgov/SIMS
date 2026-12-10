@@ -256,4 +256,18 @@ export class Student extends RecordDataModel {
     referencedColumnName: ColumnNames.ID,
   })
   disabilityStatusUpdatedBy?: User;
+
+  /**
+   * Form submission item approved by the ministry for the first successful BC Loan Forgiveness
+   * application of the student. When present, the BC Loan Forgiveness management page
+   * is available for the student.
+   */
+  @OneToOne(() => FormSubmissionItem, {
+    nullable: true,
+  })
+  @JoinColumn({
+    name: "bc_loan_forgiveness_form_submission_item_id",
+    referencedColumnName: ColumnNames.ID,
+  })
+  bcLoanForgivenessFormSubmissionItem?: FormSubmissionItem;
 }

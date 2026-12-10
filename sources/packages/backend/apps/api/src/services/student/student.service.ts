@@ -69,13 +69,18 @@ export class StudentService extends RecordDataModelService<Student> {
   /**
    * Gets the student by id.
    * @param studentId student id.
-   * @param options options to include legacy data.
+   * @param options options to include additional data.
    * - `includeLegacy`: if true, include legacy profile data.
+   * - `includeBCLoanForgivenessForm`: if true, include the form submission item that
+   * approved the student for BC Loan Forgiveness, when available.
    * @returns the student found or null.
    */
   async getStudentById(
     studentId: number,
-    options?: { includeLegacy?: boolean },
+    options?: {
+      includeLegacy?: boolean;
+      includeBCLoanForgivenessForm?: boolean;
+    },
   ): Promise<Student> {
     const studentQuery = this.repo
       .createQueryBuilder("student")
@@ -111,6 +116,14 @@ export class StudentService extends RecordDataModelService<Student> {
         ])
         .leftJoin("student.sfasIndividuals", "sfasIndividuals")
         .orderBy("sfasIndividuals.updatedAt", "DESC");
+    }
+    if (options?.includeBCLoanForgivenessForm) {
+      studentQuery
+        .addSelect("bcLoanForgivenessFormSubmissionItem.id")
+        .leftJoin(
+          "student.bcLoanForgivenessFormSubmissionItem",
+          "bcLoanForgivenessFormSubmissionItem",
+        );
     }
     return studentQuery.getOne();
   }

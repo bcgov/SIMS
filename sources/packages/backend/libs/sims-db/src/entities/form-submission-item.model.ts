@@ -111,6 +111,11 @@ export enum FormSubmissionActionType {
    * status application form is cancelled by the student.
    */
   UpdateDisabilityOnCancel = "UpdateDisabilityOnCancel",
+  /**
+   * Action to associate the student with the approved BC Loan Forgiveness application form
+   * when the final decision is made, making the BC Loan Forgiveness management page available.
+   */
+  UpdateBCLoanForgivenessOnDecision = "UpdateBCLoanForgivenessOnDecision",
 }
 
 export interface FormSubmissionSubmittedData extends Record<string, unknown> {

@@ -144,7 +144,9 @@ export default defineComponent({
           name: AESTRoutesConst.STUDENT_BC_LOAN_FORGIVENESS,
           params: { studentId: props.studentId },
         }),
-        show: () => hasRole(Role.StudentEditBCLoanForgiveness),
+        show: () =>
+          hasRole(Role.StudentEditBCLoanForgiveness) &&
+          !!studentDetails.value.hasBCLoanForgivenessApproval,
       },
       {
         label: "MSFAA",

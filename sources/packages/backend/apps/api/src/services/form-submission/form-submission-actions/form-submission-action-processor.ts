@@ -8,6 +8,7 @@ import { FormSubmissionUpdateNonPunitiveWithdrawalAction } from "./form-submissi
 import { FormSubmissionUpdateDisabilityOnSubmissionAction } from "./form-submission-update-disability-on-submission-action";
 import { FormSubmissionUpdateDisabilityOnDecisionAction } from "./form-submission-update-disability-on-decision-action";
 import { FormSubmissionUpdateDisabilityOnCancelAction } from "./form-submission-update-disability-on-cancel-action";
+import { FormSubmissionUpdateBCLoanForgivenessOnDecisionAction } from "./form-submission-update-bc-loan-forgiveness-on-decision-action";
 import { FormSubmissionUpdateModifiedIndependentOnSubmissionAction } from "./form-submission-update-modified-independent-on-submission-action";
 import { FormSubmissionUpdateModifiedIndependentOnDecisionAction } from "./form-submission-update-modified-independent-on-decision-action";
 import { FormSubmissionUpdateModifiedIndependentOnCancelAction } from "./form-submission-update-modified-independent-on-cancel-action";
@@ -29,6 +30,7 @@ export class FormSubmissionActionProcessor {
     updateDisabilityOnSubmissionAction: FormSubmissionUpdateDisabilityOnSubmissionAction,
     updateDisabilityOnDecisionAction: FormSubmissionUpdateDisabilityOnDecisionAction,
     updateDisabilityOnCancelAction: FormSubmissionUpdateDisabilityOnCancelAction,
+    updateBCLoanForgivenessOnDecisionAction: FormSubmissionUpdateBCLoanForgivenessOnDecisionAction,
   ) {
     this.actions = [
       createAppealAssessmentAction,
@@ -39,6 +41,7 @@ export class FormSubmissionActionProcessor {
       updateDisabilityOnSubmissionAction,
       updateDisabilityOnDecisionAction,
       updateDisabilityOnCancelAction,
+      updateBCLoanForgivenessOnDecisionAction,
     ];
   }
 

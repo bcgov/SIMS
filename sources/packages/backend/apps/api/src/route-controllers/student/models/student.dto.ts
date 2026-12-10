@@ -230,6 +230,11 @@ export class InstitutionStudentProfileAPIOutDTO extends StudentProfileAPIOutDTO 
 
 export class AESTStudentProfileAPIOutDTO extends InstitutionStudentProfileAPIOutDTO {
   hasRestriction: boolean;
+  /**
+   * Indicates if the student has an approved BC Loan Forgiveness
+   * application, which makes the BC Loan Forgiveness page available.
+   */
+  hasBCLoanForgivenessApproval: boolean;
   identityProviderType: SpecificIdentityProviders;
   legacyProfile?: LegacyStudentProfileAPIOutDTO;
 }
