@@ -1,4 +1,4 @@
-import Client from "ssh2-sftp-client";
+import Client, { FileInfo } from "ssh2-sftp-client";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { SshService } from "@sims/integrations/services";
@@ -14,7 +14,7 @@ const sshClientMock = new Client();
 // Mock list method.
 jest.spyOn(sshClientMock, "list").mockImplementation(() => {
   const fileInfos = MOCKED_RESPONSE_FILES.map((fileName) => {
-    const fileInfo = {} as Client.FileInfo;
+    const fileInfo = {} as FileInfo;
     fileInfo.name = fileName;
     return fileInfo;
   });

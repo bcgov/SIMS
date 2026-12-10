@@ -1,8 +1,9 @@
-import Client from "ssh2-sftp-client";
+import Client, { FileInfo, FileStats, ListFilter } from "ssh2-sftp-client";
 import { SshService } from "@sims/integrations/services";
 import { DeepMocked } from "@golevelup/ts-jest";
 import { END_OF_LINE, FILE_DEFAULT_ENCODING } from "@sims/utilities";
 import { readFileSync } from "node:fs";
+import { Writable } from "node:stream";
 import { LINE_BREAK_SPLIT_REGEX } from "@sims/integrations/constants";
 
 // MSFAA received files mocks.
@@ -107,10 +108,10 @@ export function mockDownloadFiles(
   options?: { applyListFilter?: boolean },
 ): void {
   const fileInfos = filePaths.map(
-    (filePath) => ({ name: filePath }) as Client.FileInfo,
+    (filePath) => ({ name: filePath }) as FileInfo,
   );
   sshClientMock.list.mockImplementation(
-    (_remoteFilePath: string, filter?: Client.ListFilterFunction) =>
+    (_remoteFilePath: string, filter?: ListFilter) =>
       Promise.resolve(
         options?.applyListFilter && filter
           ? fileInfos.filter((fileInfo) => filter(fileInfo))
@@ -119,10 +120,10 @@ export function mockDownloadFiles(
   );
   sshClientMock.stat.mockImplementation((filePath: string) => {
     const fileBuffer = readFileSync(filePath);
-    return Promise.resolve({ size: fileBuffer.length } as Client.FileStats);
+    return Promise.resolve({ size: fileBuffer.length } as FileStats);
   });
   sshClientMock.get.mockImplementation(
-    (filePath: string, dst?: NodeJS.WritableStream | string | boolean) => {
+    (filePath: string, dst?: string | Writable) => {
       let fileBuffer = readFileSync(filePath);
       if (fileTransformation) {
         const transformed = fileTransformation(
@@ -130,7 +131,7 @@ export function mockDownloadFiles(
         );
         fileBuffer = Buffer.from(transformed, FILE_DEFAULT_ENCODING);
       }
-      if (dst && typeof dst !== "string" && typeof dst !== "boolean") {
+      if (dst && typeof dst !== "string") {
         // Streaming overload: write the file content into the destination stream.
         dst.end(fileBuffer);
         return Promise.resolve(dst);
