@@ -11,7 +11,7 @@ import {
   T4AUploadQueueInDTO,
 } from "@sims/services/queue";
 import { DeepMocked } from "@golevelup/ts-jest";
-import Client from "ssh2-sftp-client";
+import Client, { FileInfo } from "ssh2-sftp-client";
 import { Queue } from "bullmq";
 import { getQueueProviderName } from "@sims/test-utils/mocks";
 import MockDate from "mockdate";
@@ -59,7 +59,7 @@ describe(describeProcessorRootTest(QueueNames.T4AUploadEnqueuer), () => {
     sftpClientMock.list.mockResolvedValueOnce([
       { name: "2024-B" },
       { name: "2024-A" },
-    ] as Client.FileInfo[]);
+    ] as FileInfo[]);
     // Mock the files available in the first directory: 2024-A.
     sftpClientMock.list.mockResolvedValueOnce(createSFTPListFilesResult(100));
     // Mock the files available in the second directory: 2024-B.
@@ -132,7 +132,7 @@ describe(describeProcessorRootTest(QueueNames.T4AUploadEnqueuer), () => {
     );
     sftpClientMock.list.mockResolvedValueOnce([
       { name: "9999" },
-    ] as Client.FileInfo[]);
+    ] as FileInfo[]);
     // Mock an empty list of files available in the first directory: 9999.
     sftpClientMock.list.mockResolvedValueOnce([]);
 
