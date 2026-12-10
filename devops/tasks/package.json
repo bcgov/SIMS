@@ -12,11 +12,11 @@
     "dependencies": {
         "@kubernetes/client-node": "^2.0.2",
         "dayjs": "^1.11.23",
-        "dotenv": "^17.4.2",
+        "dotenv": "^18.0.10",
         "jwt-decode": "^4.0.0"
     },
     "devDependencies": {
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "tsx": "^4.23.15",
         "typescript": "^6.0.3"
     }
