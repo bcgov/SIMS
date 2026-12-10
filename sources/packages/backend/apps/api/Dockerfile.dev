@@ -10,11 +10,11 @@ ENV PATH=$PATH:/app/node_modules/.bin
 ENV PORT=3000
 
 # Copying root files to image workdir.
-COPY /*.json /*.js ./
+# suites.d.ts provides the Suites type augmentations (e.g. `Mocked`) required by unit tests.
+COPY /*.json /*.js suites.d.ts ./
 
 # Installing dependencies
-# Allow the postscript to run to rebuild the @suites/doubles.jest package, which is required for unit tests.
-RUN npm ci --ignore-scripts && npm rebuild @suites/doubles.jest
+RUN npm ci --ignore-scripts
 
 # Copying sources.
 COPY ./apps/api ./apps/api
