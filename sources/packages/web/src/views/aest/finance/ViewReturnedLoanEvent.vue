@@ -19,13 +19,14 @@
           </body-header>
         </template>
         <v-skeleton-loader :loading="loading" type="article, text@5">
+          <error-summary :errors="returnedLoanEventForm.errors" />
           <content-group>
             <body-header-container
               header-size="medium"
               header-color="primary"
               title="Event details"
               ><content-group
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-select
                       v-model="formModel.returnReason"
@@ -71,7 +72,7 @@
               header-color="primary"
               title="Student information"
               ><content-group
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-text-field
                       density="compact"
@@ -118,7 +119,7 @@
                     />
                   </v-col>
                 </v-row>
-                <v-row density="compact">
+                <v-row density="comfortable">
                   <v-col cols="12" md="4"
                     ><v-text-field
                       density="compact"
@@ -169,7 +170,7 @@
                     />
                   </v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-text-field
                       density="compact"
@@ -196,7 +197,7 @@
               header-color="primary"
               title="Contact information"
               ><content-group>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-text-field
                       density="compact"
@@ -250,14 +251,14 @@
                       hide-details="auto"
                   /></v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-select
                       density="compact"
                       label="Country"
                       variant="outlined"
                       :items="SELECTED_COUNTRY_OPTIONS"
-                      v-model="formModel.selectedCountry"
+                      v-model="formModel.country"
                       :rules="[
                         (v: string) => checkNullOrEmptyRule(v, 'Country'),
                       ]"
@@ -284,7 +285,7 @@
                       density="compact"
                       label="Other country"
                       variant="outlined"
-                      v-model="formModel.otherSelectedCountry"
+                      v-model="formModel.otherCountry"
                       :rules="[validateOtherCountry]"
                       hide-details="auto"
                     />
@@ -306,7 +307,7 @@
                       hide-details="auto"
                   /></v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-text-field
                       density="compact"
@@ -335,6 +336,7 @@
                             v,
                             ReturnedLoanFormConstants.homePhoneMaxLength,
                             'Phone number(home)',
+                            false,
                           ),
                       ]"
                     />
@@ -352,12 +354,13 @@
                             v,
                             ReturnedLoanFormConstants.otherPhoneMaxLength,
                             'Phone number(business/other)',
+                            false,
                           ),
                       ]"
                     />
                   </v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-date-input
                       density="compact"
@@ -391,7 +394,7 @@
               header-color="primary"
               title="Loan information"
               ><content-group
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-text-field
                       readonly
@@ -422,7 +425,7 @@
                       hide-details="auto"
                   /></v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-text-field
                       readonly
@@ -451,7 +454,7 @@
                       hide-details="auto"
                     />
                   </v-col>
-                  <v-row density="compact">
+                  <v-row density="comfortable">
                     <v-col cols="12" md="4"
                       ><v-text-field
                         readonly
@@ -470,7 +473,7 @@
               header-color="primary"
               title="Key dates"
               ><content-group
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-date-input
                       density="compact"
@@ -510,7 +513,7 @@
                       v-model="formModel.acknowledgmentDate"
                   /></v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-date-input
                       readonly
@@ -554,7 +557,7 @@
                           ),
                       ]"
                   /></v-col> </v-row
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><month-picker
                       label="End of study(PSED)"
@@ -591,7 +594,7 @@
               header-color="primary"
               title="Financial information"
               ><content-group
-                ><v-row density="compact"
+                ><v-row density="comfortable"
                   ><v-col cols="12" md="4">
                     <v-number-input
                       control-variant="hidden"
@@ -657,7 +660,7 @@
                       ]"
                   /></v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-number-input
                       readonly
@@ -705,7 +708,7 @@
                     />
                   </v-col>
                 </v-row>
-                <v-row density="compact"
+                <v-row density="comfortable"
                   ><v-col cols="12" md="4"
                     ><v-select
                       v-model="formModel.interestRateType"
@@ -757,12 +760,13 @@
               title="Notes"
             >
               <v-textarea
-                label="Notes"
+                label="Review notes"
+                v-model="formModel.reviewNoteDescription"
                 variant="outlined"
                 :rows="readOnly ? 1 : undefined"
                 auto-grow
                 hide-details="auto"
-                :rules="[(v) => checkLengthRule(v, 500, 'Notes', true)]"
+                :rules="[(v) => checkNotesLengthRule(v, 'Review notes')]"
               />
             </body-header-container>
           </content-group> </v-skeleton-loader
@@ -800,8 +804,6 @@ import {
   RETURNED_LOAN_COUNTRY_OTHER,
 } from "@/constants";
 type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
-  selectedCountry?: string;
-  otherSelectedCountry?: string;
   studyEndMonthValue?: string;
 };
 /**
@@ -837,6 +839,7 @@ const {
   checkLengthRule,
   checkValidSINRule,
   numberRangeRule,
+  checkNotesLengthRule,
 } = useRules();
 const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly } =
   useFormatters();
@@ -990,9 +993,8 @@ const componentConditionalProperties = computed<
     },
     provinceCode: {
       isReadOnly: false,
-      show: formModel.value.selectedCountry === RETURNED_LOAN_COUNTRY_CANADA,
-      mustReset:
-        formModel.value.selectedCountry === RETURNED_LOAN_COUNTRY_OTHER,
+      show: formModel.value.country === RETURNED_LOAN_COUNTRY_CANADA,
+      mustReset: formModel.value.country === RETURNED_LOAN_COUNTRY_OTHER,
       resetValue: undefined,
     },
   };

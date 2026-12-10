@@ -3,13 +3,24 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
 import { ColumnNames, TableNames } from "../constant";
 import { RecordDataModel } from "./record.model";
 import { User } from "./user.model";
+import { Note } from "./note.model";
 import { ReturnedLoanEventStatus } from "./returned-loan-event-status.type";
 import { numericTransformer } from "../transformers/numeric.transformer";
+
+/**
+ * Value for returned loan event country Canada.
+ */
+export const RETURNED_LOAN_COUNTRY_CANADA = "CANADA";
+/**
+ * Value for returned loan event country other.
+ */
+export const RETURNED_LOAN_COUNTRY_OTHER = "OTHER";
 
 /**
  * Returned loan events.
@@ -185,6 +196,14 @@ export class ReturnedLoanEvent extends RecordDataModel {
     nullable: true,
   })
   country?: string;
+  /**
+   * Country other than Canada.
+   */
+  @Column({
+    name: "other_country",
+    nullable: true,
+  })
+  otherCountry?: string;
   /**
    * Customer address province code, validated against the system lookup
    * configuration for province. Applicable to Canadian address only.
@@ -455,6 +474,15 @@ export class ReturnedLoanEvent extends RecordDataModel {
     transformer: numericTransformer,
   })
   variableInterestSpread?: number;
+  /**
+   * Note associated with ministry user review.
+   */
+  @OneToOne(() => Note, { nullable: true, cascade: ["insert", "update"] })
+  @JoinColumn({
+    name: "review_note_id",
+    referencedColumnName: ColumnNames.ID,
+  })
+  reviewNote?: Note;
 }
 
 /**

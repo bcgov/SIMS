@@ -33,6 +33,7 @@ export interface ReturnedLoanEventAPIOutDTO {
   addressLine2?: string;
   city?: string;
   country?: string;
+  otherCountry?: string;
   provinceCode?: string;
   postalZipCode?: string;
   homePhone?: string;
@@ -63,4 +64,5 @@ export interface ReturnedLoanEventAPIOutDTO {
   interestRateType: ReturnedLoanInterestRateType;
   fixedInterestRate?: number;
   variableInterestSpread?: number;
+  reviewNoteDescription?: string;
 }

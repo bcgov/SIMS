@@ -112,6 +112,7 @@ export class ReturnedLoanEventService {
         addressLine2: true,
         city: true,
         country: true,
+        otherCountry: true,
         provinceCode: true,
         postalZipCode: true,
         homePhone: true,
@@ -142,6 +143,13 @@ export class ReturnedLoanEventService {
         interestRateType: true,
         fixedInterestRate: true,
         variableInterestSpread: true,
+        reviewNote: {
+          id: true,
+          description: true,
+        },
+      },
+      relations: {
+        reviewNote: true,
       },
       where: { id },
     });

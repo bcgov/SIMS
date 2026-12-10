@@ -1,16 +1,13 @@
 import { faker } from "@faker-js/faker";
 import {
+  RETURNED_LOAN_COUNTRY_CANADA,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
   ReturnedLoanInterestRateType,
   User,
 } from "@sims/sims-db";
 import { createFakeUser, E2EDataSources } from "@sims/test-utils";
-import {
-  addDays,
-  getISODateOnlyString,
-  RETURNED_LOAN_COUNTRY_CANADA,
-} from "@sims/utilities";
+import { addDays, getISODateOnlyString } from "@sims/utilities";
 import { BC_PROVINCE_CODE } from "@sims/sims-db/constant";
 import dayjs from "dayjs";
 
