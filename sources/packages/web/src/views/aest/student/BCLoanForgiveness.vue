@@ -21,37 +21,11 @@
         />
       </content-group>
     </body-header-container>
-    <body-header-container :enable-card-view="true">
-      <template #header>
-        <body-header title="Form History" />
-      </template>
-      <content-group>
-        <v-data-table
-          :headers="FormHistoryHeaders"
-          :items="formHistory"
-          :loading="loadingFormHistory"
-          :items-per-page="DEFAULT_PAGE_LIMIT"
-          :hide-default-footer="formHistory.length <= DEFAULT_PAGE_LIMIT"
-        >
-          <template #[`item.decisionStatus`]="{ item }">
-            <status-chip-form-submission-decision
-              :status="item.decisionStatus"
-            />
-          </template>
-          <template #[`item.decisionDate`]="{ item }">
-            {{ emptyStringFiller(dateOnlyLongString(item.decisionDate)) }}
-          </template>
-          <template #[`item.actions`]="{ item }">
-            <v-btn
-              color="primary"
-              :disabled="!item.canViewFormSubmittedData"
-              @click="viewForm(item.id)"
-              >View</v-btn
-            >
-          </template>
-        </v-data-table>
-      </content-group>
-    </body-header-container>
+    <form-submission-history-table
+      :student-id="studentId"
+      :form-types="formTypes"
+      @go-to-submission="goToSubmission"
+    />
     <body-header-container :enable-card-view="true">
       <template #header>
         <body-header title="Notes">
@@ -110,97 +84,24 @@ import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { useFormatters, useSnackBar } from "@/composables";
 import type { ModalDialog } from "@/composables";
 import { BC_LOAN_FORGIVENESS_FORM_TYPE } from "@/constants";
-import { DEFAULT_PAGE_LIMIT, FormSubmissionStatus } from "@/types";
-import type { FormSubmissionDecisionStatus } from "@/types";
 import type { BCLoanForgivenessNoteAPIOutDTO } from "@/services/http/dto";
-import { FormSubmissionService } from "@/services/FormSubmissionService";
 import { BCLoanForgivenessService } from "@/services/BCLoanForgivenessService";
-import StatusChipFormSubmissionDecision from "@/components/generic/StatusChipFormSubmissionDecision.vue";
+import FormSubmissionHistoryTable from "@/components/form-submissions/FormSubmissionHistoryTable.vue";
 import CreateBCLoanForgivenessNoteModal from "@/components/aest/students/modals/CreateBCLoanForgivenessNoteModal.vue";
 
 interface Props {
   studentId: number;
 }
 
-/**
- * BC Loan Forgiveness application form history record.
- * A null decision status represents a form cancelled by the student.
- */
-interface FormHistory {
-  id: number;
-  formName: string;
-  decisionStatus: FormSubmissionDecisionStatus | null;
-  decisionDate?: Date;
-  canViewFormSubmittedData: boolean;
-}
-
 const props = defineProps<Props>();
 
 const router = useRouter();
 const snackBar = useSnackBar();
-const { emptyStringFiller, dateOnlyLongString, getISODateHourMinuteString } =
-  useFormatters();
+const { getISODateHourMinuteString } = useFormatters();
 const createNoteModal = ref({} as ModalDialog<string | false>);
-const formHistory = ref<FormHistory[]>([]);
-const loadingFormHistory = ref(false);
 const notes = ref<BCLoanForgivenessNoteAPIOutDTO[]>([]);
 const loadingNotes = ref(false);
-
-const FormHistoryHeaders = [
-  { title: "Form name", key: "formName", sortable: false },
-  { title: "Decision status", key: "decisionStatus", sortable: false },
-  { title: "Decision date", key: "decisionDate", sortable: false },
-  { title: "Actions", key: "actions", sortable: false },
-];
-
-/**
- * Loads the student form submissions and keeps only the
- * BC Loan Forgiveness applications, most recent submission first.
- */
-const loadFormHistory = async (): Promise<void> => {
-  try {
-    loadingFormHistory.value = true;
-    const { submissions } =
-      await FormSubmissionService.shared.getFormSubmissionHistory(
-        props.studentId,
-      );
-    formHistory.value = submissions
-      .map((submission) => ({
-        submission,
-        item: submission.submissionItems.find(
-          (submissionItem) =>
-            submissionItem.formType === BC_LOAN_FORGIVENESS_FORM_TYPE,
-        ),
-      }))
-      .filter(({ item }) => !!item)
-      .sort(
-        (a, b) =>
-          new Date(b.submission.submittedDate).getTime() -
-          new Date(a.submission.submittedDate).getTime(),
-      )
-      .map(({ submission, item }) => {
-        const isCancelled =
-          submission.status === FormSubmissionStatus.Cancelled;
-        return {
-          id: submission.id,
-          formName: item!.formType,
-          decisionStatus: isCancelled
-            ? null
-            : item!.currentDecision.decisionStatus,
-          // Pending and cancelled submissions do not have a decision date.
-          decisionDate: isCancelled ? undefined : submission.assessedDate,
-          canViewFormSubmittedData:
-            submission.canViewFormSubmittedData !== false,
-        };
-      });
-  } catch {
-    snackBar.error(
-      "Unexpected error while loading the BC Loan Forgiveness form history.",
-    );
-  } finally {
-    loadingFormHistory.value = false;
-  }
-};
+const formTypes = [BC_LOAN_FORGIVENESS_FORM_TYPE];
 
 /**
  * Loads the BC Loan Forgiveness notes of the student, most recent first.
@@ -221,7 +122,7 @@ const loadNotes = async (): Promise<void> => {
   }
 };
 
-const viewForm = async (formSubmissionId: number): Promise<void> => {
+const goToSubmission = async (formSubmissionId: number): Promise<void> => {
   await router.push({
     name: AESTRoutesConst.FORM_SUBMISSION_APPROVAL_FROM_BC_LOAN_FORGIVENESS,
     params: { formSubmissionId },
@@ -246,10 +147,6 @@ const addNewNote = async (): Promise<void> => {
   snackBar.success("The note has been added");
   await loadNotes();
 };
-
-watchEffect(async () => {
-  await loadFormHistory();
-});
 
 watchEffect(async () => {
   await loadNotes();
