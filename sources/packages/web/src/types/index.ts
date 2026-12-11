@@ -58,3 +58,4 @@ export * from "@/types/contracts/StudentDisabilityProfile";
 export * from "@/types/contracts/DisabilityProfile";
 export * from "@/types/contracts/BatchReassessment";
 export * from "@/types/contracts/BatchRestriction";
+export * from "@/types/contracts/ReturnedLoanEvent";

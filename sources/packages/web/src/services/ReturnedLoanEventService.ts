@@ -1,7 +1,10 @@
 import ApiClient from "@/services/http/ApiClient";
 import {
   PaginatedResultsAPIOutDTO,
+  PrimaryIdentifierAPIOutDTO,
+  ReturnedLoanEventAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
+  SaveReturnedLoanVersionAPIInDTO,
 } from "@/services/http/dto";
 import { PaginationOptions } from "@/types";
 
@@ -27,5 +30,28 @@ export class ReturnedLoanEventService {
     return ApiClient.ReturnedLoanEvent.getPendingReturnedLoanEvents(
       paginationOptions,
     );
+  }
+
+  /**
+   * Gets the returned loan event details.
+   * @param id returned loan event ID.
+   * @returns returned loan event details.
+   */
+  async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEventAPIOutDTO> {
+    return ApiClient.ReturnedLoanEvent.getReturnedLoanEvent(id);
+  }
+
+  /**
+   * Saves a new version of a returned loan event, marking the
+   * existing version as edited.
+   * @param id ID of the returned loan event version to be replaced.
+   * @param payload returned loan event details for the new version.
+   * @returns ID of the new returned loan event version.
+   */
+  async saveVersion(
+    id: number,
+    payload: SaveReturnedLoanVersionAPIInDTO,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    return ApiClient.ReturnedLoanEvent.saveVersion(id, payload);
   }
 }

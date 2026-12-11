@@ -5,7 +5,6 @@ import {
   CustomNamedError,
   getISODateOnlyString,
   processInParallel,
-  RETURNED_LOAN_COUNTRY_CANADA,
 } from "@sims/utilities";
 import { ConfigService, ESDCIntegrationConfig } from "@sims/utilities/config";
 import { LoggerService, ProcessSummary } from "@sims/utilities/logger";
@@ -28,6 +27,8 @@ import { DefaultedStudentLoansProcessingService } from "../../finance";
 import { FeatureTogglesService, SystemUsersService } from "@sims/services";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 import {
+  RETURNED_LOAN_COUNTRY_CANADA,
+  RETURNED_LOAN_COUNTRY_OTHER,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
   SystemLookupCategory,
@@ -372,10 +373,16 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.dateOfBirth = getISODateOnlyString(
       addressDetailRecord.dateOfBirth,
     );
-    returnedLoanEvent.country = addressDetailRecord.country;
-    if (addressDetailRecord.country === RETURNED_LOAN_COUNTRY_CANADA) {
-      returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
+    if (
+      addressDetailRecord.country.toUpperCase() === RETURNED_LOAN_COUNTRY_CANADA
+    ) {
+      returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_CANADA;
+    } else {
+      // Countries other than Canada are saved as other, keeping the country received in the file.
+      returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_OTHER;
+      returnedLoanEvent.otherCountry = addressDetailRecord.country;
     }
+    returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
     returnedLoanEvent.gender = addressDetailRecord.gender;
     returnedLoanEvent.addressLine1 = addressDetailRecord.addressLine1;
     returnedLoanEvent.addressLine2 = addressDetailRecord.addressLine2;
@@ -421,6 +428,7 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.totalReturnedAmount =
       returnedLoanDetailRecord.totalPrincipalOutstanding +
       returnedLoanDetailRecord.totalInterestOutstanding;
+    returnedLoanEvent.originalBalance = 0;
     returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
       returnedLoanDetailRecord.interestOwingFromDate,
     );

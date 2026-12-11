@@ -26,3 +26,7 @@ export const CANADA_COUNTRY_CODE = "CA";
  * Formio load data processing view delay.
  */
 export const FORMIO_LOAD_DATA_PROCESSING_VIEW_DELAY = 200;
+/**
+ * Maximum numeric value for money inputs.
+ */
+export const MAX_NUMERIC_MONEY_VALUE = 999999.99;

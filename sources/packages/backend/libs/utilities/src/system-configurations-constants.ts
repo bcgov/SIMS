@@ -97,3 +97,14 @@ export const TRUSTED_PROXY_HOPS = 1;
  * upstream proxy hops.
  */
 export const TRUST_PROXY_SETTING = "trust proxy";
+
+/**
+ * Maximum money value allowed for a numeric money field with
+ * 8 digits and 2 decimal places, e.g. NUMERIC(8, 2).
+ */
+export const MAX_NUMERIC_MONEY_VALUE = 999999.99;
+
+/**
+ * Maximum loan interest rate (percentage).
+ */
+export const MAX_LOAN_INTEREST_RATE = 100;

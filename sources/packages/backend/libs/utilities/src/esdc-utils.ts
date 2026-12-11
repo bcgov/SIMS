@@ -26,11 +26,6 @@ export const DECIMAL_PLACES_96V99 = 2;
 export const DECIMAL_PLACES_95V99 = 2;
 
 /**
- * Country name value received for Canada in the returned loan integration file.
- */
-export const RETURNED_LOAN_COUNTRY_CANADA = "CANADA";
-
-/**
  * Gets the offering intensity code conversion for the MSFAA request file
  */
 export function getOfferingIntensityCode(offeringIntensity: string): string {

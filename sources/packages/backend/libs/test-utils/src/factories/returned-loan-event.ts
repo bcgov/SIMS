@@ -1,15 +1,13 @@
 import { faker } from "@faker-js/faker";
 import {
+  RETURNED_LOAN_COUNTRY_CANADA,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
+  ReturnedLoanInterestRateType,
   User,
 } from "@sims/sims-db";
 import { createFakeUser, E2EDataSources } from "@sims/test-utils";
-import {
-  addDays,
-  getISODateOnlyString,
-  RETURNED_LOAN_COUNTRY_CANADA,
-} from "@sims/utilities";
+import { addDays, getISODateOnlyString } from "@sims/utilities";
 import { BC_PROVINCE_CODE } from "@sims/sims-db/constant";
 import dayjs from "dayjs";
 
@@ -105,7 +103,7 @@ export function createFakeReturnedLoanEvent(
     addDays(-30, today),
   );
   returnedLoanEvent.interestOwingToDate = today;
-  returnedLoanEvent.interestRateType = "F";
+  returnedLoanEvent.interestRateType = ReturnedLoanInterestRateType.Fixed;
   returnedLoanEvent.fixedInterestRate = 0;
   returnedLoanEvent.creator = relations.auditUser;
   // Completed events require the status updated fields (DB check constraint).

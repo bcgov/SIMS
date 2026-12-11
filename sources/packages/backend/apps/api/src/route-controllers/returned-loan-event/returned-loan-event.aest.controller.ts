@@ -1,19 +1,52 @@
-import { Controller, Get, Query } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
-import { AllowAuthorizedParty, Groups, Roles } from "../../auth/decorators";
+import {
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from "@nestjs/swagger";
+import {
+  AllowAuthorizedParty,
+  Groups,
+  Roles,
+  UserToken,
+} from "../../auth/decorators";
 import { AuthorizedParties } from "../../auth/authorized-parties.enum";
-import { Role } from "../../auth";
+import { IUserToken, Role } from "../../auth";
 import { UserGroups } from "../../auth/user-groups.enum";
-import { ClientTypeBaseRoute } from "../../types";
+import { ApiProcessError, ClientTypeBaseRoute } from "../../types";
 import BaseController from "../BaseController";
 import {
   PaginatedResultsAPIOutDTO,
   ReturnedLoanEventPaginationOptionsAPIInDTO,
 } from "../models/pagination.dto";
-import { ReturnedLoanEventSummaryAPIOutDTO } from "./models/returned-loan-event.dto";
-import { ReturnedLoanEventService } from "../../services";
-import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
-import { ReturnedLoanEventStatus, SystemLookupCategory } from "@sims/sims-db";
+import {
+  ReturnedLoanEventAPIOutDTO,
+  ReturnedLoanEventSummaryAPIOutDTO,
+  SaveReturnedLoanVersionAPIInDTO,
+} from "./models/returned-loan-event.dto";
+import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
+import { ReturnedLoanEventControllerService } from "./returned-loan-event.controller.service";
+import {
+  ReturnedLoanEventSaveVersionService,
+  ReturnedLoanEventService,
+} from "../../services";
+import { ReturnedLoanEventStatus } from "@sims/sims-db";
+import { CustomNamedError } from "@sims/utilities";
+import {
+  RETURNED_LOAN_EVENT_NOT_FOUND,
+  RETURNED_LOAN_EVENT_OUTDATED,
+} from "../../constants";
 
 /**
  * Provides AEST endpoints for the returned loan events.
@@ -25,7 +58,8 @@ import { ReturnedLoanEventStatus, SystemLookupCategory } from "@sims/sims-db";
 export class ReturnedLoanEventAESTController extends BaseController {
   constructor(
     private readonly returnedLoanEventService: ReturnedLoanEventService,
-    private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
+    private readonly returnedLoanEventSaveVersionService: ReturnedLoanEventSaveVersionService,
+    private readonly returnedLoanEventControllerService: ReturnedLoanEventControllerService,
   ) {
     super();
   }
@@ -55,11 +89,130 @@ export class ReturnedLoanEventAESTController extends BaseController {
         sin: returnedLoanEvent.sin,
         dateOfBirth: returnedLoanEvent.dateOfBirth,
         returnReason:
-          this.systemLookupConfigurationService.getSystemLookup(
-            SystemLookupCategory.ReturnedLoanReasons,
+          this.returnedLoanEventControllerService.getReturnReasonLookupValue(
             returnedLoanEvent.returnReason,
-          )?.lookupValue ?? returnedLoanEvent.returnReason,
+          ),
       })),
     };
+  }
+
+  /**
+   * Gets the returned loan event details.
+   * @param id returned loan event ID.
+   * @returns returned loan event details.
+   */
+  @ApiNotFoundResponse({ description: "Returned loan event not found." })
+  @Roles(Role.AESTFinance)
+  @Get(":id")
+  async getReturnedLoanEvent(
+    @Param("id", ParseIntPipe) id: number,
+  ): Promise<ReturnedLoanEventAPIOutDTO> {
+    const returnedLoanEvent =
+      await this.returnedLoanEventService.getReturnedLoanEvent(id);
+    if (!returnedLoanEvent) {
+      throw new NotFoundException("Returned loan event not found.");
+    }
+    return {
+      fileName: returnedLoanEvent.fileName,
+      fileCreationDate: returnedLoanEvent.fileCreationDate,
+      eventStatus: returnedLoanEvent.eventStatus,
+      returnReason: returnedLoanEvent.returnReason,
+      sin: returnedLoanEvent.sin,
+      lastName: returnedLoanEvent.lastName,
+      firstName: returnedLoanEvent.firstName,
+      middleNames: returnedLoanEvent.middleNames,
+      dateOfBirth: returnedLoanEvent.dateOfBirth,
+      gender: returnedLoanEvent.gender,
+      email: returnedLoanEvent.email,
+      addressName: returnedLoanEvent.addressName,
+      addressLine1: returnedLoanEvent.addressLine1,
+      addressLine2: returnedLoanEvent.addressLine2,
+      city: returnedLoanEvent.city,
+      country: returnedLoanEvent.country,
+      otherCountry: returnedLoanEvent.otherCountry,
+      provinceCode: returnedLoanEvent.provinceCode,
+      postalZipCode: returnedLoanEvent.postalZipCode,
+      homePhone: returnedLoanEvent.homePhone,
+      otherPhone: returnedLoanEvent.otherPhone,
+      addressEffectiveDate: returnedLoanEvent.addressEffectiveDate,
+      addressEndDate: returnedLoanEvent.addressEndDate,
+      loanType: returnedLoanEvent.loanType,
+      loanAgreementType: returnedLoanEvent.loanAgreementType,
+      issuingProvince: returnedLoanEvent.issuingProvince,
+      educationInstitutionCode: returnedLoanEvent.educationInstitutionCode,
+      loanClass: returnedLoanEvent.loanClass,
+      loanIdentificationDivisionCode:
+        returnedLoanEvent.loanIdentificationDivisionCode,
+      loanIdentificationLoanNumber:
+        returnedLoanEvent.loanIdentificationLoanNumber,
+      contractNumber: returnedLoanEvent.contractNumber,
+      consolidationDate: returnedLoanEvent.consolidationDate,
+      eventDate: returnedLoanEvent.eventDate,
+      acknowledgmentDate: returnedLoanEvent.acknowledgmentDate,
+      calculatedLimitationStartDate:
+        returnedLoanEvent.calculatedLimitationStartDate,
+      reviewThresholdDate: returnedLoanEvent.reviewThresholdDate,
+      originalDueDate: returnedLoanEvent.originalDueDate,
+      studyEndMonth: returnedLoanEvent.studyEndMonth,
+      originalBalance: returnedLoanEvent.originalBalance,
+      totalPrincipalOutstanding: returnedLoanEvent.totalPrincipalOutstanding,
+      accruedInterest: returnedLoanEvent.accruedInterest,
+      totalReturnedAmount: returnedLoanEvent.totalReturnedAmount,
+      interestOwingFromDate: returnedLoanEvent.interestOwingFromDate,
+      interestOwingToDate: returnedLoanEvent.interestOwingToDate,
+      interestRateType: returnedLoanEvent.interestRateType,
+      fixedInterestRate: returnedLoanEvent.fixedInterestRate,
+      variableInterestSpread: returnedLoanEvent.variableInterestSpread,
+      reviewNoteDescription: returnedLoanEvent.reviewNote?.description,
+    };
+  }
+
+  /**
+   * Saves a new version of a returned loan event, marking the
+   * existing version as edited.
+   * @param id ID of the returned loan event version to be replaced.
+   * @param payload returned loan event details for the new version.
+   * @param userToken token of the user saving the new version.
+   * @returns ID of the new returned loan event version with the updated details.
+   */
+  @ApiBadRequestResponse({
+    description:
+      "Invalid return reason, gender, province or other country provided.",
+  })
+  @ApiNotFoundResponse({ description: "Returned loan event not found." })
+  @ApiUnprocessableEntityResponse({
+    description:
+      "A new version cannot be created for the returned loan event in its current status " +
+      "or the returned loan event was changed by another process.",
+  })
+  @Roles(Role.AESTEditReturnedLoanEvent)
+  @Post(":id/save-version")
+  async saveVersion(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() payload: SaveReturnedLoanVersionAPIInDTO,
+    @UserToken() userToken: IUserToken,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    this.returnedLoanEventControllerService.validateSaveVersionData(payload);
+    try {
+      const updatedVersion =
+        await this.returnedLoanEventSaveVersionService.saveVersion(
+          id,
+          payload,
+          userToken.userId,
+        );
+      return { id: updatedVersion.id };
+    } catch (error: unknown) {
+      if (error instanceof CustomNamedError) {
+        switch (error.name) {
+          case RETURNED_LOAN_EVENT_NOT_FOUND:
+            throw new NotFoundException(error.message);
+          case RETURNED_LOAN_EVENT_OUTDATED:
+            throw new UnprocessableEntityException(
+              new ApiProcessError(error.message, error.name),
+            );
+        }
+      }
+      throw error;
+    }
   }
 }
