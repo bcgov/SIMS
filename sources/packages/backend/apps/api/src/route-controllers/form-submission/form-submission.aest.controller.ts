@@ -17,6 +17,8 @@ import {
   FORM_SUBMISSION_NOT_FOUND,
   FORM_SUBMISSION_UPDATE_UNAUTHORIZED,
   FormSubmissionApprovalService,
+  FormSubmissionAuthorizationService,
+  FormSubmissionAuthRoles,
   FormSubmissionService,
 } from "../../services";
 import { AllowAuthorizedParty, Groups, UserToken } from "../../auth/decorators";
@@ -32,6 +34,8 @@ import { AuthorizedParties, MinistryUserToken, UserGroups } from "../../auth";
 import {
   FormSubmissionCompletionAPIInDTO,
   FormSubmissionItemDecisionAPIInDTO,
+  FormSubmissionItemsFilterAPIInDTO,
+  FormSubmissionItemSummariesAPIOutDTO,
   FormSupplementaryDataMinistryAPIInDTO,
   FormSupplementaryDataAPIOutDTO,
   FormSubmissionMinistryAPIOutDTO,
@@ -54,6 +58,7 @@ export class FormSubmissionAESTController extends BaseController {
   constructor(
     private readonly formSubmissionApprovalService: FormSubmissionApprovalService,
     private readonly formSubmissionService: FormSubmissionService,
+    private readonly formSubmissionAuthorizationService: FormSubmissionAuthorizationService,
     private readonly formSubmissionControllerService: FormSubmissionControllerService,
     private readonly supplementaryDataLoader: SupplementaryDataLoader,
   ) {
@@ -129,6 +134,56 @@ export class FormSubmissionAESTController extends BaseController {
       });
     return {
       submissions,
+    };
+  }
+
+  /**
+   * Gets the form submission items of a student, one record for each item,
+   * with the minimum details required to list them.
+   * Only the items of the forms that the user is authorized to see in the form history are returned.
+   * @param studentId student ID to retrieve the form submission items for.
+   * @param query filters to retrieve the form submission items.
+   * @returns list of form submission items of the student, most recent form submission first.
+   */
+  @Get("student/:studentId/items")
+  async getFormSubmissionItems(
+    @UserToken() userToken: MinistryUserToken,
+    @Param("studentId", ParseIntPipe) studentId: number,
+    @Query() query: FormSubmissionItemsFilterAPIInDTO,
+  ): Promise<FormSubmissionItemSummariesAPIOutDTO> {
+    const formsUserRoles =
+      this.formSubmissionAuthorizationService.getFormsUserRoles(
+        userToken.roles,
+      );
+    const submissions = await this.formSubmissionService.getFormSubmissionItems(
+      studentId,
+      {
+        dynamicFormsIDs: formsUserRoles.getAuthorizedDynamicFormsIDs(
+          FormSubmissionAuthRoles.ViewFormHistoryList,
+        ),
+        formType: query.formType,
+      },
+    );
+    return {
+      items: submissions.flatMap((submission) =>
+        submission.formSubmissionItems.map((item) => ({
+          formSubmissionId: submission.id,
+          formSubmissionItemId: item.id,
+          formType: item.dynamicFormConfiguration.formType,
+          decisionStatus:
+            this.formSubmissionControllerService.mapCurrentDecision(
+              submission.submissionStatus,
+              !!submission.assessedDate,
+              item,
+              formsUserRoles,
+            ).decisionStatus,
+          assessedDate: submission.assessedDate,
+          canViewFormSubmittedData: formsUserRoles.isAuthorized(
+            FormSubmissionAuthRoles.ViewFormSubmittedData,
+            [item.dynamicFormConfiguration.id],
+          ),
+        })),
+      ),
     };
   }
 

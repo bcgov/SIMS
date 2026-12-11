@@ -945,8 +945,8 @@ export const DisabilityProfileArchivedHeaders = [
  * Form submission history headers.
  */
 export const FormSubmissionHistoryHeaders = [
-  { title: "Form name", sortable: false, key: "formName" },
+  { title: "Form name", sortable: false, key: "formType" },
   { title: "Decision status", sortable: false, key: "decisionStatus" },
-  { title: "Decision date", sortable: false, key: "decisionDate" },
+  { title: "Decision date", sortable: false, key: "assessedDate" },
   { title: "Actions", sortable: false, key: "actions" },
 ];

@@ -6,23 +6,23 @@
     <content-group>
       <v-data-table
         :headers="FormSubmissionHistoryHeaders"
-        :items="formHistory"
-        item-value="key"
-        :loading="loadingFormHistory"
+        :items="formSubmissionItems"
+        item-value="formSubmissionItemId"
+        :loading="loadingFormSubmissionItems"
         :items-per-page="DEFAULT_PAGE_LIMIT"
-        :hide-default-footer="formHistory.length <= DEFAULT_PAGE_LIMIT"
+        :hide-default-footer="formSubmissionItems.length <= DEFAULT_PAGE_LIMIT"
       >
         <template #[`item.decisionStatus`]="{ item }">
           <status-chip-form-submission-decision :status="item.decisionStatus" />
         </template>
-        <template #[`item.decisionDate`]="{ item }">
-          {{ emptyStringFiller(dateOnlyLongString(item.decisionDate)) }}
+        <template #[`item.assessedDate`]="{ item }">
+          {{ emptyStringFiller(dateOnlyLongString(item.assessedDate)) }}
         </template>
         <template #[`item.actions`]="{ item }">
           <v-btn
             color="primary"
             :disabled="!item.canViewFormSubmittedData"
-            @click="emit('goToSubmission', item.id)"
+            @click="emit('goToSubmission', item.formSubmissionId)"
             >View</v-btn
           >
         </template>
@@ -34,37 +34,14 @@
 <script setup lang="ts">
 import { ref, watchEffect } from "vue";
 import { useFormatters, useSnackBar } from "@/composables";
-import {
-  DEFAULT_PAGE_LIMIT,
-  FormSubmissionHistoryHeaders,
-  FormSubmissionStatus,
-} from "@/types";
-import type { FormSubmissionDecisionStatus } from "@/types";
+import { DEFAULT_PAGE_LIMIT, FormSubmissionHistoryHeaders } from "@/types";
+import type { FormSubmissionItemSummaryAPIOutDTO } from "@/services/http/dto";
 import { FormSubmissionService } from "@/services/FormSubmissionService";
 import StatusChipFormSubmissionDecision from "@/components/generic/StatusChipFormSubmissionDecision.vue";
 
 interface Props {
   studentId: number;
-  formTypes: string[];
-}
-
-/**
- * Form submission history record of a single form of a submission.
- * A null decision status represents a form cancelled by the student.
- */
-interface FormHistory {
-  /**
-   * Unique key of the record, since a submission can have multiple forms.
-   */
-  key: string;
-  /**
-   * Form submission id.
-   */
-  id: number;
-  formName: string;
-  decisionStatus: FormSubmissionDecisionStatus | null;
-  decisionDate?: Date;
-  canViewFormSubmittedData: boolean;
+  formType: string;
 }
 
 const props = defineProps<Props>();
@@ -74,53 +51,29 @@ const emit = defineEmits<{
 
 const snackBar = useSnackBar();
 const { emptyStringFiller, dateOnlyLongString } = useFormatters();
-const formHistory = ref<FormHistory[]>([]);
-const loadingFormHistory = ref(false);
+const formSubmissionItems = ref<FormSubmissionItemSummaryAPIOutDTO[]>([]);
+const loadingFormSubmissionItems = ref(false);
 
 /**
- * Loads the student form submissions and keeps one record for each form
- * of the form types, most recent submission first.
+ * Loads the form submission items of the student for the form type,
+ * most recent form submission first.
  */
-const loadFormHistory = async (): Promise<void> => {
-  const formTypes = props.formTypes;
+const loadFormSubmissionItems = async (): Promise<void> => {
   try {
-    loadingFormHistory.value = true;
-    const { submissions } =
-      await FormSubmissionService.shared.getFormSubmissionHistory(
-        props.studentId,
-      );
-    formHistory.value = [...submissions]
-      .sort(
-        (a, b) =>
-          new Date(b.submittedDate).getTime() -
-          new Date(a.submittedDate).getTime(),
-      )
-      .flatMap((submission) => {
-        const isCancelled =
-          submission.status === FormSubmissionStatus.Cancelled;
-        return submission.submissionItems
-          .filter((item) => formTypes.includes(item.formType))
-          .map((item) => ({
-            key: `${submission.id}-${item.formType}`,
-            id: submission.id,
-            formName: item.formType,
-            decisionStatus: isCancelled
-              ? null
-              : item.currentDecision.decisionStatus,
-            // Pending and cancelled submissions do not have a decision date.
-            decisionDate: isCancelled ? undefined : submission.assessedDate,
-            canViewFormSubmittedData:
-              submission.canViewFormSubmittedData !== false,
-          }));
-      });
+    loadingFormSubmissionItems.value = true;
+    const { items } = await FormSubmissionService.shared.getFormSubmissionItems(
+      props.studentId,
+      { formType: props.formType },
+    );
+    formSubmissionItems.value = items;
   } catch {
     snackBar.error("Unexpected error while loading the form history.");
   } finally {
-    loadingFormHistory.value = false;
+    loadingFormSubmissionItems.value = false;
   }
 };
 
 watchEffect(async () => {
-  await loadFormHistory();
+  await loadFormSubmissionItems();
 });
 </script>

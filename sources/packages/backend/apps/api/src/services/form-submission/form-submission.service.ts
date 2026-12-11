@@ -8,6 +8,7 @@ import {
   Repository,
 } from "typeorm";
 import {
+  DynamicFormType,
   FormCategory,
   FormSubmission,
   FormSubmissionStatus,
@@ -312,6 +313,65 @@ export class FormSubmissionService {
             : undefined,
         },
       },
+    });
+  }
+
+  /**
+   * Gets the form submissions of a student with the minimum details of their items.
+   * Only the form submissions with at least one item matching the filters are returned,
+   * and only the matching items are loaded.
+   * @param studentId student to have the form submissions retrieved.
+   * @param options filter options.
+   * - `dynamicFormsIDs` dynamic form configuration IDs the consumer is authorized to access.
+   * - `formType` form type of the items to be retrieved.
+   * @returns form submissions, most recent first, with their matching items ordered by form type.
+   */
+  async getFormSubmissionItems(
+    studentId: number,
+    options: {
+      dynamicFormsIDs: number[];
+      formType?: string;
+    },
+  ): Promise<FormSubmission[]> {
+    if (!options.dynamicFormsIDs.length) {
+      // If no forms are authorized, refrain from checking the database.
+      return [];
+    }
+    return this.formSubmissionRepo.find({
+      select: {
+        id: true,
+        submissionStatus: true,
+        submittedDate: true,
+        assessedDate: true,
+        formSubmissionItems: {
+          id: true,
+          dynamicFormConfiguration: { id: true, formType: true },
+          currentDecision: { id: true, decisionStatus: true },
+        },
+      },
+      relations: {
+        formSubmissionItems: {
+          dynamicFormConfiguration: true,
+          currentDecision: true,
+        },
+      },
+      where: {
+        student: { id: studentId },
+        formSubmissionItems: {
+          dynamicFormConfiguration: {
+            id: In(options.dynamicFormsIDs),
+            // Dynamic form types are not limited to the DynamicFormType enum values.
+            formType: options.formType as DynamicFormType,
+          },
+        },
+      },
+      order: {
+        submittedDate: "DESC",
+        formSubmissionItems: {
+          dynamicFormConfiguration: { formType: "ASC" },
+        },
+      },
+      loadEagerRelations: false,
     });
   }
 

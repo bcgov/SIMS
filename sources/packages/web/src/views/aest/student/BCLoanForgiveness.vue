@@ -23,7 +23,7 @@
     </body-header-container>
     <form-submission-history-table
       :student-id="studentId"
-      :form-types="formTypes"
+      :form-type="BC_LOAN_FORGIVENESS_FORM_TYPE"
       @go-to-submission="goToSubmission"
     />
     <body-header-container :enable-card-view="true">
@@ -101,7 +101,6 @@ const { getISODateHourMinuteString } = useFormatters();
 const createNoteModal = ref({} as ModalDialog<string | false>);
 const notes = ref<BCLoanForgivenessNoteAPIOutDTO[]>([]);
 const loadingNotes = ref(false);
-const formTypes = [BC_LOAN_FORGIVENESS_FORM_TYPE];
 
 /**
  * Loads the BC Loan Forgiveness notes of the student, most recent first.
