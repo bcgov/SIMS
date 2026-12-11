@@ -25,8 +25,7 @@ export class FormSubmissionUpdateBCLoanForgivenessOnDecisionAction extends FormS
 
   /**
    * Associates the student with the BC Loan Forgiveness application form item when the final
-   * decision is made and the form is approved, making the BC Loan Forgiveness management page
-   * available for the student.
+   * decision is made and the form is approved.
    * Only the first approved form is associated. Once the student is associated with an approved
    * form, any subsequent approval does not change the association.
    * Declined forms do not change the student.

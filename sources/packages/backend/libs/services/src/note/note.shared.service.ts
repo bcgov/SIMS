@@ -105,6 +105,37 @@ export class NoteSharedService {
   }
 
   /**
+   * Creates a new BC Loan Forgiveness note and associates it with the student.
+   * These notes are associated with the student using a dedicated relation to
+   * ensure they are never returned along with the general student notes.
+   * @param studentId student to have the note associated.
+   * @param noteDescription note description.
+   * @param auditUserId user that should be considered the one that is causing the changes.
+   * @param entityManager transactional entity manager.
+   * @returns note created for the student.
+   */
+  async createBCLoanForgivenessNote(
+    studentId: number,
+    noteDescription: string,
+    auditUserId: number,
+    entityManager: EntityManager,
+  ): Promise<Note> {
+    const savedNote = await this.createNote(
+      NoteType.BCLoanForgiveness,
+      noteDescription,
+      auditUserId,
+      entityManager,
+    );
+    await entityManager
+      .getRepository(Student)
+      .createQueryBuilder()
+      .relation(Student, "bcLoanForgivenessNotes")
+      .of({ id: studentId } as Student)
+      .add(savedNote);
+    return savedNote;
+  }
+
+  /**
    * Creates a new note and associates it with the institution.
    * This method is most likely to be used alongside with some other
    * DB data changes and must be executed in a DB transaction.

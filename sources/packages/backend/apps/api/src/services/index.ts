@@ -2,6 +2,7 @@ export * from "./auth/token-cache.service";
 export * from "./application-restriction-bypass/application-restriction-bypass.models";
 export * from "./application-restriction-bypass/application-restriction-bypass.service";
 export * from "./student/student.service";
+export * from "./bc-loan-forgiveness/bc-loan-forgiveness.service";
 export * from "./user/user.service";
 export * from "./bceid/bceid.service";
 export * from "./bceid/bceid.service.provider";

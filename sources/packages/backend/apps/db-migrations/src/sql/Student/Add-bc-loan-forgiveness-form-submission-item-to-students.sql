@@ -3,7 +3,7 @@ ALTER TABLE
 ADD
     COLUMN bc_loan_forgiveness_form_submission_item_id INT REFERENCES sims.form_submission_items (id);
 
-COMMENT ON COLUMN sims.students.bc_loan_forgiveness_form_submission_item_id IS 'Form submission item approved by the ministry for the first successful BC Loan Forgiveness application of the student. When present, the BC Loan Forgiveness management page is available for the student.';
+COMMENT ON COLUMN sims.students.bc_loan_forgiveness_form_submission_item_id IS 'Form submission item approved by the ministry for the first successful BC Loan Forgiveness application of the student. When present, the student is approved for BC Loan Forgiveness.';
 
 -- History table new column.
 ALTER TABLE

@@ -545,7 +545,7 @@ export const aestRoutes: Array<RouteRecordRaw> = [
           ),
           readOnly: false,
           backTarget: {
-            name: "BC Loan Forgiveness",
+            name: "BC Loan Forgiveness Profile",
             to: {
               name: AESTRoutesConst.STUDENT_BC_LOAN_FORGIVENESS,
               params: {

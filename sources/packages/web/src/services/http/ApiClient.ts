@@ -38,6 +38,7 @@ import { SystemLookupConfigurationApi } from "@/services/http/SystemLookupConfig
 import { FormSubmissionApi } from "@/services/http/FormSubmissionApi";
 import { MSFAANumberApi } from "@/services/http/MSFAANumberApi";
 import { DisabilityProfileApi } from "@/services/http/DisabilityProfileApi";
+import { BCLoanForgivenessApi } from "@/services/http/BCLoanForgivenessApi";
 import { BatchReassessmentApi } from "@/services/http/BatchReassessmentApi";
 import { BatchRestrictionApi } from "@/services/http/BatchRestrictionApi";
 import { ReturnedLoanEventApi } from "@/services/http/ReturnedLoanEventApi";
@@ -84,6 +85,7 @@ const ApiClient = {
   FormSubmissionApi: new FormSubmissionApi(),
   MSFAANumberApi: new MSFAANumberApi(),
   DisabilityProfileApi: new DisabilityProfileApi(),
+  BCLoanForgivenessApi: new BCLoanForgivenessApi(),
   BatchReassessmentApi: new BatchReassessmentApi(),
   BatchRestrictionApi: new BatchRestrictionApi(),
   ReturnedLoanEvent: new ReturnedLoanEventApi(),

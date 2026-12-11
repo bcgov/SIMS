@@ -113,7 +113,7 @@ export enum FormSubmissionActionType {
   UpdateDisabilityOnCancel = "UpdateDisabilityOnCancel",
   /**
    * Action to associate the student with the approved BC Loan Forgiveness application form
-   * when the final decision is made, making the BC Loan Forgiveness management page available.
+   * when the final decision is made.
    */
   UpdateBCLoanForgivenessOnDecision = "UpdateBCLoanForgivenessOnDecision",
 }

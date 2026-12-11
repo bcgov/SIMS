@@ -78,6 +78,17 @@ export class Student extends RecordDataModel {
   notes: Note[];
 
   /**
+   * Notes related to the BC Loan Forgiveness of the student.
+   */
+  @ManyToMany(() => Note, { eager: false, cascade: true })
+  @JoinTable({
+    name: TableNames.BCLoanForgivenessNotes,
+    joinColumn: { name: ColumnNames.StudentId },
+    inverseJoinColumn: { name: ColumnNames.NoteId },
+  })
+  bcLoanForgivenessNotes: Note[];
+
+  /**
    * Current SIN validation associated with the student.
    */
   @OneToOne(() => SINValidation, { eager: false, cascade: true })
@@ -259,8 +270,7 @@ export class Student extends RecordDataModel {
 
   /**
    * Form submission item approved by the ministry for the first successful BC Loan Forgiveness
-   * application of the student. When present, the BC Loan Forgiveness management page
-   * is available for the student.
+   * application of the student. When present, the student is approved for BC Loan Forgiveness.
    */
   @OneToOne(() => FormSubmissionItem, {
     nullable: true,

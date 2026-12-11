@@ -2,7 +2,7 @@
   <tab-container :enable-card-view="false">
     <body-header-container :enable-card-view="true">
       <template #header>
-        <body-header title="BC Loan Forgiveness profile">
+        <body-header title="BC Loan Forgiveness Profile">
           <template #actions>
             <!-- Profile creation will be implemented in a future ticket. -->
             <v-btn
@@ -67,34 +67,36 @@
         </body-header>
       </template>
       <content-group>
-        <toggle-content :toggled="!notes.length" message="No notes found.">
-          <v-timeline density="compact" side="end">
-            <v-timeline-item
-              v-for="note in notes"
-              :key="note.id"
-              dot-color="primary"
-              size="x-small"
-            >
-              <v-sheet
-                color="grey-lighten-4 p-2"
-                rounded
-                class="content-footer"
+        <v-skeleton-loader :loading="loadingNotes" type="list-item-three-line">
+          <toggle-content :toggled="!notes.length" message="No notes found.">
+            <v-timeline density="compact" side="end">
+              <v-timeline-item
+                v-for="note in notes"
+                :key="note.id"
+                dot-color="primary"
+                size="x-small"
               >
-                <h4 class="text-body-medium my-0">
-                  <strong class="secondary-color-light">
-                    Added on
-                    {{ getISODateHourMinuteString(note.createdAt) }}
-                    by
-                    {{ note.createdBy }}
-                  </strong>
-                </h4>
-                <p class="secondary-color-light">
-                  {{ note.description }}
-                </p>
-              </v-sheet>
-            </v-timeline-item>
-          </v-timeline>
-        </toggle-content>
+                <v-sheet
+                  color="grey-lighten-4 p-2"
+                  rounded
+                  class="content-footer"
+                >
+                  <h4 class="text-body-medium my-0">
+                    <strong class="secondary-color-light">
+                      Added on
+                      {{ getISODateHourMinuteString(note.createdAt) }}
+                      by
+                      {{ note.createdBy }}
+                    </strong>
+                  </h4>
+                  <p class="secondary-color-light">
+                    {{ note.description }}
+                  </p>
+                </v-sheet>
+              </v-timeline-item>
+            </v-timeline>
+          </toggle-content>
+        </v-skeleton-loader>
       </content-group>
     </body-header-container>
     <CreateBCLoanForgivenessNoteModal ref="createNoteModal" />
@@ -110,7 +112,9 @@ import type { ModalDialog } from "@/composables";
 import { BC_LOAN_FORGIVENESS_FORM_TYPE } from "@/constants";
 import { DEFAULT_PAGE_LIMIT, FormSubmissionStatus } from "@/types";
 import type { FormSubmissionDecisionStatus } from "@/types";
+import type { BCLoanForgivenessNoteAPIOutDTO } from "@/services/http/dto";
 import { FormSubmissionService } from "@/services/FormSubmissionService";
+import { BCLoanForgivenessService } from "@/services/BCLoanForgivenessService";
 import StatusChipFormSubmissionDecision from "@/components/generic/StatusChipFormSubmissionDecision.vue";
 import CreateBCLoanForgivenessNoteModal from "@/components/aest/students/modals/CreateBCLoanForgivenessNoteModal.vue";
 
@@ -130,13 +134,6 @@ interface FormHistory {
   canViewFormSubmittedData: boolean;
 }
 
-interface MockedNote {
-  id: number;
-  description: string;
-  createdBy: string;
-  createdAt: Date;
-}
-
 const props = defineProps<Props>();
 
 const router = useRouter();
@@ -146,6 +143,8 @@ const { emptyStringFiller, dateOnlyLongString, getISODateHourMinuteString } =
 const createNoteModal = ref({} as ModalDialog<string | false>);
 const formHistory = ref<FormHistory[]>([]);
 const loadingFormHistory = ref(false);
+const notes = ref<BCLoanForgivenessNoteAPIOutDTO[]>([]);
+const loadingNotes = ref(false);
 
 const FormHistoryHeaders = [
   { title: "Form name", key: "formName", sortable: false },
@@ -203,22 +202,24 @@ const loadFormHistory = async (): Promise<void> => {
   }
 };
 
-// Most recent note first.
-const notes = ref<MockedNote[]>([
-  {
-    id: 2,
-    description:
-      "Student confirmed the updated employment information by phone.",
-    createdBy: "Jane Ministry",
-    createdAt: new Date("2026-02-03T14:05:00"),
-  },
-  {
-    id: 1,
-    description: "Application approved. Student is eligible for the program.",
-    createdBy: "John Ministry",
-    createdAt: new Date("2026-01-12T10:25:00"),
-  },
-]);
+/**
+ * Loads the BC Loan Forgiveness notes of the student, most recent first.
+ * These notes are distinct from the general student notes.
+ */
+const loadNotes = async (): Promise<void> => {
+  try {
+    loadingNotes.value = true;
+    notes.value = await BCLoanForgivenessService.shared.getNotes(
+      props.studentId,
+    );
+  } catch {
+    snackBar.error(
+      "Unexpected error while loading the BC Loan Forgiveness notes.",
+    );
+  } finally {
+    loadingNotes.value = false;
+  }
+};
 
 const viewForm = async (formSubmissionId: number): Promise<void> => {
   await router.push({
@@ -233,16 +234,24 @@ const addNewNote = async (): Promise<void> => {
   if (!description) {
     return;
   }
-  notes.value.unshift({
-    id: Date.now(),
-    description,
-    createdBy: "Current User",
-    createdAt: new Date(),
-  });
+  try {
+    await BCLoanForgivenessService.shared.addNote(props.studentId, {
+      description,
+    });
+  } catch {
+    // The note is not displayed and no confirmation is shown unless it was saved.
+    snackBar.error("Unexpected error while adding the note.");
+    return;
+  }
   snackBar.success("The note has been added");
+  await loadNotes();
 };
 
 watchEffect(async () => {
   await loadFormHistory();
+});
+
+watchEffect(async () => {
+  await loadNotes();
 });
 </script>

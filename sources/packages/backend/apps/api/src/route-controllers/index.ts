@@ -120,3 +120,5 @@ export * from "./msfaa-number/msfaa-number.aest.controller";
 export * from "./disability-profile/disability-profile.controller.service";
 export * from "./disability-profile/disability-profile.aest.controller";
 export * from "./disability-profile/disability-profile.external.controller";
+export * from "./bc-loan-forgiveness/bc-loan-forgiveness.aest.controller";
+export * from "./bc-loan-forgiveness/models/bc-loan-forgiveness.dto";
