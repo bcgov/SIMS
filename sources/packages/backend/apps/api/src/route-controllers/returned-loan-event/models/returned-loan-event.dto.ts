@@ -5,6 +5,7 @@ import {
   IsIn,
   IsNotEmpty,
   IsOptional,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -36,8 +37,7 @@ const ReturnedLoanFieldConstants = {
   cityMaxLength: 30,
   otherCountryMaxLength: 28,
   postalCodeMaxLength: 15,
-  homePhoneMaxLength: 10,
-  otherPhoneMaxLength: 10,
+  phoneNumberRegex: /^\d{10}$/,
   emailMaxLength: 300,
 } as const;
 
@@ -149,9 +149,6 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
   @IsIn([RETURNED_LOAN_COUNTRY_CANADA, RETURNED_LOAN_COUNTRY_OTHER])
   country: string;
-  /**
-   * Province code, allowed only when the country is Canada.
-   */
   @AllowIf(
     (input: SaveReturnedLoanVersionAPIInDTO) =>
       input.country === RETURNED_LOAN_COUNTRY_CANADA,
@@ -162,9 +159,6 @@ export class SaveReturnedLoanVersionAPIInDTO {
   )
   @MaxLength(300)
   provinceCode?: string;
-  /**
-   * Country name, allowed only when the country is other than Canada.
-   */
   @AllowIf(
     (input: SaveReturnedLoanVersionAPIInDTO) =>
       input.country === RETURNED_LOAN_COUNTRY_OTHER,
@@ -181,11 +175,11 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
   @MaxLength(ReturnedLoanFieldConstants.postalCodeMaxLength)
   postalZipCode: string;
+  @IsNotEmpty()
+  @Matches(ReturnedLoanFieldConstants.phoneNumberRegex)
+  homePhone: string;
   @IsOptional()
-  @MaxLength(ReturnedLoanFieldConstants.homePhoneMaxLength)
-  homePhone?: string;
-  @IsOptional()
-  @MaxLength(ReturnedLoanFieldConstants.otherPhoneMaxLength)
+  @Matches(ReturnedLoanFieldConstants.phoneNumberRegex)
   otherPhone?: string;
   @IsNotEmpty()
   @IsDateString({ strict: true })
@@ -193,25 +187,24 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @IsOptional()
   @IsDateString({ strict: true })
   addressEndDate?: string;
-  @IsOptional()
+  @IsNotEmpty()
   @IsDateString({ strict: true })
-  consolidationDate?: string;
+  consolidationDate: string;
   @IsNotEmpty()
   @IsDateString({ strict: true })
   eventDate: string;
-  @IsOptional()
+  @IsNotEmpty()
   @IsDateString({ strict: true })
-  acknowledgmentDate?: string;
+  acknowledgmentDate: string;
   @IsNotEmpty()
   @IsDateString({ strict: true })
   originalDueDate: string;
   @IsNotEmpty()
   @IsDateString({ strict: true })
   studyEndMonth: string;
-  @IsOptional()
   @Min(0)
   @Max(MAX_NUMERIC_MONEY_VALUE)
-  originalBalance?: number;
+  originalBalance: number;
   @Min(0)
   @Max(MAX_NUMERIC_MONEY_VALUE)
   totalPrincipalOutstanding: number;
@@ -232,9 +225,6 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @Min(0)
   @Max(MAX_LOAN_INTEREST_RATE)
   variableInterestSpread: number;
-  /**
-   * Note added by the ministry user to describe the changes in the new version.
-   */
   @IsNotEmpty()
   @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
   reviewNoteDescription: string;

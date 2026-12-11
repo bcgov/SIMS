@@ -2,6 +2,7 @@
   <full-page-container :full-width="true">
     <template #header>
       <header-navigator
+        ref="pageHeader"
         title="Return to government"
         sub-title="View returned loan event"
         :route-location="{ name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS }"
@@ -26,17 +27,15 @@
 import { useRouter } from "vue-router";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { useSnackBar, ModalDialog } from "@/composables";
-import {
-  ReturnedLoanEventAPIOutDTO,
-  SaveReturnedLoanVersionAPIInDTO,
-} from "@/services/http/dto";
+import { SaveReturnedLoanVersionAPIInDTO } from "@/services/http/dto";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import { ref } from "vue";
 import ConfirmModal from "@/components/common/modals/ConfirmModal.vue";
 import ReturnedLoanEventForm from "@/components/aest/finance/ReturnedLoanEventForm.vue";
-type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
-  studyEndMonthValue?: string;
-};
+import HeaderNavigator from "@/components/generic/HeaderNavigator.vue";
+import { RETURNED_LOAN_EVENT_OUTDATED } from "@/constants";
+import { ApiProcessError } from "@/types";
+
 const snackBar = useSnackBar();
 const router = useRouter();
 const processing = ref(false);
@@ -45,8 +44,8 @@ interface Props {
 }
 const props = defineProps<Props>();
 const completeReviewModal = ref({} as ModalDialog<boolean>);
-
-const submitEvent = async (data: ReturnedLoanFormModel) => {
+const pageHeader = ref<InstanceType<typeof HeaderNavigator>>();
+const submitEvent = async (data: SaveReturnedLoanVersionAPIInDTO) => {
   processing.value = true;
   try {
     const confirm = await completeReviewModal.value.showModal();
@@ -54,56 +53,35 @@ const submitEvent = async (data: ReturnedLoanFormModel) => {
       return;
     }
     processing.value = true;
-    const payload: SaveReturnedLoanVersionAPIInDTO = {
-      returnReason: data.returnReason,
-      sin: data.sin,
-      lastName: data.lastName,
-      dateOfBirth: data.dateOfBirth,
-      firstName: data.firstName,
-      middleNames: data.middleNames,
-      gender: data.gender,
-      email: data.email,
-      addressName: data.addressName,
-      addressLine1: data.addressLine1!,
-      addressLine2: data.addressLine2,
-      country: data.country!,
-      provinceCode: data.provinceCode,
-      otherCountry: data.otherCountry,
-      city: data.city!,
-      postalZipCode: data.postalZipCode!,
-      homePhone: data.homePhone,
-      otherPhone: data.otherPhone,
-      addressEffectiveDate: data.addressEffectiveDate!,
-      addressEndDate: data.addressEndDate,
-      consolidationDate: data.consolidationDate,
-      eventDate: data.eventDate,
-      acknowledgmentDate: data.acknowledgmentDate,
-      originalDueDate: data.originalDueDate,
-      studyEndMonth: data.studyEndMonth!,
-      originalBalance: data.originalBalance,
-      totalPrincipalOutstanding: data.totalPrincipalOutstanding,
-      accruedInterest: data.accruedInterest,
-      interestOwingFromDate: data.interestOwingFromDate!,
-      interestOwingToDate: data.interestOwingToDate!,
-      interestRateType: data.interestRateType,
-      fixedInterestRate: data.fixedInterestRate!,
-      variableInterestSpread: data.variableInterestSpread!,
-      reviewNoteDescription: data.reviewNoteDescription!,
-    };
     try {
       const { id: newVersionId } =
         await ReturnedLoanEventService.shared.saveVersion(
           props.returnedLoanEventId,
-          payload,
+          data,
         );
-      snackBar.success("Returned loan version saved successfully.");
+      snackBar.success("Returned loan event record saved successfully.");
       // Point the route to the new version. The form watches the ID and reloads it.
       await router.replace({
         name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
         params: { returnedLoanEventId: newVersionId },
       });
-    } catch {
-      snackBar.error("Unexpected error occurred.");
+      pageHeader.value?.$el?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "center",
+      });
+    } catch (error: unknown) {
+      if (
+        error instanceof ApiProcessError &&
+        error.errorType === RETURNED_LOAN_EVENT_OUTDATED
+      ) {
+        snackBar.warn(
+          "The returned loan event information is outdated. Please reload the page.",
+        );
+        return;
+      }
+      snackBar.error(
+        "Unexpected error occurred when saving the returned loan event.",
+      );
     }
   } finally {
     processing.value = false;

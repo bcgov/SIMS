@@ -315,14 +315,14 @@
                     label="Phone number(home)"
                     variant="outlined"
                     v-model="formModel.homePhone"
-                    hide-details="auto"
+                    hint="Enter a 10-digit phone number."
+                    persistent-hint
                     :rules="[
                       (v: string) =>
-                        checkLengthRule(
+                        checkRegexPattern(
                           v,
-                          ReturnedLoanFormConstants.homePhoneMaxLength,
+                          ReturnedLoanFormConstants.phoneNumberRegex,
                           'Phone number(home)',
-                          false,
                         ),
                     ]"
                   />
@@ -333,16 +333,17 @@
                     label="Phone number(business/other)"
                     variant="outlined"
                     v-model="formModel.otherPhone"
-                    hide-details="auto"
                     :rules="[
                       (v: string) =>
-                        checkLengthRule(
+                        checkRegexPattern(
                           v,
-                          ReturnedLoanFormConstants.otherPhoneMaxLength,
+                          ReturnedLoanFormConstants.phoneNumberRegex,
                           'Phone number(business/other)',
                           false,
                         ),
                     ]"
+                    hint="Enter a 10-digit phone number."
+                    persistent-hint
                   />
                 </v-col>
               </v-row>
@@ -470,6 +471,10 @@
                     prepend-icon=""
                     append-inner-icon="mdi-calendar"
                     v-model="formModel.consolidationDate"
+                    :rules="[
+                      (v: string) =>
+                        checkNullOrEmptyRule(v, 'Consolidation date'),
+                    ]"
                   />
                 </v-col>
                 <v-col cols="12" md="4"
@@ -496,6 +501,10 @@
                     prepend-icon=""
                     append-inner-icon="mdi-calendar"
                     v-model="formModel.acknowledgmentDate"
+                    :rules="[
+                      (v: string) =>
+                        checkNullOrEmptyRule(v, 'Acknowledgement date'),
+                    ]"
                 /></v-col>
               </v-row>
               <v-row density="comfortable"
@@ -718,6 +727,15 @@
                     variant="outlined"
                     v-model="formModel.fixedInterestRate"
                     hide-details="auto"
+                    :rules="[
+                      (v) =>
+                        numberRangeRule(
+                          v,
+                          0,
+                          MAX_LOAN_INTEREST_RATE,
+                          'Interest rate',
+                        ),
+                    ]"
                   />
                 </v-col>
                 <v-col cols="12" md="4"
@@ -729,10 +747,19 @@
                     control-variant="hidden"
                     :precision="2"
                     density="compact"
-                    label="Interest spread"
+                    label="Interest spread (If interest rate is variable)"
                     variant="outlined"
                     v-model="formModel.variableInterestSpread"
                     hide-details="auto"
+                    :rules="[
+                      (v) =>
+                        numberRangeRule(
+                          v,
+                          0,
+                          MAX_LOAN_INTEREST_RATE,
+                          'Interest spread',
+                        ),
+                    ]"
                   /> </v-col
               ></v-row> </content-group
           ></body-header-container>
@@ -773,14 +800,17 @@ import {
   useFormatters,
   useAuth,
 } from "@/composables";
-import { SystemLookupEntryAPIOutDTO } from "@/services/http/dto";
+import {
+  ReturnedLoanEventAPIOutDTO,
+  SaveReturnedLoanVersionAPIInDTO,
+  SystemLookupEntryAPIOutDTO,
+} from "@/services/http/dto";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import { SystemLookupConfigurationService } from "@/services/SystemLookupConfigurationService";
 import {
   SystemLookupCategory,
   BannerTypes,
   ReturnedLoanInterestRateType,
-  ReturnedLoanFormModel,
   ReturnedLoanEventStatus,
   Role,
 } from "@/types";
@@ -789,11 +819,14 @@ import { VForm } from "vuetify/components";
 import MonthPicker from "@/components/generic/MonthPicker.vue";
 import StatusChipReturnedLoanEvent from "@/components/generic/StatusChipReturnedLoanEvent.vue";
 import {
+  MAX_LOAN_INTEREST_RATE,
   MAX_NUMERIC_MONEY_VALUE,
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
 } from "@/constants";
-
+type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
+  studyEndMonthValue?: string;
+};
 /**
  * Constants for the returned loan event form.
  */
@@ -807,9 +840,8 @@ const ReturnedLoanFormConstants = {
   cityMaxLength: 30,
   otherCountryMaxLength: 28,
   postalCodeMaxLength: 15,
-  homePhoneMaxLength: 10,
-  otherPhoneMaxLength: 10,
   emailMaxLength: 300,
+  phoneNumberRegex: /^\d{10}$/,
 } as const;
 const returnedLoanEventForm = ref({} as VForm);
 const SELECTED_COUNTRY_OPTIONS = [
@@ -828,6 +860,7 @@ const {
   checkValidSINRule,
   numberRangeRule,
   checkNotesLengthRule,
+  checkRegexPattern,
 } = useRules();
 const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly } =
   useFormatters();
@@ -845,7 +878,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 const emit = defineEmits<{
   cancel: [];
-  submit: [returnedLoanFormData: ReturnedLoanFormModel];
+  submit: [saveReturnedLoanData: SaveReturnedLoanVersionAPIInDTO];
 }>();
 const isFormReadOnly = computed(
   () =>
@@ -996,7 +1029,44 @@ const submit = async () => {
     }
     return;
   }
-  emit("submit", formModel.value);
+  const payload: SaveReturnedLoanVersionAPIInDTO = {
+    returnReason: formModel.value.returnReason,
+    sin: formModel.value.sin,
+    lastName: formModel.value.lastName,
+    dateOfBirth: formModel.value.dateOfBirth,
+    firstName: formModel.value.firstName,
+    middleNames: formModel.value.middleNames,
+    gender: formModel.value.gender,
+    email: formModel.value.email,
+    addressName: formModel.value.addressName,
+    addressLine1: formModel.value.addressLine1!,
+    addressLine2: formModel.value.addressLine2,
+    country: formModel.value.country!,
+    provinceCode: formModel.value.provinceCode,
+    otherCountry: formModel.value.otherCountry,
+    city: formModel.value.city!,
+    postalZipCode: formModel.value.postalZipCode!,
+    homePhone: formModel.value.homePhone!,
+    otherPhone: formModel.value.otherPhone,
+    addressEffectiveDate: formModel.value.addressEffectiveDate!,
+    addressEndDate: formModel.value.addressEndDate,
+    consolidationDate: formModel.value.consolidationDate!,
+    eventDate: formModel.value.eventDate,
+    acknowledgmentDate: formModel.value.acknowledgmentDate!,
+    originalDueDate: formModel.value.originalDueDate,
+    // Study end month transformed to date using the first day of the month.
+    studyEndMonth: `${formModel.value.studyEndMonthValue}-01`,
+    originalBalance: formModel.value.originalBalance!,
+    totalPrincipalOutstanding: formModel.value.totalPrincipalOutstanding,
+    accruedInterest: formModel.value.accruedInterest,
+    interestOwingFromDate: formModel.value.interestOwingFromDate!,
+    interestOwingToDate: formModel.value.interestOwingToDate!,
+    interestRateType: formModel.value.interestRateType,
+    fixedInterestRate: formModel.value.fixedInterestRate!,
+    variableInterestSpread: formModel.value.variableInterestSpread!,
+    reviewNoteDescription: formModel.value.reviewNoteDescription!,
+  };
+  emit("submit", payload);
 };
 
 watch(

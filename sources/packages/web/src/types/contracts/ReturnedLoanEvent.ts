@@ -1,5 +1,3 @@
-import { ReturnedLoanEventAPIOutDTO } from "@/services/http/dto";
-
 /**
  * Status of the returned loan event.
  */
@@ -22,10 +20,3 @@ export enum ReturnedLoanInterestRateType {
    */
   Variable = "V",
 }
-
-/**
- * Form model for the returned loan event form.
- */
-export type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
-  studyEndMonthValue?: string;
-};

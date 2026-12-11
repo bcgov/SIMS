@@ -177,7 +177,7 @@ export class ReturnedLoanEventAESTController extends BaseController {
    */
   @ApiBadRequestResponse({
     description:
-      "Invalid return reason, gender, province or other country provided for the new version.",
+      "Invalid return reason, gender, province or other country provided.",
   })
   @ApiNotFoundResponse({ description: "Returned loan event not found." })
   @ApiUnprocessableEntityResponse({
