@@ -136,7 +136,7 @@ describe("NoteAESTController(e2e)-getInstitutionNotes", () => {
       .expect(HttpStatus.BAD_REQUEST)
       .expect({
         message: [
-          "each value in noteTypes must be one of the following values: General, Application, Student appeal, Student form, Program, Restriction, Designation, Overaward, System Actions",
+          "each value in noteTypes must be one of the following values: General, Application, Student appeal, Student form, Program, Restriction, Designation, Overaward, System Actions, BC Loan Forgiveness",
         ],
         error: "Bad Request",
         statusCode: HttpStatus.BAD_REQUEST,
