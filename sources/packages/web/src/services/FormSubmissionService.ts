@@ -11,6 +11,8 @@ import {
   FormSubmissionPendingSummaryAPIOutDTO,
   PaginatedResultsAPIOutDTO,
   FormSubmissionsAPIOutDTO,
+  FormSubmissionItemsFilterAPIInDTO,
+  FormSubmissionItemSummariesAPIOutDTO,
 } from "@/services/http/dto";
 import { FormCategory, PaginationOptions } from "@/types";
 
@@ -40,6 +42,20 @@ export class FormSubmissionService {
     studentId?: number,
   ): Promise<FormSubmissionsAPIOutDTO> {
     return ApiClient.FormSubmissionApi.getFormSubmissionHistory(studentId);
+  }
+
+  /**
+   * Gets the form submission items of a student, one record for each item,
+   * with the minimum details required to list them.
+   * @param studentId student to have the form submission items retrieved.
+   * @param query filters to retrieve the form submission items.
+   * @returns form submission items of the student, most recent form submission first.
+   */
+  async getFormSubmissionItems(
+    studentId: number,
+    query?: FormSubmissionItemsFilterAPIInDTO,
+  ): Promise<FormSubmissionItemSummariesAPIOutDTO> {
+    return ApiClient.FormSubmissionApi.getFormSubmissionItems(studentId, query);
   }
 
   /**

@@ -11,12 +11,19 @@ import {
   createFakeSFASIndividual,
   createFakeUser,
   E2EDataSources,
+  saveFakeFormSubmissionFromInputTestData,
   saveFakeSFASIndividual,
   saveFakeStudent,
 } from "@sims/test-utils";
 import { getUserFullName } from "../../../../utilities";
 import { addDays, getISODateOnlyString } from "@sims/utilities";
-import { IdentityProviders, ModifiedIndependentStatus } from "@sims/sims-db";
+import {
+  FormCategory,
+  FormSubmissionDecisionStatus,
+  FormSubmissionStatus,
+  IdentityProviders,
+  ModifiedIndependentStatus,
+} from "@sims/sims-db";
 
 describe("StudentAESTController(e2e)-getStudentProfile", () => {
   let app: INestApplication;
@@ -34,11 +41,10 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
     user.identityProviderType = IdentityProviders.BCSC;
     const student = await saveFakeStudent(db.dataSource, { user });
     const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = `/aest/student/${student.id}`;
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .get(getEndpoint(student.id))
       .auth(aestUserToken, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -64,6 +70,7 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
         modifiedIndependentStatus: ModifiedIndependentStatus.NotRequested,
         validSin: student.sinValidation.isValidSIN,
         hasRestriction: false,
+        hasBCLoanForgivenessApproval: false,
         identityProviderType: IdentityProviders.BCSC,
         sin: student.sinValidation.sin,
       });
@@ -78,11 +85,10 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
       initialValues: { student },
     });
     const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = `/aest/student/${student.id}`;
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .get(getEndpoint(student.id))
       .auth(aestUserToken, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -108,6 +114,7 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
         modifiedIndependentStatus: ModifiedIndependentStatus.NotRequested,
         validSin: student.sinValidation.isValidSIN,
         hasRestriction: false,
+        hasBCLoanForgivenessApproval: false,
         identityProviderType: IdentityProviders.BCSC,
         sin: student.sinValidation.sin,
         legacyProfile: {
@@ -136,11 +143,10 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
     await db.sfasIndividual.save([oldLegacyProfile, recentLegacyProfile]);
 
     const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = `/aest/student/${student.id}`;
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .get(getEndpoint(student.id))
       .auth(aestUserToken, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -166,6 +172,7 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
         modifiedIndependentStatus: ModifiedIndependentStatus.NotRequested,
         validSin: student.sinValidation.isValidSIN,
         hasRestriction: false,
+        hasBCLoanForgivenessApproval: false,
         identityProviderType: IdentityProviders.BCSC,
         sin: student.sinValidation.sin,
         legacyProfile: {
@@ -193,11 +200,10 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
       },
     );
     const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = `/aest/student/${student.id}`;
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .get(getEndpoint(student.id))
       .auth(aestUserToken, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -223,19 +229,61 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
         modifiedIndependentStatus: ModifiedIndependentStatus.Approved,
         validSin: student.sinValidation.isValidSIN,
         hasRestriction: false,
+        hasBCLoanForgivenessApproval: false,
         identityProviderType: IdentityProviders.BCSC,
         sin: student.sinValidation.sin,
+      });
+  });
+
+  it("Should get the student profile with BC Loan Forgiveness approval when the student is associated with an approved BC Loan Forgiveness form submission item.", async () => {
+    // Arrange
+    const user = createFakeUser();
+    user.identityProviderType = IdentityProviders.BCSC;
+    const student = await saveFakeStudent(db.dataSource, { user });
+    const formConfig = await db.dynamicFormConfiguration.findOneOrFail({
+      select: { id: true },
+      where: { formDefinitionName: "bcloanforgivenessapplication" },
+    });
+    const ministryUser = await db.user.save(createFakeUser());
+    const formSubmission = await saveFakeFormSubmissionFromInputTestData(db, {
+      student,
+      ministryAuditUser: ministryUser,
+      formCategory: FormCategory.StudentForm,
+      submissionStatus: FormSubmissionStatus.Completed,
+      formSubmissionItems: [
+        {
+          dynamicFormConfiguration: formConfig,
+          submittedData: {},
+          decisions: [
+            { decisionStatus: FormSubmissionDecisionStatus.Approved },
+          ],
+        },
+      ],
+    });
+    const [bcLoanForgivenessItem] = formSubmission.formSubmissionItems;
+    await db.student.update(
+      { id: student.id },
+      { bcLoanForgivenessFormSubmissionItem: { id: bcLoanForgivenessItem.id } },
+    );
+    const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(getEndpoint(student.id))
+      .auth(aestUserToken, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect((response) => {
+        expect(response.body.hasBCLoanForgivenessApproval).toBe(true);
       });
   });
 
   it("Should throw a NotFoundException when the student was not found.", async () => {
     // Arrange
     const aestUserToken = await getAESTToken(AESTGroups.BusinessAdministrators);
-    const endpoint = `/aest/student/999999`;
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .get(getEndpoint(999999))
       .auth(aestUserToken, BEARER_AUTH_TYPE)
       .expect(HttpStatus.NOT_FOUND)
       .expect({
@@ -249,3 +297,12 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
     await app?.close();
   });
 });
+
+/**
+ * Get the student profile endpoint for a specific student.
+ * @param studentId student identifier.
+ * @returns student profile endpoint.
+ */
+function getEndpoint(studentId: number): string {
+  return `/aest/student/${studentId}`;
+}

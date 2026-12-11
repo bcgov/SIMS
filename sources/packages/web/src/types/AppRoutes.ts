@@ -167,6 +167,7 @@ export enum AppRoutes {
   StudentNotes = "student-notes/:studentId",
   StudentRestrictions = "student-restrictions/:studentId",
   Balances = "balances",
+  BCLoanForgiveness = "bc-loan-forgiveness",
   StudentDetail = "student/:studentId",
   StudentProfile = "profile",
   StudentDisabilityProfile = "disability-profile",

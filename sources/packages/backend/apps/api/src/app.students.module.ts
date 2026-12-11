@@ -42,6 +42,7 @@ import {
   FormSubmissionUpdateModifiedIndependentOnCancelAction,
   FormSubmissionUpdateNonPunitiveWithdrawalAction,
   FormSubmissionUpdateDisabilityOnDecisionAction,
+  FormSubmissionUpdateBCLoanForgivenessOnDecisionAction,
   FormSubmissionUpdateDisabilityOnCancelAction,
   FormSubmissionCancellationService,
 } from "./services";
@@ -219,6 +220,7 @@ import {
     FormSubmissionCreateAppealAssessmentAction,
     FormSubmissionUpdateDisabilityOnSubmissionAction,
     FormSubmissionUpdateDisabilityOnDecisionAction,
+    FormSubmissionUpdateBCLoanForgivenessOnDecisionAction,
     FormSubmissionUpdateDisabilityOnCancelAction,
     FormSubmissionActionProcessor,
     FormSubmissionService,

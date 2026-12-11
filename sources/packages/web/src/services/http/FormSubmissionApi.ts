@@ -11,6 +11,8 @@ import {
   PaginatedResultsAPIOutDTO,
   FormSubmissionAPIOutDTO,
   FormSubmissionsAPIOutDTO,
+  FormSubmissionItemsFilterAPIInDTO,
+  FormSubmissionItemSummariesAPIOutDTO,
 } from "@/services/http/dto";
 import { FormCategory, PaginationOptions } from "@/types";
 import { getPaginationQueryString } from "@/helpers";
@@ -41,6 +43,28 @@ export class FormSubmissionApi extends HttpBaseClient {
       url += `/student/${studentId}`;
     }
     return this.getCall(this.addClientRoot(url));
+  }
+
+  /**
+   * Gets the form submission items of a student, one record for each item,
+   * with the minimum details required to list them.
+   * @param studentId student to have the form submission items retrieved.
+   * @param query filters to retrieve the form submission items.
+   * @returns form submission items of the student, most recent form submission first.
+   */
+  async getFormSubmissionItems(
+    studentId: number,
+    query?: FormSubmissionItemsFilterAPIInDTO,
+  ): Promise<FormSubmissionItemSummariesAPIOutDTO> {
+    const searchParams = new URLSearchParams();
+    if (query?.formType) {
+      searchParams.set("formType", query.formType);
+    }
+    return this.getCall(
+      this.addClientRoot(
+        `form-submission/student/${studentId}/items?${searchParams.toString()}`,
+      ),
+    );
   }
 
   /**

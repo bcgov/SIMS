@@ -138,6 +138,17 @@ export default defineComponent({
         }),
       },
       {
+        label: "BC Loan Forgiveness",
+        icon: "fa:fas fa-hand-holding-dollar",
+        command: () => ({
+          name: AESTRoutesConst.STUDENT_BC_LOAN_FORGIVENESS,
+          params: { studentId: props.studentId },
+        }),
+        show: () =>
+          hasRole(Role.StudentEditBCLoanForgiveness) &&
+          !!studentDetails.value.hasBCLoanForgivenessApproval,
+      },
+      {
         label: "MSFAA",
         icon: "fa:fas fa-file-signature",
         command: () => ({

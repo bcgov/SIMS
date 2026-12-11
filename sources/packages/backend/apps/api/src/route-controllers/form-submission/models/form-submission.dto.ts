@@ -26,6 +26,7 @@ import {
   IsNotEmpty,
   MaxLength,
   IsDate,
+  IsString,
 } from "class-validator";
 
 /**
@@ -208,6 +209,46 @@ export class FormSupplementaryDataMinistryAPIInDTO {
   @Transform(({ value }) => value.split(","))
   @IsIn(SYSTEM_LOOKUP_SUPPLEMENTARY_DATA_KEYS, { each: true })
   dataKeys: KnownSupplementaryDataKey[];
+}
+
+/**
+ * Filters to retrieve the form submission items of a student.
+ */
+export class FormSubmissionItemsFilterAPIInDTO {
+  /**
+   * Form type of the form submission items to be retrieved.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  formType?: string;
+}
+
+/**
+ * Summary of a form submission item, including the
+ * details of the form submission it belongs to.
+ */
+export class FormSubmissionItemSummaryAPIOutDTO {
+  formSubmissionId: number;
+  formSubmissionItemId: number;
+  formType: string;
+  /**
+   * Decision status that the consumer is allowed to see.
+   * Null when the form submission is cancelled.
+   */
+  decisionStatus: FormSubmissionDecisionStatus | null;
+  assessedDate?: Date;
+  /**
+   * Indicates if the user has authorization to view the form item submitted data.
+   */
+  canViewFormSubmittedData: boolean;
+}
+
+/**
+ * List of form submission items of a student.
+ */
+export class FormSubmissionItemSummariesAPIOutDTO {
+  items: FormSubmissionItemSummaryAPIOutDTO[];
 }
 
 /**

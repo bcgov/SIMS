@@ -18,7 +18,7 @@ export function createFakeNote(
 
 /**
  * Create fake institution notes for the given institution.
- * @param dataSource persistance data source.
+ * @param dataSource persistence data source.
  * @param notes notes.
  * @param institutionId institution.
  * @param auditUser user who is creating institution notes.
@@ -52,7 +52,7 @@ export async function saveFakeInstitutionNotes(
 
 /**
  * Create fake student notes for the given student.
- * @param dataSource persistance data source.
+ * @param dataSource persistence data source.
  * @param notes notes.
  * @param studentId student.
  * @param auditUser user who is creating student notes.
@@ -79,6 +79,40 @@ export async function saveFakeStudentNotes(
   await studentRepo
     .createQueryBuilder()
     .relation(Student, "notes")
+    .of({ id: studentId } as Student)
+    .add(persistedNotes);
+  return persistedNotes;
+}
+
+/**
+ * Create fake BC Loan Forgiveness notes for the given student.
+ * @param dataSource persistence data source.
+ * @param notes notes.
+ * @param studentId student.
+ * @param auditUser user who is creating the BC Loan Forgiveness notes.
+ * When the value is not provided a user is created to save notes.
+ * @returns BC Loan Forgiveness notes.
+ */
+export async function saveFakeBCLoanForgivenessNotes(
+  dataSource: DataSource,
+  notes: Note[],
+  studentId: number,
+  auditUser?: User,
+): Promise<Note[]> {
+  if (!notes.length) {
+    return [];
+  }
+  const userRepo = dataSource.getRepository(User);
+  const noteRepo = dataSource.getRepository(Note);
+  const studentRepo = dataSource.getRepository(Student);
+  const user = auditUser ?? (await userRepo.save(createFakeUser()));
+  for (const note of notes) {
+    note.creator = user;
+  }
+  const persistedNotes = await noteRepo.save(notes);
+  await studentRepo
+    .createQueryBuilder()
+    .relation(Student, "bcLoanForgivenessNotes")
     .of({ id: studentId } as Student)
     .add(persistedNotes);
   return persistedNotes;

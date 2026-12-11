@@ -9,6 +9,15 @@
   ],
   "components": [
     {
+      "label": "Actions: UpdateBCLoanForgivenessOnDecision",
+      "calculateValue": "value = [\"UpdateBCLoanForgivenessOnDecision\"];",
+      "calculateServer": true,
+      "key": "actions",
+      "type": "hidden",
+      "input": true,
+      "tableView": false
+    },
+    {
       "label": "Underserved communities",
       "persistent": "client-only",
       "key": "bclfUnderservedCommunities",

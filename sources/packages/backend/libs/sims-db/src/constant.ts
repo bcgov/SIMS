@@ -46,6 +46,7 @@ export const TableNames = {
   DisbursementOverawards: "disbursement_overawards",
   Notes: "notes",
   StudentNotes: "student_notes",
+  BCLoanForgivenessNotes: "bc_loan_forgiveness_notes",
   InstitutionNotes: "institution_notes",
   InstitutionRestrictions: "institution_restrictions",
   SFASPartTimeApplications: "sfas_part_time_applications",

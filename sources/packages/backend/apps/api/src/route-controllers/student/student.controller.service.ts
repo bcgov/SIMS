@@ -251,6 +251,7 @@ export class StudentControllerService {
   > {
     const student = await this.studentService.getStudentById(studentId, {
       includeLegacy: !!options?.withAdditionalSpecificData,
+      includeBCLoanForgivenessForm: !!options?.withAdditionalSpecificData,
     });
     if (!student) {
       throw new NotFoundException("Student not found.");
@@ -275,7 +276,7 @@ export class StudentControllerService {
     let legacyProfile: LegacyStudentProfileAPIOutDTO;
     let specificData: Pick<
       AESTStudentProfileAPIOutDTO,
-      "hasRestriction" | "identityProviderType"
+      "hasRestriction" | "identityProviderType" | "hasBCLoanForgivenessApproval"
     >;
     if (options?.withAdditionalSpecificData) {
       const studentRestrictions =
@@ -289,6 +290,8 @@ export class StudentControllerService {
         hasRestriction: !!studentRestrictions.length,
         identityProviderType: student.user
           .identityProviderType as SpecificIdentityProviders,
+        hasBCLoanForgivenessApproval:
+          !!student.bcLoanForgivenessFormSubmissionItem,
       };
       if (student.sfasIndividuals.length) {
         // Get the most recently updated profile.
