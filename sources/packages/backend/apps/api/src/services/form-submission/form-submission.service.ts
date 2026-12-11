@@ -326,7 +326,7 @@ export class FormSubmissionService {
    * - `formType` form type of the items to be retrieved.
    * @returns form submissions, most recent first, with their matching items ordered by form type.
    */
-  async getFormSubmissionItems(
+  getFormSubmissionItems(
     studentId: number,
     options: {
       dynamicFormsIDs: number[];
@@ -335,7 +335,7 @@ export class FormSubmissionService {
   ): Promise<FormSubmission[]> {
     if (!options.dynamicFormsIDs.length) {
       // If no forms are authorized, refrain from checking the database.
-      return [];
+      return Promise.resolve([]);
     }
     return this.formSubmissionRepo.find({
       select: {

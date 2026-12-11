@@ -55,13 +55,13 @@ const submit = async (): Promise<void> => {
   }
   const note = description.value!.trim();
   addNewNoteForm.value.reset();
-  resolvePromise(note);
+  await resolvePromise(note);
 };
 
-const cancel = (): void => {
+const cancel = async (): Promise<void> => {
   addNewNoteForm.value.reset();
   addNewNoteForm.value.resetValidation();
-  resolvePromise(false);
+  await resolvePromise(false);
 };
 
 defineExpose({ showModal });

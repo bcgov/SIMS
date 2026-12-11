@@ -18,7 +18,7 @@ export class BCLoanForgivenessService {
    * @param studentId student to be verified.
    * @returns true if the student was found and has an approved BC Loan Forgiveness application, otherwise false.
    */
-  async hasBCLoanForgivenessApproval(studentId: number): Promise<boolean> {
+  hasBCLoanForgivenessApproval(studentId: number): Promise<boolean> {
     return this.studentRepo.exists({
       where: {
         id: studentId,
@@ -61,7 +61,7 @@ export class BCLoanForgivenessService {
    * @param auditUserId user that should be considered the one that is causing the changes.
    * @returns saved note.
    */
-  async addBCLoanForgivenessNote(
+  addBCLoanForgivenessNote(
     studentId: number,
     noteDescription: string,
     auditUserId: number,

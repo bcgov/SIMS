@@ -54,7 +54,7 @@ describe(`FormSubmissionAESTController(e2e)-completeFormSubmission-${FORM_DEFINI
     });
   });
 
-  beforeEach(async () => {
+  beforeEach(() => {
     MockDate.reset();
   });
 
