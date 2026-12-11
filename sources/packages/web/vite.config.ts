@@ -27,7 +27,9 @@ export default defineConfig({
         outputStyle: "compressed",
       },
     },
-    devSourcemap: true,
+  },
+  dev: {
+    sourcemap: { js: true, css: true },
   },
   server: {
     port: 8080,
