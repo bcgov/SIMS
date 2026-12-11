@@ -67,31 +67,14 @@ export interface EducationProgramDynamicData extends EducationProgramData {
   nocCode?: string;
   sabcCode?: string;
   regulatoryBody: string;
-  otherRegulatoryBody?: string;
   programDeliveryTypes: ProgramDeliveryTypeValues[];
-  deliveredOnlineAlsoOnsite?: FormYesNoOptions;
-  sameOnlineCreditsEarned?: FormYesNoOptions;
-  earnAcademicCreditsOtherInstitution?: FormYesNoOptions;
   courseLoadCalculation: ProgramCourseLoadCalculationTypes;
   completionYears: string;
-  entranceRequirements: EntranceRequirementValues[];
-  eslEligibility: ProgramESLPercentage;
-  hasJointInstitution: FormYesNoOptions;
-  hasJointDesignatedInstitution?: FormYesNoOptions;
   programIntensity: ProgramIntensity;
   institutionProgramCode?: string;
-  minHoursWeek?: FormYesNoOptions;
   isAviationProgram: FormYesNoOptions;
   credentialTypesAviation?: AviationCredentialTypeOptions[];
-  minHoursWeekAvi?: FormYesNoOptions;
   hasWILComponent: FormYesNoOptions;
-  isWILApproved?: FormYesNoOptions;
-  wilProgramEligibility?: FormYesNoOptions;
-  hasTravel: FormYesNoOptions;
-  travelProgramEligibility?: FormYesNoOptions;
-  hasIntlExchange: FormYesNoOptions;
-  intlExchangeProgramEligibility?: FormYesNoOptions;
-  programDeclaration: boolean;
 }
 
 export interface EducationProgramDynamicConfiguration {

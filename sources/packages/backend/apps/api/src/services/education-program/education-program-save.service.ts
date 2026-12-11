@@ -32,7 +32,6 @@ import {
   EducationProgramData,
   EducationProgramDynamicConfiguration,
   EducationProgramDynamicData,
-  EntranceRequirementValues,
   ProgramDeliveryTypeValues,
 } from "./education-program-save.models";
 import { EducationProgramDataValidationService } from "./data-validation/education-program-data-validation.service";
@@ -42,12 +41,10 @@ import {
   ProgramFlagEffect,
 } from "./data-validation/education-program-data-validation.models";
 import {
-  EntranceRequirements,
   ProgramCalculatedDataKey,
   ProgramDeliveryTypes,
 } from "./education-program.service.models";
 import { CustomNamedError } from "@sims/utilities";
-import { OTHER_REGULATORY_BODY } from "./constants";
 import {
   NotificationActionsService,
   InstitutionAddsPendingProgramNotification,
@@ -484,11 +481,8 @@ export class EducationProgramSaveService {
     dynamicProgramData: EducationProgramDynamicData,
     fieldOfStudyCode: number,
   ): void {
-    const {
-      programDeliveryTypes,
-      entranceRequirements,
-      credentialTypesAviation,
-    } = this.buildLegacyProgramData(dynamicProgramData);
+    const { programDeliveryTypes, credentialTypesAviation } =
+      this.buildLegacyProgramData(dynamicProgramData);
     // Assign attributes for update from payload only if existing program has no offering(s).
     program.fieldOfStudyCode = fieldOfStudyCode;
     program.credentialType = dynamicProgramData.credentialType;
@@ -498,49 +492,16 @@ export class EducationProgramSaveService {
     // This way it can be saved when multiple programs does not have a SABC code.
     program.sabcCode = dynamicProgramData.sabcCode?.trim() || null;
     program.regulatoryBody = dynamicProgramData.regulatoryBody;
-    program.otherRegulatoryBody =
-      dynamicProgramData.regulatoryBody === OTHER_REGULATORY_BODY
-        ? dynamicProgramData.otherRegulatoryBody
-        : null;
     program.deliveredOnSite = programDeliveryTypes.deliveredOnSite;
     program.deliveredOnline = programDeliveryTypes.deliveredOnline;
-    program.deliveredOnlineAlsoOnsite =
-      dynamicProgramData.deliveredOnlineAlsoOnsite || null;
-    program.sameOnlineCreditsEarned =
-      dynamicProgramData.sameOnlineCreditsEarned || null;
-    program.earnAcademicCreditsOtherInstitution =
-      dynamicProgramData.earnAcademicCreditsOtherInstitution || null;
     program.courseLoadCalculation = dynamicProgramData.courseLoadCalculation;
     program.completionYears = dynamicProgramData.completionYears;
-    program.eslEligibility = dynamicProgramData.eslEligibility;
-    program.hasJointInstitution = dynamicProgramData.hasJointInstitution;
-    program.hasJointDesignatedInstitution =
-      dynamicProgramData.hasJointDesignatedInstitution || null;
     program.programIntensity = dynamicProgramData.programIntensity;
     program.institutionProgramCode =
       dynamicProgramData.institutionProgramCode || null;
-    program.minHoursWeek = dynamicProgramData.minHoursWeek || null;
     program.isAviationProgram = dynamicProgramData.isAviationProgram;
     program.credentialTypesAviation = credentialTypesAviation || null;
-    program.minHoursWeekAvi = dynamicProgramData.minHoursWeekAvi || null;
-    program.hasMinimumAge = entranceRequirements.hasMinimumAge;
-    program.minHighSchool = entranceRequirements.minHighSchool;
-    program.requirementsByInstitution =
-      entranceRequirements.requirementsByInstitution;
-    program.requirementsByBCITA = entranceRequirements.requirementsByBCITA;
-    program.noneOfTheAboveEntranceRequirements =
-      entranceRequirements.noneOfTheAboveEntranceRequirements;
     program.hasWILComponent = dynamicProgramData.hasWILComponent;
-    program.isWILApproved = dynamicProgramData.isWILApproved || null;
-    program.wilProgramEligibility =
-      dynamicProgramData.wilProgramEligibility || null;
-    program.hasTravel = dynamicProgramData.hasTravel;
-    program.travelProgramEligibility =
-      dynamicProgramData.travelProgramEligibility || null;
-    program.hasIntlExchange = dynamicProgramData.hasIntlExchange;
-    program.intlExchangeProgramEligibility =
-      dynamicProgramData.intlExchangeProgramEligibility || null;
-    program.programDeclaration = dynamicProgramData.programDeclaration;
   }
 
   /**
@@ -551,7 +512,6 @@ export class EducationProgramSaveService {
    */
   private buildLegacyProgramData(programData: EducationProgramDynamicData): {
     programDeliveryTypes: ProgramDeliveryTypes;
-    entranceRequirements: EntranceRequirements;
     credentialTypesAviation?: AviationProgramCredentialTypes;
   } {
     const programDeliveryTypes: ProgramDeliveryTypes = {
@@ -561,24 +521,6 @@ export class EducationProgramSaveService {
       deliveredOnline: programData.programDeliveryTypes.includes(
         ProgramDeliveryTypeValues.Online,
       ),
-    };
-    const entranceRequirements: EntranceRequirements = {
-      hasMinimumAge: programData.entranceRequirements.includes(
-        EntranceRequirementValues.HasMinimumAge,
-      ),
-      minHighSchool: programData.entranceRequirements.includes(
-        EntranceRequirementValues.MinHighSchool,
-      ),
-      requirementsByInstitution: programData.entranceRequirements.includes(
-        EntranceRequirementValues.RequirementsByInstitution,
-      ),
-      requirementsByBCITA: programData.entranceRequirements.includes(
-        EntranceRequirementValues.RequirementsByBCITA,
-      ),
-      noneOfTheAboveEntranceRequirements:
-        programData.entranceRequirements.includes(
-          EntranceRequirementValues.NoneOfTheAboveEntranceRequirements,
-        ),
     };
     const credentialTypesAviation: AviationProgramCredentialTypes =
       programData.credentialTypesAviation
@@ -600,7 +542,6 @@ export class EducationProgramSaveService {
         : undefined;
     return {
       programDeliveryTypes,
-      entranceRequirements,
       credentialTypesAviation,
     };
   }

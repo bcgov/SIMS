@@ -1,60 +1,8 @@
-import {
-  AviationProgramCredentialTypes,
-  FormYesNoOptions,
-  ProgramIntensity,
-  ProgramStatus,
-} from "@sims/sims-db";
-import {
-  ProgramCourseLoadCalculationTypes,
-  ProgramESLPercentage,
-} from "./education-program-save.models";
+import { ProgramStatus } from "@sims/sims-db";
 
 export interface ProgramDeliveryTypes {
   deliveredOnSite: boolean;
   deliveredOnline: boolean;
-}
-
-export interface EntranceRequirements {
-  hasMinimumAge: boolean;
-  minHighSchool: boolean;
-  requirementsByInstitution: boolean;
-  requirementsByBCITA: boolean;
-  noneOfTheAboveEntranceRequirements: boolean;
-}
-
-export interface SaveEducationProgram {
-  name: string;
-  description?: string;
-  credentialType: string;
-  cipCode: string;
-  nocCode?: string;
-  sabcCode?: string;
-  regulatoryBody: string;
-  otherRegulatoryBody?: string;
-  programDeliveryTypes: ProgramDeliveryTypes;
-  deliveredOnlineAlsoOnsite?: FormYesNoOptions;
-  sameOnlineCreditsEarned?: FormYesNoOptions;
-  earnAcademicCreditsOtherInstitution?: FormYesNoOptions;
-  courseLoadCalculation: ProgramCourseLoadCalculationTypes;
-  completionYears: string;
-  eslEligibility: ProgramESLPercentage;
-  hasJointInstitution: FormYesNoOptions;
-  hasJointDesignatedInstitution?: FormYesNoOptions;
-  programIntensity: ProgramIntensity;
-  institutionProgramCode?: string;
-  minHoursWeek?: FormYesNoOptions;
-  isAviationProgram: FormYesNoOptions;
-  minHoursWeekAvi?: FormYesNoOptions;
-  entranceRequirements: EntranceRequirements;
-  hasWILComponent: FormYesNoOptions;
-  isWILApproved?: FormYesNoOptions;
-  wilProgramEligibility?: FormYesNoOptions;
-  hasTravel: FormYesNoOptions;
-  travelProgramEligibility?: FormYesNoOptions;
-  hasIntlExchange: FormYesNoOptions;
-  intlExchangeProgramEligibility?: FormYesNoOptions;
-  programDeclaration: boolean;
-  credentialTypesAviation?: AviationProgramCredentialTypes;
 }
 
 /**

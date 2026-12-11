@@ -23,7 +23,6 @@ export const PROGRAM_NAME_MAX_LENGTH = 300;
 export const PROGRAM_DESCRIPTION_MAX_LENGTH = 500;
 export const INSTITUTION_PROGRAM_CODE_MAX_LENGTH = 50;
 export const INSTITUTION_REGULATORY_BODY_MAX_LENGTH = 100;
-export const OTHER_REGULATORY_BODY_MAX_LENGTH = 100;
 export const PROGRAM_COMPLETION_YEARS_MAX_LENGTH = 50;
 
 /**
@@ -89,14 +88,6 @@ export class EducationProgram extends RecordDataModel {
   })
   regulatoryBody: string;
   /**
-   * Other regulatory body.
-   */
-  @Column({
-    name: "other_regulatory_body",
-    nullable: true,
-  })
-  otherRegulatoryBody?: string;
-  /**
    * How will this Program be delivered - On site.
    */
   @Column({
@@ -111,29 +102,6 @@ export class EducationProgram extends RecordDataModel {
   })
   deliveredOnline: boolean;
   /**
-   * If the program is delivered online indicates if the same program is also delivered on site.
-   */
-  @Column({
-    name: "delivered_online_also_onsite",
-  })
-  deliveredOnlineAlsoOnsite?: string;
-  /**
-   * Indicates if the students will earn the same number of credits in the same time period as
-   * students in other StudentAid BC eligible programs delivered on site.
-   */
-  @Column({
-    name: "same_online_credits_earned",
-  })
-  sameOnlineCreditsEarned?: string;
-  /**
-   * Indicates if the students will earn academic credits that are recognized at another designated institution
-   * listed in the BC Transfer Guide or other acceptable articulation agreements from other jurisdictions.
-   */
-  @Column({
-    name: "earn_academic_credits_other_institution",
-  })
-  earnAcademicCreditsOtherInstitution?: string;
-  /**
    * Program course load calculation options like "Credit based" or "Hours based".
    */
   @Column({
@@ -147,36 +115,6 @@ export class EducationProgram extends RecordDataModel {
     name: "completion_years",
   })
   completionYears: string;
-  /**
-   * Indicates if there is a minimum age requirement.
-   */
-  @Column({
-    name: "has_minimum_age",
-  })
-  hasMinimumAge?: boolean;
-  /**
-   * Code to indicates the "English as a Second Language (ESL)" requirement
-   */
-  @Column({
-    name: "esl_eligibility",
-  })
-  eslEligibility: string;
-  /**
-   * Indicates if the program is offered jointly or in partnership
-   * with other institutions.
-   */
-  @Column({
-    name: "has_joint_institution",
-  })
-  hasJointInstitution: string;
-  /**
-   * When institution has partners this indicates if all institutions you
-   * partner with for this program are designated by Student Aid BC.
-   */
-  @Column({
-    name: "has_joint_designated_institution",
-  })
-  hasJointDesignatedInstitution: string;
   /**
    * Approval status of the program like pending or approved.
    */
@@ -219,14 +157,6 @@ export class EducationProgram extends RecordDataModel {
   institutionProgramCode?: string;
 
   /**
-   * Minimum hours check for a general program.
-   */
-  @Column({
-    name: "min_hours_week",
-  })
-  minHoursWeek?: string;
-
-  /**
    * Identifier for aviation program.
    */
   @Column({
@@ -245,109 +175,12 @@ export class EducationProgram extends RecordDataModel {
   credentialTypesAviation?: AviationProgramCredentialTypes;
 
   /**
-   * Minimum hours check for a aviation program.
-   */
-  @Column({
-    name: "min_hours_week_avi",
-  })
-  minHoursWeekAvi?: string;
-
-  /**
-   * Entrance eligibility of minimum grade 12
-   */
-  @Column({
-    name: "min_high_school",
-  })
-  minHighSchool?: boolean;
-
-  /**
-   * Entrance eligibility established by institution.
-   */
-  @Column({
-    name: "requirements_by_institution",
-  })
-  requirementsByInstitution?: boolean;
-
-  /**
-   * Entrance eligibility by B.C ITA.
-   */
-  @Column({
-    name: "requirements_by_bcita",
-  })
-  requirementsByBCITA?: boolean;
-
-  /**
-   * None of the listed entrance requirements
-   */
-  @Column({
-    name: "none_of_entrance_requirements",
-    nullable: true,
-  })
-  noneOfTheAboveEntranceRequirements?: boolean;
-
-  /**
    * Identifier for Work Integrated(WIL) Learning component.
    */
   @Column({
     name: "has_wil_component",
   })
   hasWILComponent: string;
-
-  /**
-   * Determines if WIL is approved by regulator or oversight body.
-   */
-  @Column({
-    name: "is_wil_approved",
-  })
-  isWILApproved?: string;
-
-  /**
-   * Determines if WIL meet the program eligibility requirements according to StudentAid BC policy.
-   */
-  @Column({
-    name: "wil_program_eligibility",
-  })
-  wilProgramEligibility?: string;
-
-  /**
-   * Identifier for Field trip, field placement, or travel component in program.
-   */
-  @Column({
-    name: "has_travel",
-  })
-  hasTravel: string;
-
-  /**
-   * Determines if Field trip, field placement, or travel meet the program eligibility requirements according to StudentAid BC policy.
-   */
-  @Column({
-    name: "travel_program_eligibility",
-  })
-  travelProgramEligibility?: string;
-
-  /**
-   * Identifier for international exchange in program.
-   */
-  @Column({
-    name: "has_intl_exchange",
-  })
-  hasIntlExchange: string;
-
-  /**
-   * Determines if international exchange meet the program eligibility requirements according to StudentAid BC policy.
-   */
-  @Column({
-    name: "intl_exchange_program_eligibility",
-  })
-  intlExchangeProgramEligibility?: string;
-
-  /**
-   * Declaration confirming this program meets the policies outlined in the StudentAid BC policy manual.
-   */
-  @Column({
-    name: "program_declaration",
-  })
-  programDeclaration: boolean;
 
   /**
    * Education program submitted date.

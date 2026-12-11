@@ -29,15 +29,9 @@ export function createFakeEducationProgram(
   program.deliveredOnline = options?.initialValues?.deliveredOnline ?? false;
   program.courseLoadCalculation = "courseLoadCalculation";
   program.completionYears = "completionYears";
-  program.eslEligibility = "eslEligibility";
-  program.hasJointInstitution = "hasJointInstitution";
-  program.hasJointDesignatedInstitution = "hasJointDesignatedInstitution";
   program.programStatus =
     options?.initialValues?.programStatus ?? ProgramStatus.Approved;
   program.hasWILComponent = "yes";
-  program.hasTravel = "yes";
-  program.hasIntlExchange = "yes";
-  program.programDeclaration = true;
   program.institution = relations?.institution ?? createFakeInstitution();
   program.programIntensity =
     options?.initialValues?.programIntensity ?? ProgramIntensity.fullTime;
@@ -57,7 +51,8 @@ export function createFakeEducationProgram(
 /**
  * Creates the program data based on the program columns values,
  * following the same mapping used by the migration that backfilled
- * the program_data column.
+ * the program_data column. Properties no longer persisted in columns
+ * use fixed values.
  * @param program program to have its column values mapped.
  * @returns program data.
  */
@@ -81,15 +76,15 @@ function createFakeProgramData(
     programDeliveryTypes,
     courseLoadCalculation: program.courseLoadCalculation,
     completionYears: program.completionYears,
-    eslEligibility: program.eslEligibility,
-    hasJointInstitution: program.hasJointInstitution,
-    hasJointDesignatedInstitution: program.hasJointDesignatedInstitution,
+    eslEligibility: "eslEligibility",
+    hasJointInstitution: "hasJointInstitution",
+    hasJointDesignatedInstitution: "hasJointDesignatedInstitution",
     programIntensity: program.programIntensity,
     isAviationProgram: program.isAviationProgram,
     hasWILComponent: program.hasWILComponent,
-    hasTravel: program.hasTravel,
-    hasIntlExchange: program.hasIntlExchange,
-    programDeclaration: program.programDeclaration,
+    hasTravel: "yes",
+    hasIntlExchange: "yes",
+    programDeclaration: true,
     fieldOfStudyCode: program.fieldOfStudyCode,
   };
   if (program.sabcCode) {

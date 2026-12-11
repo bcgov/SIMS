@@ -2,7 +2,6 @@
  * Form.io path names for various forms used in the system.
  */
 export const FormNames = {
-  EducationProgram: "educationprogram",
   ProgramInformationRequest: "programinformationrequest",
   StudentProfile: "studentprofile",
   DesignationAgreementDetails: "designationagreementdetails",
