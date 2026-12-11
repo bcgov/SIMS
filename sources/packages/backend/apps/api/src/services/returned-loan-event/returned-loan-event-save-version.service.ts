@@ -49,7 +49,6 @@ export class ReturnedLoanEventSaveVersionService {
     updatedVersionData: ReturnedLoanVersion,
     auditUserId: number,
   ): Promise<ReturnedLoanEvent> {
-    // STEP 1: get the existing returned loan event and validate its status.
     const existingVersion =
       await this.returnedLoanEventService.getReturnedLoanEvent(
         existingVersionId,
@@ -158,6 +157,9 @@ export class ReturnedLoanEventSaveVersionService {
         ReturnedLoanInterestRateType.Variable
           ? updatedVersionData.variableInterestSpread
           : 0;
+      newVersion.interestOwingFromDate =
+        updatedVersionData.interestOwingFromDate;
+      newVersion.interestOwingToDate = updatedVersionData.interestOwingToDate;
       newVersion.reviewNote = reviewNote;
       newVersion.parentEvent = {
         id: existingVersion.parentEvent?.id ?? existingVersion.id,

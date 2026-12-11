@@ -17,6 +17,7 @@ export enum Role {
   AESTQueueDashboardAdmin = "aest-queue-dashboard-admin",
   AESTFormEditor = "aest-form-editor",
   AESTFinance = "aest-finance",
+  AESTEditReturnedLoanEvent = "aest-edit-returned-loan-event",
   StudentLinkLegacyProfile = "student-link-legacy-profile",
   StudentAddRestriction = "student-add-restriction",
   StudentResolveRestriction = "student-resolve-restriction",

@@ -83,13 +83,7 @@ export interface SaveReturnedLoanVersionAPIInDTO {
   addressLine1: string;
   addressLine2?: string;
   country: string;
-  /**
-   * Province code, allowed only when the country is Canada.
-   */
   provinceCode?: string;
-  /**
-   * Country name, allowed only when the country is other than Canada.
-   */
   otherCountry?: string;
   city: string;
   postalZipCode: string;
@@ -110,8 +104,5 @@ export interface SaveReturnedLoanVersionAPIInDTO {
   interestRateType: ReturnedLoanInterestRateType;
   fixedInterestRate: number;
   variableInterestSpread: number;
-  /**
-   * Note added by the ministry user to describe the changes in the new version.
-   */
   reviewNoteDescription: string;
 }
