@@ -39,6 +39,7 @@ export * from "./batch-reassessment/models/batch-reassessment.dto";
 export * from "./batch-reassessment/batch-reassessment.aest.controller";
 export * from "./returned-loan-event/models/returned-loan-event.dto";
 export * from "./returned-loan-event/returned-loan-event.aest.controller";
+export * from "./returned-loan-event/returned-loan-event.controller.service";
 export * from "./batch-restriction/models/batch-restriction.dto";
 export * from "./batch-restriction/batch-restriction.aest.controller";
 export * from "./institution-locations/institution-location.controller.service";

@@ -92,6 +92,7 @@ export * from "./education-program/education-program.manager.service";
 export * from "./education-program/education-program.manager.models";
 export * from "./returned-loan-event/returned-loan-event.models";
 export * from "./returned-loan-event/returned-loan-event.service";
+export * from "./returned-loan-event/returned-loan-event-save-version.service";
 export * from "./education-program/data-validation/custom-validators/custom-validators.models";
 export * from "./education-program/data-validation/education-program-data-validation.service";
 export * from "./education-program/data-validation/data-validation-schema-cache.service";

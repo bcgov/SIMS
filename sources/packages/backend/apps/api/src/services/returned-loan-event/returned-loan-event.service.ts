@@ -97,6 +97,7 @@ export class ReturnedLoanEventService {
       select: {
         id: true,
         fileName: true,
+        fileSequenceNumber: true,
         fileCreationDate: true,
         eventStatus: true,
         returnReason: true,
@@ -147,9 +148,13 @@ export class ReturnedLoanEventService {
           id: true,
           description: true,
         },
+        parentEvent: {
+          id: true,
+        },
       },
       relations: {
         reviewNote: true,
+        parentEvent: true,
       },
       where: { id },
     });

@@ -1,17 +1,30 @@
 import {
+  Body,
   Controller,
   Get,
   NotFoundException,
   Param,
   ParseIntPipe,
+  Post,
   Query,
+  UnprocessableEntityException,
 } from "@nestjs/common";
-import { ApiNotFoundResponse, ApiTags } from "@nestjs/swagger";
-import { AllowAuthorizedParty, Groups, Roles } from "../../auth/decorators";
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from "@nestjs/swagger";
+import {
+  AllowAuthorizedParty,
+  Groups,
+  Roles,
+  UserToken,
+} from "../../auth/decorators";
 import { AuthorizedParties } from "../../auth/authorized-parties.enum";
-import { Role } from "../../auth";
+import { IUserToken, Role } from "../../auth";
 import { UserGroups } from "../../auth/user-groups.enum";
-import { ClientTypeBaseRoute } from "../../types";
+import { ApiProcessError, ClientTypeBaseRoute } from "../../types";
 import BaseController from "../BaseController";
 import {
   PaginatedResultsAPIOutDTO,
@@ -20,10 +33,20 @@ import {
 import {
   ReturnedLoanEventAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
+  SaveReturnedLoanVersionAPIInDTO,
 } from "./models/returned-loan-event.dto";
-import { ReturnedLoanEventService } from "../../services";
-import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
-import { ReturnedLoanEventStatus, SystemLookupCategory } from "@sims/sims-db";
+import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
+import { ReturnedLoanEventControllerService } from "./returned-loan-event.controller.service";
+import {
+  ReturnedLoanEventSaveVersionService,
+  ReturnedLoanEventService,
+} from "../../services";
+import { ReturnedLoanEventStatus } from "@sims/sims-db";
+import { CustomNamedError } from "@sims/utilities";
+import {
+  RETURNED_LOAN_EVENT_NOT_FOUND,
+  RETURNED_LOAN_EVENT_OUTDATED,
+} from "../../constants";
 
 /**
  * Provides AEST endpoints for the returned loan events.
@@ -35,7 +58,8 @@ import { ReturnedLoanEventStatus, SystemLookupCategory } from "@sims/sims-db";
 export class ReturnedLoanEventAESTController extends BaseController {
   constructor(
     private readonly returnedLoanEventService: ReturnedLoanEventService,
-    private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
+    private readonly returnedLoanEventSaveVersionService: ReturnedLoanEventSaveVersionService,
+    private readonly returnedLoanEventControllerService: ReturnedLoanEventControllerService,
   ) {
     super();
   }
@@ -64,9 +88,10 @@ export class ReturnedLoanEventAESTController extends BaseController {
         lastName: returnedLoanEvent.lastName,
         sin: returnedLoanEvent.sin,
         dateOfBirth: returnedLoanEvent.dateOfBirth,
-        returnReason: this.getReturnReasonLookupValue(
-          returnedLoanEvent.returnReason,
-        ),
+        returnReason:
+          this.returnedLoanEventControllerService.getReturnReasonLookupValue(
+            returnedLoanEvent.returnReason,
+          ),
       })),
     };
   }
@@ -143,16 +168,51 @@ export class ReturnedLoanEventAESTController extends BaseController {
   }
 
   /**
-   * Gets the lookup value of a return reason.
-   * @param returnReason return reason lookup key.
-   * @returns return reason lookup value, or the key when the lookup is not found.
+   * Saves a new version of a returned loan event, marking the
+   * existing version as edited.
+   * @param id ID of the returned loan event version to be replaced.
+   * @param payload returned loan event details for the new version.
+   * @param userToken token of the user saving the new version.
+   * @returns ID of the new returned loan event version with the updated details.
    */
-  private getReturnReasonLookupValue(returnReason: string): string {
-    return (
-      this.systemLookupConfigurationService.getSystemLookup(
-        SystemLookupCategory.ReturnedLoanReasons,
-        returnReason,
-      )?.lookupValue ?? returnReason
-    );
+  @ApiBadRequestResponse({
+    description:
+      "Invalid return reason, gender, province or other country provided for the new version.",
+  })
+  @ApiNotFoundResponse({ description: "Returned loan event not found." })
+  @ApiUnprocessableEntityResponse({
+    description:
+      "A new version cannot be created for the returned loan event in its current status " +
+      "or the returned loan event was changed by another process.",
+  })
+  @Roles(Role.AESTEditReturnedLoanEvent)
+  @Post(":id/save-version")
+  async saveVersion(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() payload: SaveReturnedLoanVersionAPIInDTO,
+    @UserToken() userToken: IUserToken,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    this.returnedLoanEventControllerService.validateSaveVersionData(payload);
+    try {
+      const updatedVersion =
+        await this.returnedLoanEventSaveVersionService.saveVersion(
+          id,
+          payload,
+          userToken.userId,
+        );
+      return { id: updatedVersion.id };
+    } catch (error: unknown) {
+      if (error instanceof CustomNamedError) {
+        switch (error.name) {
+          case RETURNED_LOAN_EVENT_NOT_FOUND:
+            throw new NotFoundException(error.message);
+          case RETURNED_LOAN_EVENT_OUTDATED:
+            throw new UnprocessableEntityException(
+              new ApiProcessError(error.message, error.name),
+            );
+        }
+      }
+      throw error;
+    }
   }
 }

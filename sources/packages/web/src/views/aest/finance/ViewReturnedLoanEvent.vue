@@ -19,7 +19,7 @@
           </body-header>
         </template>
         <v-skeleton-loader :loading="loading" type="article, text@5">
-          <error-summary :errors="returnedLoanEventForm.errors" />
+          <error-summary :form="returnedLoanEventForm" />
           <content-group>
             <body-header-container
               header-size="medium"
@@ -770,8 +770,18 @@
               />
             </body-header-container>
           </content-group> </v-skeleton-loader
-      ></body-header-container>
+        ><footer-buttons
+          primary-label="Submit"
+          @primary-click="submit"
+          v-if="!readOnly && !loading"
+      /></body-header-container>
     </v-form>
+    <confirm-modal
+      title="Complete review"
+      ref="completeReviewModal"
+      ok-label="Submit final decision"
+      text="Please confirm your final decision. Note that this submission is final and cannot be reversed."
+    />
   </full-page-container>
 </template>
 
@@ -782,9 +792,11 @@ import {
   useSnackBar,
   DATE_ONLY_ISO_FORMAT,
   useFormatters,
+  ModalDialog,
 } from "@/composables";
 import {
   ReturnedLoanEventAPIOutDTO,
+  SaveReturnedLoanVersionAPIInDTO,
   SystemLookupEntryAPIOutDTO,
 } from "@/services/http/dto";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
@@ -798,6 +810,8 @@ import { computed, ref, watch } from "vue";
 import { VForm } from "vuetify/components";
 import MonthPicker from "@/components/generic/MonthPicker.vue";
 import StatusChipReturnedLoanEvent from "@/components/generic/StatusChipReturnedLoanEvent.vue";
+import ConfirmModal from "@/components/common/modals/ConfirmModal.vue";
+import ErrorSummary from "@/components/generic/ErrorSummary.vue";
 import {
   MAX_NUMERIC_MONEY_VALUE,
   RETURNED_LOAN_COUNTRY_CANADA,
@@ -844,6 +858,7 @@ const {
 const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly } =
   useFormatters();
 const loading = ref(false);
+const processing = ref(false);
 interface Props {
   returnedLoanEventId: number;
   readOnly?: boolean;
@@ -855,6 +870,7 @@ const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const isLookupLoaded = ref(false);
+const completeReviewModal = ref({} as ModalDialog<boolean>);
 const isLimitationStartDateReviewRequired = computed(() => {
   return isBeforeDateOnly(
     formModel.value.calculatedLimitationStartDate,
@@ -999,6 +1015,37 @@ const componentConditionalProperties = computed<
     },
   };
 });
+
+const submit = async () => {
+  const validationResult = await returnedLoanEventForm.value.validate();
+  if (!validationResult.valid) {
+    const [errorSummary] = document.getElementsByClassName("error-summary");
+    if (errorSummary) {
+      errorSummary.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    return;
+  }
+  processing.value = true;
+  try {
+    const confirm = await completeReviewModal.value.showModal(undefined);
+    if (!confirm) {
+      return;
+    }
+    try {
+      await ReturnedLoanEventService.shared.saveVersion(
+        props.returnedLoanEventId,
+        formModel.value as SaveReturnedLoanVersionAPIInDTO,
+      );
+      snackBar.success("Returned loan version saved successfully.");
+      return true;
+    } catch {
+      snackBar.error("Unexpected error occurred.");
+      return false;
+    }
+  } finally {
+    processing.value = false;
+  }
+};
 
 watch(
   componentConditionalProperties,

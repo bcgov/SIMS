@@ -11,6 +11,7 @@ import {
   ValidateIf,
 } from "class-validator";
 import {
+  NOTE_DESCRIPTION_MAX_LENGTH,
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
   ReturnedLoanEventStatus,
@@ -110,7 +111,7 @@ export class ReturnedLoanEventAPIOutDTO {
 /**
  * Returned loan event details used to create a new version of the returned loan event.
  */
-export class CreateReturnedLoanVersionAPIOutDTO {
+export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
   @MaxLength(100)
   returnReason: string;
@@ -152,11 +153,11 @@ export class CreateReturnedLoanVersionAPIOutDTO {
    * Province code, allowed only when the country is Canada.
    */
   @AllowIf(
-    (input: CreateReturnedLoanVersionAPIOutDTO) =>
+    (input: SaveReturnedLoanVersionAPIInDTO) =>
       input.country === RETURNED_LOAN_COUNTRY_CANADA,
   )
   @ValidateIf(
-    (input: CreateReturnedLoanVersionAPIOutDTO, value: string) =>
+    (input: SaveReturnedLoanVersionAPIInDTO, value: string) =>
       input.country === RETURNED_LOAN_COUNTRY_CANADA || !!value,
   )
   @MaxLength(300)
@@ -165,11 +166,11 @@ export class CreateReturnedLoanVersionAPIOutDTO {
    * Country name, allowed only when the country is other than Canada.
    */
   @AllowIf(
-    (input: CreateReturnedLoanVersionAPIOutDTO) =>
+    (input: SaveReturnedLoanVersionAPIInDTO) =>
       input.country === RETURNED_LOAN_COUNTRY_OTHER,
   )
   @ValidateIf(
-    (input: CreateReturnedLoanVersionAPIOutDTO, value: string) =>
+    (input: SaveReturnedLoanVersionAPIInDTO, value: string) =>
       input.country === RETURNED_LOAN_COUNTRY_OTHER || !!value,
   )
   @MaxLength(ReturnedLoanFieldConstants.otherCountryMaxLength)
@@ -231,4 +232,10 @@ export class CreateReturnedLoanVersionAPIOutDTO {
   @Min(0)
   @Max(MAX_LOAN_INTEREST_RATE)
   variableInterestSpread: number;
+  /**
+   * Note added by the ministry user to describe the changes in the new version.
+   */
+  @IsNotEmpty()
+  @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
+  reviewNoteDescription: string;
 }

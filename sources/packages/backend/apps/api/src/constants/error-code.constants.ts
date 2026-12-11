@@ -434,3 +434,11 @@ export const DISABILITY_PROFILE_INVALID_IMPAIRMENTS_NOTES =
  */
 export const DISABILITY_PROFILE_DISABILITY_NOT_FOUND =
   "DISABILITY_PROFILE_DISABILITY_NOT_FOUND";
+/**
+ * Returned loan event not found.
+ */
+export const RETURNED_LOAN_EVENT_NOT_FOUND = "RETURNED_LOAN_EVENT_NOT_FOUND";
+/**
+ * The returned loan event version is outdated and cannot be updated.
+ */
+export const RETURNED_LOAN_EVENT_OUTDATED = "RETURNED_LOAN_EVENT_OUTDATED";
