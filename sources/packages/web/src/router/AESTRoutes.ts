@@ -55,6 +55,7 @@ import StudentApplicationAppealRequestsApproval from "@/views/aest/student/appli
 import NoticeOfAssessment from "@/views/aest/student/applicationDetails/NoticeOfAssessment.vue";
 import ApplicationExceptionsApproval from "@/views/aest/student/applicationDetails/ApplicationExceptionsApproval.vue";
 import ViewScholasticStanding from "@/views/aest/student/applicationDetails/ViewScholasticStanding.vue";
+import ApplicationReportAChange from "@/views/aest/student/applicationDetails/ApplicationReportAChange.vue";
 import SINManagement from "@/views/aest/student/SINManagement.vue";
 import CASSupplierInformation from "@/views/aest/student/CASSupplierInformation.vue";
 import Balances from "@/views/aest/student/Balances.vue";
@@ -322,6 +323,20 @@ export const aestRoutes: Array<RouteRecordRaw> = [
             name: AESTRoutesConst.APPLICATION_DETAILS,
             props: true,
             component: StudentApplicationView,
+            meta: {
+              clientType: ClientIdType.AEST,
+            },
+          },
+          {
+            path: AppRoutes.ApplicationReportAChange,
+            name: AESTRoutesConst.APPLICATION_REPORT_A_CHANGE,
+            props: (route) => ({
+              studentId: Number.parseInt(route.params.studentId as string),
+              applicationId: Number.parseInt(
+                route.params.applicationId as string,
+              ),
+            }),
+            component: ApplicationReportAChange,
             meta: {
               clientType: ClientIdType.AEST,
             },

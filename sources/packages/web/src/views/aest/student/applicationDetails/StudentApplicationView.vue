@@ -8,15 +8,15 @@
           params: { studentId },
         }"
         sub-title="Financial Aid Application"
-        ><template
-          #buttons
-          v-if="
-            applicationDetail.applicationEditStatus ===
-              ApplicationEditStatus.ChangePendingApproval &&
-            showApplicationChangeAssessButtons
-          "
-        >
-          <check-permission-role :role="Role.StudentApproveDeclineAppeals">
+        ><template #buttons>
+          <check-permission-role
+            v-if="
+              applicationDetail.applicationEditStatus ===
+                ApplicationEditStatus.ChangePendingApproval &&
+              showApplicationChangeAssessButtons
+            "
+            :role="Role.StudentApproveDeclineAppeals"
+          >
             <template #="{ notAllowed }">
               <v-btn
                 color="primary"
@@ -42,6 +42,37 @@
               >
             </template>
           </check-permission-role>
+          <check-permission-role
+            v-if="showActionsMenu"
+            :role="Role.AESTReportAChange"
+          >
+            <template #="{ notAllowed }">
+              <v-menu>
+                <template #activator="{ props: menuProps }">
+                  <v-btn
+                    class="ml-2"
+                    color="primary"
+                    v-bind="menuProps"
+                    :disabled="notAllowed"
+                    prepend-icon="fa:fa fa-chevron-circle-down"
+                    >Actions</v-btn
+                  >
+                </template>
+                <v-list
+                  active-class="active-list-item"
+                  density="compact"
+                  bg-color="default"
+                  color="primary"
+                >
+                  <v-list-item @click="goToReportAChange">
+                    <v-list-item-title>
+                      <span class="label-bold">Report a change</span>
+                    </v-list-item-title>
+                  </v-list-item>
+                </v-list>
+              </v-menu>
+            </template>
+          </check-permission-role>
         </template>
       </header-navigator>
       <application-header-title :application-id="applicationId" />
@@ -62,7 +93,7 @@
   </full-page-container>
 </template>
 <script lang="ts">
-import { onMounted, ref, defineComponent } from "vue";
+import { onMounted, ref, computed, defineComponent } from "vue";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import {
   ApplicationDataChangeAPIOutDTO,
@@ -77,6 +108,7 @@ import { ModalDialog, useFormioUtils, useSnackBar } from "@/composables";
 import {
   ApiProcessError,
   ApplicationEditStatus,
+  ApplicationStatus,
   ChangeTypes,
   FormIOComponent,
   FormIOForm,
@@ -127,6 +159,32 @@ export default defineComponent({
     const { refreshApplicationSidebar } = useEmitterEvents();
     const showApplicationChangeAssessButtons = ref(true);
     const isDataReady = ref(false);
+
+    /**
+     * Allow the Ministry to report a change (scholastic standing) only when
+     * the enrolment was already confirmed and the application is not archived.
+     * The actions menu is not displayed while viewing a past application version.
+     */
+    const showActionsMenu = computed(
+      () =>
+        !props.versionApplicationId &&
+        applicationDetail.value.applicationStatus ===
+          ApplicationStatus.Completed &&
+        !applicationDetail.value.isArchived,
+    );
+
+    /**
+     * Navigate to the standalone page to report a change for the application.
+     */
+    const goToReportAChange = () => {
+      router.push({
+        name: AESTRoutesConst.APPLICATION_REPORT_A_CHANGE,
+        params: {
+          studentId: props.studentId,
+          applicationId: props.applicationId,
+        },
+      });
+    };
 
     /**
      * Happens when all the form components are rendered, including lists.
@@ -341,6 +399,8 @@ export default defineComponent({
       assessApplicationChangeRequest,
       assessApplicationChangeRequestModal,
       showApplicationChangeAssessButtons,
+      showActionsMenu,
+      goToReportAChange,
       isDataReady,
     };
   },

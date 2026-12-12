@@ -178,6 +178,7 @@ export enum AppRoutes {
   FileUploads = "files",
   Notes = "notes",
   ApplicationView = "view",
+  ApplicationReportAChange = "report-a-change",
   AssessmentSummary = "assessment-summary",
   ApplicationException = "application-exceptions/:exceptionId",
   StudentAppealRequest = "appeals/:appealId",

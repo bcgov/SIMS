@@ -1,5 +1,7 @@
 import HttpBaseClient from "@/services/http/common/HttpBaseClient";
 import {
+  ActiveApplicationDataAPIOutDTO,
+  AESTScholasticStandingAPIInDTO,
   ReverseScholasticStandingAPIInDTO,
   ScholasticStandingDataAPIInDTO,
   ScholasticStandingDetailsAPIOutDTO,
@@ -73,6 +75,36 @@ export class ScholasticStandingApi extends HttpBaseClient {
         `scholastic-standing/location/${locationId}/application/${applicationId}`,
       ),
       { data: payload },
+    );
+  }
+
+  /**
+   * Get the active application details required for the Ministry
+   * to report a change (scholastic standing).
+   * @param applicationId application id.
+   * @returns active application data.
+   */
+  async getApplicationForReportAChange(
+    applicationId: number,
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    return this.getCall<ActiveApplicationDataAPIOutDTO>(
+      this.addClientRoot(`scholastic-standing/application/${applicationId}`),
+    );
+  }
+
+  /**
+   * Save a scholastic standing reported by the Ministry, creating a new
+   * assessment and a student note with the reason for the change.
+   * @param applicationId application id.
+   * @param payload scholastic standing data and the note for the change.
+   */
+  async reportScholasticStandingChange(
+    applicationId: number,
+    payload: AESTScholasticStandingAPIInDTO,
+  ): Promise<void> {
+    await this.postCall(
+      this.addClientRoot(`scholastic-standing/application/${applicationId}`),
+      payload,
     );
   }
 

@@ -83,3 +83,12 @@ export interface ApplicationBulkWithdrawalValidationResultAPIOutDTO {
 export interface ReverseScholasticStandingAPIInDTO {
   note: string;
 }
+
+/**
+ * Payload for the Ministry to report a change (scholastic standing)
+ * for a student application.
+ */
+export interface AESTScholasticStandingAPIInDTO {
+  data: ScholasticStandingDataAPIInDTO;
+  note: string;
+}

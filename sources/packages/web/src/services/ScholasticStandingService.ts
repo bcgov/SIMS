@@ -1,6 +1,8 @@
 import { DATE_ONLY_ISO_FORMAT, useFormatters } from "@/composables";
 import ApiClient from "@/services/http/ApiClient";
 import {
+  ActiveApplicationDataAPIOutDTO,
+  AESTScholasticStandingAPIInDTO,
   ApplicationBulkWithdrawalValidationResultAPIOutDTO,
   ReverseScholasticStandingAPIInDTO,
   ScholasticStandingDataAPIInDTO,
@@ -99,6 +101,54 @@ export class ScholasticStandingService {
     await ApiClient.ScholasticStandingApi.saveScholasticStanding(
       applicationId,
       locationId,
+      payload,
+    );
+  }
+
+  /**
+   * Get the active application details required for the Ministry
+   * to report a change (scholastic standing).
+   * @param applicationId application id.
+   * @returns active application data with formatted dates to be displayed in the UI.
+   */
+  async getApplicationForReportAChange(
+    applicationId: number,
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    const { dateOnlyLongString } = useFormatters();
+    const applicationDetails =
+      await ApiClient.ScholasticStandingApi.getApplicationForReportAChange(
+        applicationId,
+      );
+    return {
+      ...applicationDetails,
+      applicationOfferingStartDate: dateOnlyLongString(
+        applicationDetails.applicationOfferingStartDate,
+      ),
+      applicationOfferingEndDate: dateOnlyLongString(
+        applicationDetails.applicationOfferingEndDate,
+      ),
+      studyStartDate: applicationDetails.applicationOfferingStartDate,
+      studyEndDate: applicationDetails.applicationOfferingEndDate,
+      applicationOfferingStudyBreak:
+        applicationDetails.applicationOfferingStudyBreak?.map((studyBreak) => ({
+          breakStartDate: dateOnlyLongString(studyBreak.breakStartDate),
+          breakEndDate: dateOnlyLongString(studyBreak.breakEndDate),
+        })),
+    };
+  }
+
+  /**
+   * Save a scholastic standing reported by the Ministry, creating a new
+   * assessment and a student note with the reason for the change.
+   * @param applicationId application id.
+   * @param payload scholastic standing data and the note for the change.
+   */
+  async reportScholasticStandingChange(
+    applicationId: number,
+    payload: AESTScholasticStandingAPIInDTO,
+  ): Promise<void> {
+    await ApiClient.ScholasticStandingApi.reportScholasticStandingChange(
+      applicationId,
       payload,
     );
   }
