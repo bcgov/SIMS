@@ -3,9 +3,11 @@ import { Any, DataSource } from "typeorm";
 import {
   Note,
   NoteType,
+  RETURNED_LOAN_COUNTRY_CANADA,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
   ReturnedLoanInterestRateType,
+  SystemLookupCategory,
   User,
 } from "@sims/sims-db";
 import {
@@ -15,9 +17,11 @@ import {
 import { ReturnedLoanEventService } from "./returned-loan-event.service";
 import { ReturnedLoanVersion } from "./returned-loan-event.models";
 import {
+  INVALID_RETURNED_LOAN_VERSION_DATA,
   RETURNED_LOAN_EVENT_NOT_FOUND,
   RETURNED_LOAN_EVENT_OUTDATED,
 } from "../../constants";
+import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 
 /**
  * Returned loan event statuses that allow a new version to be created.
@@ -35,6 +39,7 @@ export class ReturnedLoanEventSaveVersionService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly returnedLoanEventService: ReturnedLoanEventService,
+    private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
   ) {}
 
   /**
@@ -52,6 +57,7 @@ export class ReturnedLoanEventSaveVersionService {
     updatedVersionData: ReturnedLoanVersion,
     auditUserId: number,
   ): Promise<ReturnedLoanEvent> {
+    this.validateSaveVersionData(updatedVersionData);
     const existingVersion =
       await this.returnedLoanEventService.getReturnedLoanEvent(
         existingVersionId,
@@ -178,5 +184,60 @@ export class ReturnedLoanEventSaveVersionService {
       newVersion.createdAt = now;
       return returnedLoanEventRepo.save(newVersion);
     });
+  }
+
+  /**
+   * Validates the returned loan event data used to save a new version.
+   * - Return reason and gender must be valid lookup values.
+   * - Province must be a valid lookup value when the country is Canada.
+   * - Other country must not be Canada.
+   * @param version returned loan event details to be validated.
+   * @throws CustomNamedError when any of the data is invalid.
+   */
+  private validateSaveVersionData(
+    version: Pick<
+      ReturnedLoanVersion,
+      "returnReason" | "gender" | "country" | "provinceCode" | "otherCountry"
+    >,
+  ): void {
+    const validationErrors: string[] = [];
+    const isValidReturnReason =
+      this.systemLookupConfigurationService.isValidSystemLookup(
+        SystemLookupCategory.ReturnedLoanReasons,
+        version.returnReason,
+      );
+    if (!isValidReturnReason) {
+      validationErrors.push(`Invalid return reason ${version.returnReason}`);
+    }
+    const isValidGender =
+      this.systemLookupConfigurationService.isValidSystemLookup(
+        SystemLookupCategory.ReturnedLoanCustomerGender,
+        version.gender,
+      );
+    if (!isValidGender) {
+      validationErrors.push(`Invalid gender ${version.gender}`);
+    }
+    if (version.country === RETURNED_LOAN_COUNTRY_CANADA) {
+      const isValidProvince =
+        this.systemLookupConfigurationService.isValidSystemLookup(
+          SystemLookupCategory.Province,
+          version.provinceCode,
+        );
+      if (!isValidProvince) {
+        validationErrors.push(`Invalid province ${version.provinceCode}`);
+      }
+    }
+    if (
+      version.otherCountry?.trim().toUpperCase() ===
+      RETURNED_LOAN_COUNTRY_CANADA
+    ) {
+      validationErrors.push("Other country cannot be Canada");
+    }
+    if (validationErrors.length) {
+      throw new CustomNamedError(
+        `Validation error(s) found on returned loan event request: ${validationErrors.join(", ")}.`,
+        INVALID_RETURNED_LOAN_VERSION_DATA,
+      );
+    }
   }
 }

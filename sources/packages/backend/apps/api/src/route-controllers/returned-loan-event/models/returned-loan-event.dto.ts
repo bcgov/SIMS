@@ -11,10 +11,12 @@ import {
   ValidateIf,
 } from "class-validator";
 import {
+  LOOKUP_KEY_MAX_LENGTH,
   NOTE_DESCRIPTION_MAX_LENGTH,
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
   ReturnedLoanEventStatus,
+  ReturnedLoanFieldConstants,
   ReturnedLoanInterestRateType,
 } from "@sims/sims-db";
 import {
@@ -26,23 +28,6 @@ import {
   MAX_LOAN_INTEREST_RATE,
   MAX_NUMERIC_MONEY_VALUE,
 } from "@sims/utilities";
-
-/**
- * Maximum lengths of the returned loan event fields.
- */
-const ReturnedLoanFieldConstants = {
-  lastNameMaxLength: 40,
-  firstNameMaxLength: 20,
-  middleNamesMaxLength: 40,
-  addressNameMaxLength: 65,
-  addressLine1MaxLength: 50,
-  addressLine2MaxLength: 50,
-  cityMaxLength: 30,
-  otherCountryMaxLength: 28,
-  postalCodeMaxLength: 15,
-  phoneNumberRegex: /^\d{10}$/,
-  emailMaxLength: 300,
-} as const;
 
 /**
  * Summary of a returned loan event.
@@ -116,7 +101,7 @@ export class ReturnedLoanEventAPIOutDTO {
  */
 export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(LOOKUP_KEY_MAX_LENGTH)
   returnReason: string;
   @IsNotEmpty()
   @IsValidSIN()
@@ -134,7 +119,7 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @MaxLength(ReturnedLoanFieldConstants.middleNamesMaxLength)
   middleNames?: string;
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(LOOKUP_KEY_MAX_LENGTH)
   gender: string;
   @ValidateIf(isNonEmptyString)
   @IsEmail()
@@ -160,7 +145,7 @@ export class SaveReturnedLoanVersionAPIInDTO {
     (input: SaveReturnedLoanVersionAPIInDTO, value: string) =>
       input.country === RETURNED_LOAN_COUNTRY_CANADA || !!value,
   )
-  @MaxLength(300)
+  @MaxLength(LOOKUP_KEY_MAX_LENGTH)
   provinceCode?: string;
   @AllowIf(
     (input: SaveReturnedLoanVersionAPIInDTO) =>

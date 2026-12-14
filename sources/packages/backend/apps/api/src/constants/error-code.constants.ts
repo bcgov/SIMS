@@ -442,3 +442,8 @@ export const RETURNED_LOAN_EVENT_NOT_FOUND = "RETURNED_LOAN_EVENT_NOT_FOUND";
  * The returned loan event version is outdated and cannot be updated.
  */
 export const RETURNED_LOAN_EVENT_OUTDATED = "RETURNED_LOAN_EVENT_OUTDATED";
+/**
+ * The returned loan event data is invalid and cannot be processed.
+ */
+export const INVALID_RETURNED_LOAN_VERSION_DATA =
+  "INVALID_RETURNED_LOAN_VERSION_DATA";

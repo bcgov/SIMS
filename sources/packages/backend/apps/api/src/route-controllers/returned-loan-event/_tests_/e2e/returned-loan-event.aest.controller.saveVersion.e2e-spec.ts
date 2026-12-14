@@ -300,12 +300,11 @@ describe("ReturnedLoanEventAESTController(e2e)-saveVersion", () => {
 
   it("Should throw bad request error when the existing returned loan version has invalid value for country.", async () => {
     // Arrange
-    const existingVersion = await saveFakeReturnedLoanEvent(db);
     const payload = createSaveVersionPayload({
       country: "INVALID",
       provinceCode: undefined,
     });
-    const endpoint = getEndpoint(existingVersion.id);
+    const endpoint = getEndpoint(9999);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
@@ -325,13 +324,12 @@ describe("ReturnedLoanEventAESTController(e2e)-saveVersion", () => {
 
   it("Should throw bad request error when the existing returned loan version has invalid values for return reason, province and gender.", async () => {
     // Arrange
-    const existingVersion = await saveFakeReturnedLoanEvent(db);
     const payload = createSaveVersionPayload({
       returnReason: "INVRT",
       provinceCode: "XX",
       gender: "INV",
     });
-    const endpoint = getEndpoint(existingVersion.id);
+    const endpoint = getEndpoint(9999);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
@@ -350,13 +348,12 @@ describe("ReturnedLoanEventAESTController(e2e)-saveVersion", () => {
 
   it("Should throw bad request error when the existing returned loan version has invalid value for other country.", async () => {
     // Arrange
-    const existingVersion = await saveFakeReturnedLoanEvent(db);
     const payload = createSaveVersionPayload({
       country: RETURNED_LOAN_COUNTRY_OTHER,
       provinceCode: undefined,
       otherCountry: "canada",
     });
-    const endpoint = getEndpoint(existingVersion.id);
+    const endpoint = getEndpoint(9999);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert

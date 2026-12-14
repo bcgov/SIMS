@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -44,6 +45,7 @@ import {
 import { ReturnedLoanEventStatus } from "@sims/sims-db";
 import { CustomNamedError } from "@sims/utilities";
 import {
+  INVALID_RETURNED_LOAN_VERSION_DATA,
   RETURNED_LOAN_EVENT_NOT_FOUND,
   RETURNED_LOAN_EVENT_OUTDATED,
 } from "../../constants";
@@ -193,7 +195,6 @@ export class ReturnedLoanEventAESTController extends BaseController {
     @Body() payload: SaveReturnedLoanVersionAPIInDTO,
     @UserToken() userToken: IUserToken,
   ): Promise<PrimaryIdentifierAPIOutDTO> {
-    this.returnedLoanEventControllerService.validateSaveVersionData(payload);
     try {
       const updatedVersion =
         await this.returnedLoanEventSaveVersionService.saveVersion(
@@ -207,6 +208,8 @@ export class ReturnedLoanEventAESTController extends BaseController {
         switch (error.name) {
           case RETURNED_LOAN_EVENT_NOT_FOUND:
             throw new NotFoundException(error.message);
+          case INVALID_RETURNED_LOAN_VERSION_DATA:
+            throw new BadRequestException(error.message);
           case RETURNED_LOAN_EVENT_OUTDATED:
             throw new UnprocessableEntityException(
               new ApiProcessError(error.message, error.name),

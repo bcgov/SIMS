@@ -498,3 +498,20 @@ export enum ReturnedLoanInterestRateType {
    */
   Variable = "V",
 }
+
+/**
+ * Maximum lengths of the returned loan event fields.
+ */
+export const ReturnedLoanFieldConstants = {
+  lastNameMaxLength: 40,
+  firstNameMaxLength: 20,
+  middleNamesMaxLength: 40,
+  addressNameMaxLength: 65,
+  addressLine1MaxLength: 50,
+  addressLine2MaxLength: 50,
+  cityMaxLength: 30,
+  otherCountryMaxLength: 28,
+  postalCodeMaxLength: 15,
+  phoneNumberRegex: /^\d{10}$/,
+  emailMaxLength: 300,
+} as const;
