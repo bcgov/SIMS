@@ -876,7 +876,7 @@ const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly, addDays } =
   useFormatters();
 const { hasRole } = useAuth();
 const loading = ref(false);
-const isUserAuthorized = hasRole(Role.AESTEditReturnedLoanEvent);
+const isUserAuthorized = hasRole(Role.AESTFinanceEditReturnedLoan);
 interface Props {
   returnedLoanEventId: number;
   readOnly?: boolean;

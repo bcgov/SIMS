@@ -186,7 +186,7 @@ export class ReturnedLoanEventAESTController extends BaseController {
       "A new version cannot be created for the returned loan event in its current status " +
       "or the returned loan event was changed by another process.",
   })
-  @Roles(Role.AESTEditReturnedLoanEvent)
+  @Roles(Role.AESTFinanceEditReturnedLoan)
   @Post(":id/save-version")
   async saveVersion(
     @Param("id", ParseIntPipe) id: number,
