@@ -4,7 +4,6 @@ import {
   IsEnum,
   IsIn,
   IsNotEmpty,
-  IsOptional,
   Matches,
   Max,
   MaxLength,
@@ -18,7 +17,11 @@ import {
   ReturnedLoanEventStatus,
   ReturnedLoanInterestRateType,
 } from "@sims/sims-db";
-import { AllowIf, IsValidSIN } from "../../../utilities/class-validation";
+import {
+  AllowIf,
+  isNonEmptyString,
+  IsValidSIN,
+} from "../../../utilities/class-validation";
 import {
   MAX_LOAN_INTEREST_RATE,
   MAX_NUMERIC_MONEY_VALUE,
@@ -124,26 +127,26 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
   @IsDateString({ strict: true })
   dateOfBirth: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @MaxLength(ReturnedLoanFieldConstants.firstNameMaxLength)
   firstName?: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @MaxLength(ReturnedLoanFieldConstants.middleNamesMaxLength)
   middleNames?: string;
   @IsNotEmpty()
   @MaxLength(100)
   gender: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @IsEmail()
   @MaxLength(ReturnedLoanFieldConstants.emailMaxLength)
   email?: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @MaxLength(ReturnedLoanFieldConstants.addressNameMaxLength)
   addressName?: string;
   @IsNotEmpty()
   @MaxLength(ReturnedLoanFieldConstants.addressLine1MaxLength)
   addressLine1: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @MaxLength(ReturnedLoanFieldConstants.addressLine2MaxLength)
   addressLine2?: string;
   @IsNotEmpty()
@@ -178,13 +181,13 @@ export class SaveReturnedLoanVersionAPIInDTO {
   @IsNotEmpty()
   @Matches(ReturnedLoanFieldConstants.phoneNumberRegex)
   homePhone: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @Matches(ReturnedLoanFieldConstants.phoneNumberRegex)
   otherPhone?: string;
   @IsNotEmpty()
   @IsDateString({ strict: true })
   addressEffectiveDate: string;
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @IsDateString({ strict: true })
   addressEndDate?: string;
   @IsNotEmpty()
