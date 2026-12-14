@@ -4,37 +4,56 @@
       <body-header title="Form History" />
     </template>
     <content-group>
-      <v-data-table
-        :headers="FormSubmissionHistoryHeaders"
-        :items="formSubmissionItems"
-        item-value="formSubmissionItemId"
-        :loading="loadingFormSubmissionItems"
-        :items-per-page="DEFAULT_PAGE_LIMIT"
-        :hide-default-footer="formSubmissionItems.length <= DEFAULT_PAGE_LIMIT"
+      <toggle-content
+        :toggled="!formSubmissionItems.length && !loadingFormSubmissionItems"
+        message="No form submissions found."
       >
-        <template #[`item.decisionStatus`]="{ item }">
-          <status-chip-form-submission-decision :status="item.decisionStatus" />
-        </template>
-        <template #[`item.assessedDate`]="{ item }">
-          {{ emptyStringFiller(dateOnlyLongString(item.assessedDate)) }}
-        </template>
-        <template #[`item.actions`]="{ item }">
-          <v-btn
-            color="primary"
-            :disabled="!item.canViewFormSubmittedData"
-            @click="emit('goToSubmission', item.formSubmissionId)"
-            >View</v-btn
-          >
-        </template>
-      </v-data-table>
+        <v-data-table
+          :headers="FormSubmissionItemHistoryHeaders"
+          :items="formSubmissionItems"
+          item-value="formSubmissionItemId"
+          :loading="loadingFormSubmissionItems"
+          :items-per-page="DEFAULT_PAGE_LIMIT"
+          :items-per-page-options="ITEMS_PER_PAGE"
+          :hide-default-footer="
+            formSubmissionItems.length <= DEFAULT_PAGE_LIMIT
+          "
+          :mobile="isMobile"
+        >
+          <template #loading>
+            <v-skeleton-loader type="table-row@5"></v-skeleton-loader>
+          </template>
+          <template #[`item.decisionStatus`]="{ item }">
+            <status-chip-form-submission-decision
+              :status="item.decisionStatus"
+            />
+          </template>
+          <template #[`item.assessedDate`]="{ item }">
+            {{ emptyStringFiller(dateOnlyLongString(item.assessedDate)) }}
+          </template>
+          <template #[`item.actions`]="{ item }">
+            <v-btn
+              color="primary"
+              :disabled="!item.canViewFormSubmittedData"
+              @click="emit('goToSubmission', item.formSubmissionId)"
+              >View</v-btn
+            >
+          </template>
+        </v-data-table>
+      </toggle-content>
     </content-group>
   </body-header-container>
 </template>
 
 <script setup lang="ts">
 import { ref, watchEffect } from "vue";
+import { useDisplay } from "vuetify";
 import { useFormatters, useSnackBar } from "@/composables";
-import { DEFAULT_PAGE_LIMIT, FormSubmissionHistoryHeaders } from "@/types";
+import {
+  DEFAULT_PAGE_LIMIT,
+  FormSubmissionItemHistoryHeaders,
+  ITEMS_PER_PAGE,
+} from "@/types";
 import type { FormSubmissionItemSummaryAPIOutDTO } from "@/services/http/dto";
 import { FormSubmissionService } from "@/services/FormSubmissionService";
 import StatusChipFormSubmissionDecision from "@/components/generic/StatusChipFormSubmissionDecision.vue";
@@ -49,6 +68,7 @@ const emit = defineEmits<{
   goToSubmission: [formSubmissionId: number];
 }>();
 
+const { mobile: isMobile } = useDisplay();
 const snackBar = useSnackBar();
 const { emptyStringFiller, dateOnlyLongString } = useFormatters();
 const formSubmissionItems = ref<FormSubmissionItemSummaryAPIOutDTO[]>([]);

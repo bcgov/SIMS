@@ -21,9 +21,9 @@
         />
       </content-group>
     </body-header-container>
-    <form-submission-history-table
+    <form-submission-item-history-table
       :student-id="studentId"
-      :form-type="BC_LOAN_FORGIVENESS_FORM_TYPE"
+      :form-type="DynamicFormType.BCLoanForgivenessApplication"
       @go-to-submission="goToSubmission"
     />
     <body-header-container :enable-card-view="true">
@@ -83,10 +83,10 @@ import { useRouter } from "vue-router";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { useFormatters, useSnackBar } from "@/composables";
 import type { ModalDialog } from "@/composables";
-import { BC_LOAN_FORGIVENESS_FORM_TYPE } from "@/constants";
+import { DynamicFormType } from "@/types";
 import type { BCLoanForgivenessNoteAPIOutDTO } from "@/services/http/dto";
 import { BCLoanForgivenessService } from "@/services/BCLoanForgivenessService";
-import FormSubmissionHistoryTable from "@/components/form-submissions/FormSubmissionHistoryTable.vue";
+import FormSubmissionItemHistoryTable from "@/components/form-submissions/FormSubmissionItemHistoryTable.vue";
 import CreateBCLoanForgivenessNoteModal from "@/components/aest/students/modals/CreateBCLoanForgivenessNoteModal.vue";
 
 interface Props {
@@ -121,6 +121,10 @@ const loadNotes = async (): Promise<void> => {
   }
 };
 
+/**
+ * Opens the form submission, keeping the student as the return target.
+ * @param formSubmissionId form submission to be opened.
+ */
 const goToSubmission = async (formSubmissionId: number): Promise<void> => {
   await router.push({
     name: AESTRoutesConst.FORM_SUBMISSION_APPROVAL_FROM_BC_LOAN_FORGIVENESS,
@@ -129,21 +133,37 @@ const goToSubmission = async (formSubmissionId: number): Promise<void> => {
   });
 };
 
+/**
+ * Saves the BC Loan Forgiveness note.
+ * @param description note to be saved.
+ * @returns true if the note was saved and the modal can be closed,
+ * otherwise keeps the modal open to preserve the note.
+ */
+const saveNote = async (description: string | false): Promise<boolean> => {
+  try {
+    await BCLoanForgivenessService.shared.addNote(props.studentId, {
+      description: description as string,
+    });
+    return true;
+  } catch {
+    snackBar.error("Unexpected error while adding the note.");
+    return false;
+  }
+};
+
+/**
+ * Opens the modal to create a BC Loan Forgiveness note and,
+ * once it is saved, reloads the notes.
+ */
 const addNewNote = async (): Promise<void> => {
-  const description = await createNoteModal.value.showModal();
+  const description = await createNoteModal.value.showModal(
+    undefined,
+    saveNote,
+  );
   if (!description) {
     return;
   }
-  try {
-    await BCLoanForgivenessService.shared.addNote(props.studentId, {
-      description,
-    });
-  } catch {
-    // The note is not displayed and no confirmation is shown unless it was saved.
-    snackBar.error("Unexpected error while adding the note.");
-    return;
-  }
-  snackBar.success("The note has been added");
+  snackBar.success("The note has been added.");
   await loadNotes();
 };
 

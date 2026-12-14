@@ -1,5 +1,5 @@
 /**
- * Note created on the BC Loan Forgiveness management page.
+ * Note created for the BC Loan Forgiveness of a student.
  */
 export interface BCLoanForgivenessNoteAPIOutDTO {
   id: number;
@@ -9,7 +9,7 @@ export interface BCLoanForgivenessNoteAPIOutDTO {
 }
 
 /**
- * Note to be created on the BC Loan Forgiveness management page.
+ * Note to be created for the BC Loan Forgiveness of a student.
  */
 export interface BCLoanForgivenessNoteAPIInDTO {
   description: string;

@@ -45,8 +45,7 @@ export class FormSubmissionService {
   }
 
   /**
-   * Gets the form submission items of a student, one record for each item,
-   * with the minimum details required to list them.
+   * Gets the form submission items of a student, one record for each item.
    * @param studentId student to have the form submission items retrieved.
    * @param query filters to retrieve the form submission items.
    * @returns form submission items of the student, most recent form submission first.

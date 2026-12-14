@@ -8,15 +8,15 @@
         </p>
         <v-textarea
           label="Note"
-          placeholder="Note"
           v-model="description"
           variant="outlined"
-          :rules="[checkNoteRule]"
+          :rules="[checkNotesLengthRule]"
           hide-details="auto"
         />
       </template>
       <template #footer>
         <footer-buttons
+          :processing="loading"
           primary-label="Add note"
           @secondary-click="cancel"
           @primary-click="submit"
@@ -26,7 +26,7 @@
   </v-form>
 </template>
 
-<script lang="ts" setup>
+<script setup lang="ts">
 import { ref } from "vue";
 import ModalDialogBase from "@/components/generic/ModalDialogBase.vue";
 import ErrorSummary from "@/components/generic/ErrorSummary.vue";
@@ -34,28 +34,20 @@ import { useModalDialog, useRules } from "@/composables";
 import type { VForm } from "@/types";
 
 const { checkNotesLengthRule } = useRules();
-const { showDialog, showModal, resolvePromise } = useModalDialog<
+const { showDialog, showModal, resolvePromise, loading } = useModalDialog<
   string | false
 >();
 const addNewNoteForm = ref({} as VForm);
 const description = ref<string>();
-
-/**
- * Validates the note, rejecting notes with only whitespace.
- * @param value note text.
- * @returns true if valid, otherwise the validation message.
- */
-const checkNoteRule = (value?: string): boolean | string =>
-  checkNotesLengthRule(value?.trim() ?? "");
 
 const submit = async (): Promise<void> => {
   const validationResult = await addNewNoteForm.value.validate();
   if (!validationResult.valid) {
     return;
   }
-  const note = description.value!.trim();
-  addNewNoteForm.value.reset();
-  await resolvePromise(note);
+  if (await resolvePromise(description.value!)) {
+    addNewNoteForm.value.reset();
+  }
 };
 
 const cancel = async (): Promise<void> => {
