@@ -427,7 +427,6 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.totalReturnedAmount =
       returnedLoanDetailRecord.totalPrincipalOutstanding +
       returnedLoanDetailRecord.totalInterestOutstanding;
-    returnedLoanEvent.originalBalance = 0;
     returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
       returnedLoanDetailRecord.interestOwingFromDate,
     );

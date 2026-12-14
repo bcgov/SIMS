@@ -559,7 +559,11 @@
                     v-model="formModel.studyEndMonthValue"
                     :rules="[
                       (v: string) =>
-                        checkNullOrEmptyRule(v, 'End of study(PSED)'),
+                        checkRegexPattern(
+                          v,
+                          ReturnedLoanFormConstants.yearMonthFormatRegex,
+                          'End of study(PSED)',
+                        ),
                     ]"
                 /></v-col>
                 <v-col cols="12" md="4"
@@ -844,6 +848,7 @@ const ReturnedLoanFormConstants = {
   postalCodeMaxLength: 15,
   emailMaxLength: 300,
   phoneNumberRegex: /^\d{10}$/,
+  yearMonthFormatRegex: /^\d{4}-(0[1-9]|1[0-2])$/,
 } as const;
 const returnedLoanEventForm = ref({} as VForm);
 const SELECTED_COUNTRY_OPTIONS = [
@@ -910,6 +915,7 @@ const serviceProviderLoanNumber = computed(() => {
  */
 const loadLookup = async (): Promise<void> => {
   try {
+    loading.value = true;
     const [returnReasonValues, genderValues, provinceValues] =
       await Promise.all([
         SystemLookupConfigurationService.shared.getSystemLookupEntriesByCategory(
@@ -928,6 +934,8 @@ const loadLookup = async (): Promise<void> => {
     isLookupLoaded.value = true;
   } catch {
     snackBar.error("Unexpected error while loading data.");
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -936,6 +944,7 @@ const loadLookup = async (): Promise<void> => {
  */
 const loadReturnedLoanEvent = async (): Promise<void> => {
   try {
+    loading.value = true;
     const returnedLoanEvent =
       await ReturnedLoanEventService.shared.getReturnedLoanEvent(
         props.returnedLoanEventId,

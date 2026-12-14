@@ -115,7 +115,7 @@ export class ReturnedLoanEventSaveVersionService {
       newVersion.contractNumber = existingVersion.contractNumber;
       // Re-calculate the limitation start date based on the event date.
       newVersion.calculatedLimitationStartDate =
-        getCalculatedLimitationStartDate(existingVersion.eventDate);
+        getCalculatedLimitationStartDate(updatedVersionData.eventDate);
       newVersion.reviewThresholdDate = existingVersion.reviewThresholdDate;
       newVersion.totalReturnedAmount = existingVersion.totalReturnedAmount;
       newVersion.returnReason = updatedVersionData.returnReason;
