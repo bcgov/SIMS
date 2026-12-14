@@ -560,6 +560,7 @@
                   ><month-picker
                     label="End of study(PSED)"
                     v-model="formModel.studyEndMonthValue"
+                    :readonly="isReadOnly"
                     :rules="[
                       (v: string) =>
                         checkRegexPattern(

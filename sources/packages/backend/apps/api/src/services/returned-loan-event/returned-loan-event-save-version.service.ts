@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Any, DataSource } from "typeorm";
+import { Any, DataSource, Repository } from "typeorm";
 import {
   Note,
   NoteType,
@@ -14,7 +14,6 @@ import {
   CustomNamedError,
   getCalculatedLimitationStartDate,
 } from "@sims/utilities";
-import { ReturnedLoanEventService } from "./returned-loan-event.service";
 import { ReturnedLoanVersion } from "./returned-loan-event.models";
 import {
   INVALID_RETURNED_LOAN_VERSION_DATA,
@@ -22,6 +21,7 @@ import {
   RETURNED_LOAN_EVENT_OUTDATED,
 } from "../../constants";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
+import { InjectRepository } from "@nestjs/typeorm";
 
 /**
  * Returned loan event statuses that allow a new version to be created.
@@ -38,7 +38,8 @@ const VALID_VERSIONING_STATUSES = [
 export class ReturnedLoanEventSaveVersionService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly returnedLoanEventService: ReturnedLoanEventService,
+    @InjectRepository(ReturnedLoanEvent)
+    private readonly returnedLoanEventRepo: Repository<ReturnedLoanEvent>,
     private readonly systemLookupConfigurationService: SystemLookupConfigurationService,
   ) {}
 
@@ -59,9 +60,7 @@ export class ReturnedLoanEventSaveVersionService {
   ): Promise<ReturnedLoanEvent> {
     this.validateSaveVersionData(updatedVersionData);
     const existingVersion =
-      await this.returnedLoanEventService.getReturnedLoanEvent(
-        existingVersionId,
-      );
+      await this.getReturnedLoanExistingVersion(existingVersionId);
     if (!existingVersion) {
       throw new CustomNamedError(
         "Returned loan event not found.",
@@ -239,5 +238,49 @@ export class ReturnedLoanEventSaveVersionService {
         INVALID_RETURNED_LOAN_VERSION_DATA,
       );
     }
+  }
+
+  /**
+   * Retrieves the existing returned loan event by its ID.
+   * @param id The ID of the returned loan event to retrieve.
+   * @returns The existing returned loan event or null if not found.
+   */
+  getReturnedLoanExistingVersion(
+    id: number,
+  ): Promise<ReturnedLoanEvent | null> {
+    return this.returnedLoanEventRepo.findOne({
+      select: {
+        id: true,
+        fileName: true,
+        fileSequenceNumber: true,
+        fileCreationDate: true,
+        eventStatus: true,
+        loanType: true,
+        loanAgreementType: true,
+        issuingProvince: true,
+        educationInstitutionCode: true,
+        loanClass: true,
+        loanIdentificationDivisionCode: true,
+        loanIdentificationLoanNumber: true,
+        contractNumber: true,
+        calculatedLimitationStartDate: true,
+        reviewThresholdDate: true,
+        totalReturnedAmount: true,
+        fixedInterestRate: true,
+        variableInterestSpread: true,
+        reviewNote: {
+          id: true,
+          description: true,
+        },
+        parentEvent: {
+          id: true,
+        },
+      },
+      relations: {
+        reviewNote: true,
+        parentEvent: true,
+      },
+      where: { id },
+    });
   }
 }
