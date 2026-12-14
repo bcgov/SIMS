@@ -470,6 +470,12 @@ function getEndpoint(returnedLoanEventId: number): string {
   return `/aest/returned-loan-event/${returnedLoanEventId}/save-version`;
 }
 
+/**
+ * Retrieves the saved returned loan event from the database.
+ * @param returnedLoanEventId ID of the returned loan event to retrieve.
+ * @param db Database connection to use for the query.
+ * @returns the saved returned loan event.
+ */
 function getSavedReturnedLoanEvent(
   returnedLoanEventId: number,
   db: E2EDataSources,

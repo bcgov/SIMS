@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource, In } from "typeorm";
+import { Any, DataSource } from "typeorm";
 import {
   Note,
   NoteType,
@@ -43,7 +43,7 @@ export class ReturnedLoanEventSaveVersionService {
    * The new version keeps the file and loan identification details of the
    * existing version and is created as completed.
    * @param existingVersionId ID of the returned loan event version to be replaced.
-   * @param version returned loan event details for the new version.
+   * @param updatedVersionData data to be updated from the existing version in the new version.
    * @param auditUserId ID of the user creating the new version.
    * @returns the new returned loan event version.
    */
@@ -76,7 +76,7 @@ export class ReturnedLoanEventSaveVersionService {
       const updateResult = await returnedLoanEventRepo.update(
         {
           id: existingVersionId,
-          eventStatus: In(VALID_VERSIONING_STATUSES),
+          eventStatus: Any(VALID_VERSIONING_STATUSES),
         },
         {
           eventStatus: ReturnedLoanEventStatus.Edited,

@@ -588,7 +588,7 @@
               :type="BannerTypes.Warning"
               density="compact"
               header="Limitation start date requires review"
-              summary="The calculated limitation start date is more then 270 days before the file creation date. Review the account information and update the Limitation start date (Original due date) if required."
+              :summary="`The calculated limitation start date is more than ${RETURNED_LOANS_DELINQUENT_DAYS} days before the file creation date. Review the account information and update the Limitation start date (Original due date) if required.`"
           /></body-header-container>
           <!-- Financial information -->
           <body-header-container
@@ -960,7 +960,7 @@ const loadReturnedLoanEvent = async (): Promise<void> => {
         : undefined,
     };
   } catch {
-    snackBar.error("Unexpected error while loading program data.");
+    snackBar.error("Unexpected error while loading returned loan data.");
   } finally {
     loading.value = false;
   }
