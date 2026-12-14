@@ -53,7 +53,7 @@ export class ReturnedLoanEventControllerService {
           version.provinceCode,
         );
       if (!isValidProvince) {
-        validationErrors.push("Invalid province");
+        validationErrors.push(`Invalid province ${version.provinceCode}`);
       }
     }
     if (
@@ -64,7 +64,7 @@ export class ReturnedLoanEventControllerService {
     }
     if (validationErrors.length) {
       throw new BadRequestException(
-        `Validation error(s) found on returned loan event: ${validationErrors.join(", ")}.`,
+        `Validation error(s) found on returned loan event request: ${validationErrors.join(", ")}.`,
       );
     }
   }

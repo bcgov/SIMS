@@ -64,7 +64,7 @@ export class ReturnedLoanEventSaveVersionService {
     }
     if (!VALID_VERSIONING_STATUSES.includes(existingVersion.eventStatus)) {
       throw new CustomNamedError(
-        `Returned loan event in the ${existingVersion.eventStatus} status cannot be updated .`,
+        `Save version is not allowed for the returned loan event in status ${existingVersion.eventStatus}.`,
         RETURNED_LOAN_EVENT_OUTDATED,
       );
     }

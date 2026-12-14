@@ -113,8 +113,13 @@ export function createFakeReturnedLoanEvent(
     addDays(-30, today),
   );
   returnedLoanEvent.interestOwingToDate = today;
-  returnedLoanEvent.interestRateType = ReturnedLoanInterestRateType.Fixed;
-  returnedLoanEvent.fixedInterestRate = 0;
+  returnedLoanEvent.interestRateType =
+    options?.initialValues?.interestRateType ??
+    ReturnedLoanInterestRateType.Fixed;
+  returnedLoanEvent.fixedInterestRate =
+    options?.initialValues?.fixedInterestRate ?? 0;
+  returnedLoanEvent.variableInterestSpread =
+    options?.initialValues?.variableInterestSpread ?? 0;
   returnedLoanEvent.creator = relations.auditUser;
   // Completed events require the status updated fields (DB check constraint).
   if (returnedLoanEvent.eventStatus === ReturnedLoanEventStatus.Completed) {
