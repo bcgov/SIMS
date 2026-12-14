@@ -92,7 +92,7 @@ export class ReturnedLoanEventService {
    * @param id returned loan event ID.
    * @returns the returned loan event details, or null when not found.
    */
-  async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEvent | null> {
+  getReturnedLoanEvent(id: number): Promise<ReturnedLoanEvent | null> {
     return this.returnedLoanEventRepo.findOne({
       select: {
         id: true,

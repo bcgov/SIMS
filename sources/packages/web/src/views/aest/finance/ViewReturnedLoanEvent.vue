@@ -13,6 +13,9 @@
       :read-only="false"
       :processing="processing"
       @submit="submitEvent"
+      @cancel="
+        router.push({ name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS })
+      "
     />
     <confirm-modal
       title="Complete review"
