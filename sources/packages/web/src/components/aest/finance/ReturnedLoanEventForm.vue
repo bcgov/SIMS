@@ -490,6 +490,7 @@
                     :rules="[
                       (v: string) => checkNullOrEmptyRule(v, 'Event date(RTG)'),
                     ]"
+                    @update:model-value="refreshCalculatedLimitationStartDate"
                 /></v-col>
                 <v-col cols="12" md="4"
                   ><v-date-input
@@ -513,7 +514,7 @@
                     readonly
                     density="compact"
                     variant="outlined"
-                    label="Calculated limitation start date(Event date + 271 days)"
+                    :label="`Calculated limitation start date(Event date + ${delinquentDaysPlusOne} days)`"
                     :input-format="DATE_ONLY_ISO_FORMAT"
                     hide-details="auto"
                     prepend-icon=""
@@ -526,7 +527,7 @@
                     readonly
                     density="compact"
                     variant="outlined"
-                    label="Review threshold date(File date - 270 days)"
+                    :label="`Review threshold date(File date - ${RETURNED_LOANS_DELINQUENT_DAYS} days)`"
                     :input-format="DATE_ONLY_ISO_FORMAT"
                     hide-details="auto"
                     prepend-icon=""
@@ -823,6 +824,7 @@ import {
   MAX_NUMERIC_MONEY_VALUE,
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
+  RETURNED_LOANS_DELINQUENT_DAYS,
 } from "@/constants";
 type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
   studyEndMonthValue?: string;
@@ -831,7 +833,7 @@ type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
  * Constants for the returned loan event form.
  */
 const ReturnedLoanFormConstants = {
-  lastNameMaxLength: 50,
+  lastNameMaxLength: 40,
   firstNameMaxLength: 20,
   middleNamesMaxLength: 40,
   addressNameMaxLength: 65,
@@ -862,7 +864,7 @@ const {
   checkNotesLengthRule,
   checkRegexPattern,
 } = useRules();
-const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly } =
+const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly, addDays } =
   useFormatters();
 const { hasRole } = useAuth();
 const loading = ref(false);
@@ -890,6 +892,7 @@ const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const isLookupLoaded = ref(false);
+const delinquentDaysPlusOne = RETURNED_LOANS_DELINQUENT_DAYS + 1;
 const isLimitationStartDateReviewRequired = computed(() => {
   return isBeforeDateOnly(
     formModel.value.calculatedLimitationStartDate,
@@ -976,9 +979,26 @@ const validateOtherCountry = (
  */
 const refreshTotalReturnedAmount = () => {
   formModel.value.totalReturnedAmount =
-    formModel.value.totalPrincipalOutstanding + formModel.value.accruedInterest;
+    (formModel.value.totalPrincipalOutstanding ?? 0) +
+    (formModel.value.accruedInterest ?? 0);
 };
 
+/**
+ * Refreshes the calculated limitation start date based on the event date.
+ */
+const refreshCalculatedLimitationStartDate = () => {
+  if (!formModel.value.eventDate) {
+    return;
+  }
+  formModel.value.calculatedLimitationStartDate = addDays(
+    delinquentDaysPlusOne,
+    formModel.value.eventDate,
+  );
+};
+
+/**
+ * Refreshes the component conditional properties based on the current form model values.
+ */
 const componentConditionalProperties = computed<
   Record<
     string,
@@ -1014,7 +1034,13 @@ const componentConditionalProperties = computed<
     provinceCode: {
       isReadOnly: false,
       show: formModel.value.country === RETURNED_LOAN_COUNTRY_CANADA,
-      mustReset: formModel.value.country === RETURNED_LOAN_COUNTRY_OTHER,
+      mustReset: formModel.value.country !== RETURNED_LOAN_COUNTRY_CANADA,
+      resetValue: undefined,
+    },
+    otherCountry: {
+      isReadOnly: false,
+      show: formModel.value.country === RETURNED_LOAN_COUNTRY_OTHER,
+      mustReset: formModel.value.country !== RETURNED_LOAN_COUNTRY_OTHER,
       resetValue: undefined,
     },
   };

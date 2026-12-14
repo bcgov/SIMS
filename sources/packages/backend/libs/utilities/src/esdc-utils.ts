@@ -1,4 +1,6 @@
 import { RelationshipStatus, OfferingIntensity } from "@sims/sims-db";
+import { getISODateOnlyString, addDays } from "@sims/utilities/date-utils";
+import { RETURNED_LOANS_DELINQUENT_DAYS } from "@sims/utilities/system-configurations-constants";
 
 const CANADA_POSTAL_CODE_LENGTH = 6;
 /**
@@ -149,4 +151,17 @@ export function parseCombinedDecimalNumber(
   decimalPlaces: number,
 ): number {
   return value / 10 ** decimalPlaces;
+}
+
+/**
+ * Gets the calculated limitation start date based on the event date and the returned loans delinquent days.
+ * @param eventDate event date of the returned loan.
+ * @returns the calculated limitation start date as an ISO date string.
+ */
+export function getCalculatedLimitationStartDate(
+  eventDate: Date | string,
+): string {
+  return getISODateOnlyString(
+    addDays(RETURNED_LOANS_DELINQUENT_DAYS + 1, eventDate),
+  );
 }

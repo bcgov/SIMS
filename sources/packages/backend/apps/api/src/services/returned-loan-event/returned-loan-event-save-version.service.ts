@@ -8,7 +8,10 @@ import {
   ReturnedLoanInterestRateType,
   User,
 } from "@sims/sims-db";
-import { CustomNamedError } from "@sims/utilities";
+import {
+  CustomNamedError,
+  getCalculatedLimitationStartDate,
+} from "@sims/utilities";
 import { ReturnedLoanEventService } from "./returned-loan-event.service";
 import { ReturnedLoanVersion } from "./returned-loan-event.models";
 import {
@@ -110,8 +113,9 @@ export class ReturnedLoanEventSaveVersionService {
       newVersion.loanIdentificationLoanNumber =
         existingVersion.loanIdentificationLoanNumber;
       newVersion.contractNumber = existingVersion.contractNumber;
+      // Re-calculate the limitation start date based on the event date.
       newVersion.calculatedLimitationStartDate =
-        existingVersion.calculatedLimitationStartDate;
+        getCalculatedLimitationStartDate(existingVersion.eventDate);
       newVersion.reviewThresholdDate = existingVersion.reviewThresholdDate;
       newVersion.totalReturnedAmount = existingVersion.totalReturnedAmount;
       newVersion.returnReason = updatedVersionData.returnReason;

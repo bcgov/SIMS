@@ -3,8 +3,10 @@ import { basename } from "node:path";
 import {
   addDays,
   CustomNamedError,
+  getCalculatedLimitationStartDate,
   getISODateOnlyString,
   processInParallel,
+  RETURNED_LOANS_DELINQUENT_DAYS,
 } from "@sims/utilities";
 import { ConfigService, ESDCIntegrationConfig } from "@sims/utilities/config";
 import { LoggerService, ProcessSummary } from "@sims/utilities/logger";
@@ -34,10 +36,7 @@ import {
   SystemLookupCategory,
   User,
 } from "@sims/sims-db";
-import {
-  DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE,
-  RETURNED_LOANS_DELINQUENT_DAYS,
-} from "@sims/integrations/constants";
+import { DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE } from "@sims/integrations/constants";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Any, DataSource, Repository } from "typeorm";
 
@@ -162,7 +161,7 @@ export class ReturnedLoansResponseProcessingService {
       );
     }
     if (!returnedLoanDetailRecords.length) {
-      fileProcessSummary.error(
+      fileProcessSummary.warn(
         `The downloaded file ${remoteFilePath} contains no returned loan detail records to process.`,
       );
       return;
@@ -441,11 +440,8 @@ export class ReturnedLoansResponseProcessingService {
       returnedLoanDetailRecord.fixedInterestRate;
     returnedLoanEvent.variableInterestSpread =
       returnedLoanDetailRecord.variableInterestSpread;
-    const calculatedLimitationStartDate = getISODateOnlyString(
-      addDays(
-        RETURNED_LOANS_DELINQUENT_DAYS + 1,
-        returnedLoanDetailRecord.returnEventDate,
-      ),
+    const calculatedLimitationStartDate = getCalculatedLimitationStartDate(
+      returnedLoanDetailRecord.returnEventDate,
     );
     returnedLoanEvent.calculatedLimitationStartDate =
       calculatedLimitationStartDate;
