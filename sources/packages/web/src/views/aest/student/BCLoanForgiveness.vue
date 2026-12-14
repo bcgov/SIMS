@@ -33,7 +33,7 @@
             <v-btn
               class="float-right"
               color="primary"
-              prepend-icon="fa:far fa-edit"
+              prepend-icon="fa:fa fa-edit"
               @click="addNewNote"
               >Create new note</v-btn
             >

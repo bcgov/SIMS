@@ -272,9 +272,7 @@ export class Student extends RecordDataModel {
    * Form submission item approved by the ministry for the first successful BC Loan Forgiveness
    * application of the student. When present, the student is approved for BC Loan Forgiveness.
    */
-  @OneToOne(() => FormSubmissionItem, {
-    nullable: true,
-  })
+  @OneToOne(() => FormSubmissionItem)
   @JoinColumn({
     name: "bc_loan_forgiveness_form_submission_item_id",
     referencedColumnName: ColumnNames.ID,

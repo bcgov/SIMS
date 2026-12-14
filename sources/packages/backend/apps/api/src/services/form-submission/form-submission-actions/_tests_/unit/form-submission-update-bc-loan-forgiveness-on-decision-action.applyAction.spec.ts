@@ -43,7 +43,9 @@ describe("FormSubmissionUpdateBCLoanForgivenessOnDecisionAction-applyAction", ()
         submissionItems: [
           {
             id: 5,
-            actions: [FormSubmissionActionType.UpdateBCLoanForgivenessOnDecision],
+            actions: [
+              FormSubmissionActionType.UpdateBCLoanForgivenessOnDecision,
+            ],
             submittedData: {} as FormSubmissionSubmittedData,
           },
         ],
@@ -77,12 +79,5 @@ class ExposedFormSubmissionUpdateBCLoanForgivenessOnDecisionAction extends FormS
   constructor() {
     super(new LoggerService());
   }
-  applyAction = jest.fn(
-    (
-      _formSubmission: FormSubmissionActionModel,
-      _auditUserId: number,
-      _auditDate: Date,
-      _entityManager: EntityManager,
-    ): Promise<void> => Promise.resolve(),
-  );
+  applyAction = jest.fn((): Promise<void> => Promise.resolve());
 }

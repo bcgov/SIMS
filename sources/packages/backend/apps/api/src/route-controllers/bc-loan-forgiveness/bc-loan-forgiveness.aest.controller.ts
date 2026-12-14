@@ -31,7 +31,9 @@ import {
 @Controller("bc-loan-forgiveness")
 @ApiTags(`${ClientTypeBaseRoute.AEST}-bc-loan-forgiveness`)
 export class BCLoanForgivenessAESTController extends BaseController {
-  constructor(private readonly bcLoanForgivenessService: BCLoanForgivenessService) {
+  constructor(
+    private readonly bcLoanForgivenessService: BCLoanForgivenessService,
+  ) {
     super();
   }
 
@@ -66,7 +68,9 @@ export class BCLoanForgivenessAESTController extends BaseController {
    * @param payload note to be created.
    * @returns created note ID.
    */
-  @ApiNotFoundResponse({ description: "Student not found." })
+  @ApiNotFoundResponse({
+    description: "Student not found or not approved for BC Loan Forgiveness.",
+  })
   @Post("student/:studentId/notes")
   async addNote(
     @UserToken() userToken: IUserToken,
@@ -89,7 +93,9 @@ export class BCLoanForgivenessAESTController extends BaseController {
    */
   private async validateStudent(studentId: number): Promise<void> {
     const hasApproval =
-      await this.bcLoanForgivenessService.hasBCLoanForgivenessApproval(studentId);
+      await this.bcLoanForgivenessService.hasBCLoanForgivenessApproval(
+        studentId,
+      );
     if (!hasApproval) {
       throw new NotFoundException(
         "Student not found or not approved for BC Loan Forgiveness.",
