@@ -3,7 +3,10 @@
     <template #header>
       <body-header header-color="primary" title="Returned loan event">
         <template #status-chip>
-          <status-chip-returned-loan-event :status="formModel.eventStatus" />
+          <status-chip-returned-loan-event
+            v-if="formModel.eventStatus"
+            :status="formModel.eventStatus"
+          />
         </template>
       </body-header>
     </template>
