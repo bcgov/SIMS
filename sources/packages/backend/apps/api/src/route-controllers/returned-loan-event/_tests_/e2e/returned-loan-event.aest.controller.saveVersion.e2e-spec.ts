@@ -106,7 +106,7 @@ describe("ReturnedLoanEventAESTController(e2e)-saveVersion", () => {
         existingVersion.loanIdentificationLoanNumber,
       contractNumber: existingVersion.contractNumber,
       calculatedLimitationStartDate: getCalculatedLimitationStartDate(
-        existingVersion.eventDate,
+        newVersion.eventDate,
       ),
       reviewThresholdDate: existingVersion.reviewThresholdDate,
       // Details provided for the new version.
@@ -223,7 +223,7 @@ describe("ReturnedLoanEventAESTController(e2e)-saveVersion", () => {
         existingVersion.loanIdentificationLoanNumber,
       contractNumber: existingVersion.contractNumber,
       calculatedLimitationStartDate: getCalculatedLimitationStartDate(
-        existingVersion.eventDate,
+        newVersion.eventDate,
       ),
       reviewThresholdDate: existingVersion.reviewThresholdDate,
       // Details provided for the new version.
