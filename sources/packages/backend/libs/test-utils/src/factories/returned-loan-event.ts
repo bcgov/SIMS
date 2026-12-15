@@ -1,17 +1,17 @@
 import { faker } from "@faker-js/faker";
 import {
+  NoteType,
+  RETURNED_LOAN_COUNTRY_CANADA,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
+  ReturnedLoanInterestRateType,
   User,
 } from "@sims/sims-db";
 import { createFakeUser, E2EDataSources } from "@sims/test-utils";
-import {
-  addDays,
-  getISODateOnlyString,
-  RETURNED_LOAN_COUNTRY_CANADA,
-} from "@sims/utilities";
+import { addDays, getISODateOnlyString } from "@sims/utilities";
 import { BC_PROVINCE_CODE } from "@sims/sims-db/constant";
 import dayjs from "dayjs";
+import { createFakeNote } from "@sims/test-utils/factories/note";
 
 const RETURNED_LOAN_GENDER_MALE = "M";
 /**
@@ -35,10 +35,16 @@ export function createFakeReturnedLoanEvent(
     parentEvent?: ReturnedLoanEvent;
     precedingEvent?: ReturnedLoanEvent;
   },
-  options?: { initialValues?: Partial<ReturnedLoanEvent> },
+  options?: {
+    initialValues?: Partial<ReturnedLoanEvent>;
+    reviewNoteDescription?: string;
+  },
 ): ReturnedLoanEvent {
   const today = getISODateOnlyString(new Date());
   const returnedLoanEvent = new ReturnedLoanEvent();
+  const country =
+    options?.initialValues?.country ?? RETURNED_LOAN_COUNTRY_CANADA;
+  const provinceCode = options?.initialValues?.provinceCode ?? BC_PROVINCE_CODE;
   returnedLoanEvent.eventStatus =
     options?.initialValues?.eventStatus ?? ReturnedLoanEventStatus.Pending;
   returnedLoanEvent.sin =
@@ -56,8 +62,10 @@ export function createFakeReturnedLoanEvent(
     .streetAddress()
     .substring(0, 30);
   returnedLoanEvent.city = faker.location.city().substring(0, 20);
-  returnedLoanEvent.provinceCode = BC_PROVINCE_CODE;
-  returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_CANADA;
+  returnedLoanEvent.country = country;
+  returnedLoanEvent.provinceCode =
+    country === RETURNED_LOAN_COUNTRY_CANADA ? provinceCode : null;
+  returnedLoanEvent.otherCountry = options?.initialValues?.otherCountry ?? null;
   returnedLoanEvent.postalZipCode = faker.location.zipCode().substring(0, 10);
   returnedLoanEvent.homePhone = faker.phone.number().substring(0, 10);
   returnedLoanEvent.returnReason =
@@ -105,8 +113,13 @@ export function createFakeReturnedLoanEvent(
     addDays(-30, today),
   );
   returnedLoanEvent.interestOwingToDate = today;
-  returnedLoanEvent.interestRateType = "F";
-  returnedLoanEvent.fixedInterestRate = 0;
+  returnedLoanEvent.interestRateType =
+    options?.initialValues?.interestRateType ??
+    ReturnedLoanInterestRateType.Fixed;
+  returnedLoanEvent.fixedInterestRate =
+    options?.initialValues?.fixedInterestRate ?? 0;
+  returnedLoanEvent.variableInterestSpread =
+    options?.initialValues?.variableInterestSpread ?? 0;
   returnedLoanEvent.creator = relations.auditUser;
   // Completed events require the status updated fields (DB check constraint).
   if (returnedLoanEvent.eventStatus === ReturnedLoanEventStatus.Completed) {
@@ -117,6 +130,12 @@ export function createFakeReturnedLoanEvent(
   }
   returnedLoanEvent.parentEvent = relations?.parentEvent;
   returnedLoanEvent.precedingEvent = relations?.precedingEvent;
+  if (options?.reviewNoteDescription) {
+    returnedLoanEvent.reviewNote = createFakeNote(NoteType.General, {
+      creator: relations.auditUser,
+    });
+    returnedLoanEvent.reviewNote.description = options.reviewNoteDescription;
+  }
   return returnedLoanEvent;
 }
 
@@ -128,6 +147,7 @@ export function createFakeReturnedLoanEvent(
  * @param relations dependencies.
  * - `parentEvent` parent or first version of the returned loan event.
  * - `precedingEvent` immediate previous version of the returned loan event.
+ * - `reviewNote` note, already saved, added by the ministry user during the review.
  * @param options optional params.
  * - `initialValues` returned loan event initial values, which override the default fake values.
  * When no `creator` is provided, a new fake user is saved and used as the creator.
@@ -139,7 +159,10 @@ export async function saveFakeReturnedLoanEvent(
     parentEvent?: ReturnedLoanEvent;
     precedingEvent?: ReturnedLoanEvent;
   },
-  options?: { initialValues?: Partial<ReturnedLoanEvent> },
+  options?: {
+    initialValues?: Partial<ReturnedLoanEvent>;
+    reviewNoteDescription?: string;
+  },
 ): Promise<ReturnedLoanEvent> {
   const auditUser = await db.user.save(createFakeUser());
   const returnedLoanEvent = createFakeReturnedLoanEvent(

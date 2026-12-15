@@ -20,6 +20,27 @@ export function useRules() {
     return "SIN is required.";
   };
 
+  /**
+   * Check if a SIN is valid.
+   * @param sin SIN value to be validated.
+   * @param fieldName Friendly field name to be used in validation messages.
+   * @param isRequiredField Whether the SIN field is required.
+   * @returns True if the SIN is valid, otherwise a validation message.
+   */
+  const checkValidSINRule = (
+    sin: string,
+    fieldName = "SIN",
+    isRequiredField = true,
+  ) => {
+    if (sin) {
+      return isSINValid(sin) || `${fieldName} is invalid.`;
+    }
+    if (!isRequiredField) {
+      return true;
+    }
+    return `${fieldName} is required.`;
+  };
+
   const checkNotesLengthRule = (notes: string, fieldName = "Note") => {
     return checkLengthRule(notes, NOTES_MAX_CHARACTERS, fieldName);
   };
@@ -41,8 +62,25 @@ export function useRules() {
     return checkLengthRule(email, EMAIL_MAX_LENGTH, "Email");
   };
 
-  const checkEmailValidationRule = (email: string) => {
-    return isEmail(email) ? true : "Email is invalid.";
+  /**
+   * Check if an email address is valid.
+   * @param email email address to be validated.
+   * @param fieldName friendly field name to be added to the validation message.
+   * @param isRequiredField whether the email field is required.
+   * @returns true if the email is valid, otherwise a validation message.
+   */
+  const checkEmailValidationRule = (
+    email: string,
+    fieldName = "Email",
+    isRequiredField = true,
+  ) => {
+    if (email) {
+      return isEmail(email) ? true : `${fieldName} is invalid.`;
+    }
+    if (!isRequiredField) {
+      return true;
+    }
+    return `${fieldName} is required.`;
   };
 
   const checkLengthRule = (
@@ -137,13 +175,17 @@ export function useRules() {
    * otherwise a validation message.
    */
   const numberRangeRule = (
-    value: string,
+    value: string | number,
     min: number,
     max: number,
     fieldName: string,
-    numberFormatter: (value: number | string) => string,
+    numberFormatter?: (value: number | string) => string,
+    isRequiredField = true,
   ) => {
-    const numberValue = parseFloat(value);
+    if (!value && value !== 0) {
+      return isRequiredField ? `${fieldName} is required.` : true;
+    }
+    const numberValue = Number.parseFloat(value.toString());
     if (numberValue < min || numberValue > max) {
       let minText = min.toString();
       let maxText = max.toString();
@@ -209,5 +251,6 @@ export function useRules() {
     checkRegexPattern,
     requiredDeclarationRule,
     checkApplicationNumbersRule,
+    checkValidSINRule,
   };
 }

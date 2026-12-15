@@ -49,6 +49,16 @@
             <template #[`item.returnReason`]="{ item }">
               {{ item.returnReason }}
             </template>
+            <template #[`item.actions`]="{ item }">
+              <v-btn
+                color="primary"
+                :to="{
+                  name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
+                  params: { returnedLoanEventId: item.id },
+                }"
+                >View</v-btn
+              >
+            </template>
           </v-data-table-server>
         </toggle-content>
       </search-table>
@@ -60,6 +70,7 @@
 import { onMounted, ref } from "vue";
 import { useDisplay } from "vuetify";
 import { useFormatters, useSnackBar } from "@/composables";
+import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import type { ReturnedLoanEventSummaryAPIOutDTO } from "@/services/http/dto";
 import type {

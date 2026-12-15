@@ -139,6 +139,7 @@ export enum AppRoutes {
   PendingPrograms = "institution/program/pending",
   MSFAAActivity = "msfaa-activity",
   PendingReturnedLoanEvents = "returned-loan-events/pending",
+  ViewReturnedLoanEvent = "returned-loan-event/:returnedLoanEventId",
   // program
   Programs = "programs",
   ViewProgram = "institution/:institutionId/location/:locationId/program/:programId",
