@@ -10,7 +10,7 @@
           label="Note"
           v-model="description"
           variant="outlined"
-          :rules="[checkNotesLengthRule]"
+          :rules="[(v) => checkNotesLengthRule(v?.trim())]"
           hide-details="auto"
         />
       </template>

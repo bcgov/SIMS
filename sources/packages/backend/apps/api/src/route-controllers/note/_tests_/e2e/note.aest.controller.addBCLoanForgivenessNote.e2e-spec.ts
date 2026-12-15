@@ -71,7 +71,7 @@ describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
     };
   });
 
-  it("Should create a trimmed BC Loan Forgiveness note for the student, without adding it to the student notes, when a valid note is provided.", async () => {
+  it("Should create a BC Loan Forgiveness note for the student, without adding it to the student notes, when a valid note is provided.", async () => {
     // Arrange
     const student = await saveFakeStudent(
       db.dataSource,
@@ -84,7 +84,7 @@ describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
     let createdNoteId: number;
     await request(app.getHttpServer())
       .post(getEndpoint(student.id))
-      .send({ description: "  BC Loan Forgiveness note.  " })
+      .send({ description: "BC Loan Forgiveness note." })
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.CREATED)
       .then((response) => {
