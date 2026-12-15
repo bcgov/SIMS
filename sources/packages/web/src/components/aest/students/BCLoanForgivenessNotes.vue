@@ -29,7 +29,7 @@ import { ref, watchEffect } from "vue";
 import { useSnackBar } from "@/composables";
 import type { ModalDialog } from "@/composables";
 import type { BCLoanForgivenessNoteAPIOutDTO } from "@/services/http/dto";
-import { BCLoanForgivenessService } from "@/services/BCLoanForgivenessService";
+import { NoteService } from "@/services/NoteService";
 import NoteItem from "@/components/common/notes/NoteItem.vue";
 import CreateBCLoanForgivenessNoteModal from "@/components/aest/students/modals/CreateBCLoanForgivenessNoteModal.vue";
 
@@ -51,7 +51,7 @@ const loadingNotes = ref(false);
 const loadNotes = async (): Promise<void> => {
   try {
     loadingNotes.value = true;
-    notes.value = await BCLoanForgivenessService.shared.getNotes(
+    notes.value = await NoteService.shared.getBCLoanForgivenessNotes(
       props.studentId,
     );
   } catch {
@@ -71,7 +71,7 @@ const loadNotes = async (): Promise<void> => {
  */
 const saveNote = async (description: string | false): Promise<boolean> => {
   try {
-    await BCLoanForgivenessService.shared.addNote(props.studentId, {
+    await NoteService.shared.addBCLoanForgivenessNote(props.studentId, {
       description: description as string,
     });
     return true;

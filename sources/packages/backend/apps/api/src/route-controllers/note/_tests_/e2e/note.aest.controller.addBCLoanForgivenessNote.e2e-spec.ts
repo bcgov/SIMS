@@ -16,10 +16,6 @@ import {
   saveFakeStudent,
 } from "@sims/test-utils";
 import {
-  createFakeNote,
-  saveFakeBCLoanForgivenessNotes,
-} from "@sims/test-utils/factories/note";
-import {
   FormCategory,
   FormSubmissionDecisionStatus,
   FormSubmissionStatus,
@@ -28,9 +24,8 @@ import {
   User,
 } from "@sims/sims-db";
 import { Role } from "../../../../auth";
-import { getUserFullName } from "../../../../utilities";
 
-describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
+describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
   let app: INestApplication;
   let appModule: TestingModule;
   let db: E2EDataSources;
@@ -76,52 +71,7 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
     };
   });
 
-  it("Should get the notes of the student, most recent first, and not get notes from other students when the student has BC Loan Forgiveness notes.", async () => {
-    // Arrange
-    const [student, otherStudent] = await Promise.all([
-      saveFakeStudent(db.dataSource, undefined, approvedStudentOptions),
-      saveFakeStudent(db.dataSource, undefined, approvedStudentOptions),
-    ]);
-    const olderNote = createFakeNote(NoteType.BCLoanForgiveness);
-    const newerNote = createFakeNote(NoteType.BCLoanForgiveness);
-    // Note from another student that must not be returned.
-    const otherStudentNote = createFakeNote(NoteType.BCLoanForgiveness);
-    await saveFakeBCLoanForgivenessNotes(
-      db.dataSource,
-      [olderNote, newerNote],
-      student.id,
-      ministryUser,
-    );
-    await saveFakeBCLoanForgivenessNotes(
-      db.dataSource,
-      [otherStudentNote],
-      otherStudent.id,
-      ministryUser,
-    );
-    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
-
-    // Act/Assert
-    await request(app.getHttpServer())
-      .get(getEndpoint(student.id))
-      .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.OK)
-      .expect([
-        {
-          id: newerNote.id,
-          description: newerNote.description,
-          createdBy: getUserFullName(ministryUser),
-          createdAt: newerNote.createdAt.toISOString(),
-        },
-        {
-          id: olderNote.id,
-          description: olderNote.description,
-          createdBy: getUserFullName(ministryUser),
-          createdAt: olderNote.createdAt.toISOString(),
-        },
-      ]);
-  });
-
-  it("Should return no notes when the student is approved for BC Loan Forgiveness and has no BC Loan Forgiveness notes.", async () => {
+  it("Should create a trimmed BC Loan Forgiveness note for the student, without adding it to the student notes, when a valid note is provided.", async () => {
     // Arrange
     const student = await saveFakeStudent(
       db.dataSource,
@@ -130,12 +80,49 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
     );
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
-    // Act/Assert
+    // Act
+    let createdNoteId: number;
     await request(app.getHttpServer())
-      .get(getEndpoint(student.id))
+      .post(getEndpoint(student.id))
+      .send({ description: "  BC Loan Forgiveness note.  " })
       .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.OK)
-      .expect([]);
+      .expect(HttpStatus.CREATED)
+      .then((response) => {
+        createdNoteId = response.body.id;
+      });
+
+    // Assert
+    const createdNote = await db.note.findOne({
+      select: {
+        id: true,
+        description: true,
+        noteType: true,
+        creator: { id: true },
+      },
+      relations: { creator: true },
+      loadEagerRelations: false,
+      where: { id: createdNoteId },
+    });
+    expect(createdNote).toEqual({
+      id: createdNoteId,
+      description: "BC Loan Forgiveness note.",
+      noteType: NoteType.BCLoanForgiveness,
+      creator: { id: ministryUser.id },
+    });
+    const studentWithNotes = await db.student.findOne({
+      select: {
+        id: true,
+        notes: { id: true },
+        bcLoanForgivenessNotes: { id: true },
+      },
+      relations: { notes: true, bcLoanForgivenessNotes: true },
+      loadEagerRelations: false,
+      where: { id: student.id },
+    });
+    expect(studentWithNotes.bcLoanForgivenessNotes).toEqual([
+      { id: createdNoteId },
+    ]);
+    expect(studentWithNotes.notes).toEqual([]);
   });
 
   it("Should throw a not found error when the student does not exist.", async () => {
@@ -144,7 +131,8 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(getEndpoint(999999))
+      .post(getEndpoint(999999))
+      .send({ description: "BC Loan Forgiveness note." })
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.NOT_FOUND)
       .expect({
@@ -161,7 +149,8 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(getEndpoint(student.id))
+      .post(getEndpoint(student.id))
+      .send({ description: "BC Loan Forgiveness note." })
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.NOT_FOUND)
       .expect({
@@ -183,7 +172,8 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(getEndpoint(student.id))
+      .post(getEndpoint(student.id))
+      .send({ description: "BC Loan Forgiveness note." })
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.FORBIDDEN);
   });
@@ -199,5 +189,5 @@ describe("BCLoanForgivenessAESTController(e2e)-getNotes", () => {
  * @returns BC Loan Forgiveness notes endpoint.
  */
 function getEndpoint(studentId: number): string {
-  return `/aest/bc-loan-forgiveness/student/${studentId}/notes`;
+  return `/aest/note/student/${studentId}/bc-loan-forgiveness`;
 }

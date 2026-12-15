@@ -40,7 +40,6 @@ export * from "@/services/http/dto/SystemLookupConfiguration.dto";
 export * from "@/services/http/dto/FormSubmission.dto";
 export * from "@/services/http/dto/MSFAANumber.dto";
 export * from "@/services/http/dto/DisabilityProfile.dto";
-export * from "@/services/http/dto/BCLoanForgiveness.dto";
 export * from "@/services/http/dto/BatchReassessment.dto";
 export * from "@/services/http/dto/BatchRestriction.dto";
 export * from "@/services/http/dto/ReturnedLoanEvent.dto";

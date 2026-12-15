@@ -1,5 +1,10 @@
 import ApiClient from "@/services/http/ApiClient";
-import { NoteAPIInDTO } from "@/services/http/dto";
+import {
+  BCLoanForgivenessNoteAPIInDTO,
+  BCLoanForgivenessNoteAPIOutDTO,
+  NoteAPIInDTO,
+  PrimaryIdentifierAPIOutDTO,
+} from "@/services/http/dto";
 import {
   InstitutionNoteType,
   NoteItemModel,
@@ -63,5 +68,29 @@ export class NoteService {
       studentNote as string as NoteType,
     ];
     return ApiClient.NoteApi.getStudentNotes(studentId, convertedNotes);
+  }
+
+  /**
+   * Gets the BC Loan Forgiveness notes of a student, most recent first.
+   * @param studentId ID of the student.
+   * @returns BC Loan Forgiveness notes.
+   */
+  async getBCLoanForgivenessNotes(
+    studentId: number,
+  ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
+    return ApiClient.NoteApi.getBCLoanForgivenessNotes(studentId);
+  }
+
+  /**
+   * Adds a BC Loan Forgiveness note to a student.
+   * @param studentId ID of the student.
+   * @param payload note to be created.
+   * @returns created note ID.
+   */
+  async addBCLoanForgivenessNote(
+    studentId: number,
+    payload: BCLoanForgivenessNoteAPIInDTO,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    return ApiClient.NoteApi.addBCLoanForgivenessNote(studentId, payload);
   }
 }
