@@ -14,6 +14,7 @@ import {
   StudentScholasticStandingChangeType,
   StudentAppeal,
   FormSubmission,
+  NoteType,
 } from "@sims/sims-db";
 import {
   ScholasticStanding,
@@ -26,6 +27,7 @@ import {
   SCHOLASTIC_STANDING_MINIMUM_UNSUCCESSFUL_WEEKS,
 } from "../../utilities";
 import {
+  NoteSharedService,
   NotificationActionsService,
   RestrictionCode,
   SFASIndividualService,
@@ -62,6 +64,7 @@ export class StudentScholasticStandingsService extends RecordDataModelService<St
     private readonly notificationActionsService: NotificationActionsService,
     private readonly studentRestrictionSharedService: StudentRestrictionSharedService,
     private readonly sfasIndividualService: SFASIndividualService,
+    private readonly noteSharedService: NoteSharedService,
   ) {
     super(dataSource.getRepository(StudentScholasticStanding));
   }
@@ -73,12 +76,16 @@ export class StudentScholasticStandingsService extends RecordDataModelService<St
    * causing the changes.
    * @param application application object.
    * @param scholasticStandingData scholastic standing data to be saved.
+   * @param options save options.
+   * - `note` when provided, creates a student note of type application
+   * with the reason for the change (e.g., when the change is reported by the Ministry).
    * @returns Student scholastic standing.
    */
   async saveScholasticStandingCreateReassessment(
     auditUserId: number,
     application: Application,
     scholasticStandingData: ScholasticStanding,
+    options?: { note?: string },
   ): Promise<StudentScholasticStanding> {
     return this.dataSource.transaction(async (transactionalEntityManager) => {
       const now = new Date();
@@ -239,6 +246,17 @@ export class StudentScholasticStandingsService extends RecordDataModelService<St
       await transactionalEntityManager
         .getRepository(Application)
         .save(application);
+
+      if (options?.note) {
+        // Create the student note with the reason for the change.
+        await this.noteSharedService.createStudentNote(
+          application.student.id,
+          NoteType.Application,
+          options.note,
+          auditUserId,
+          transactionalEntityManager,
+        );
+      }
 
       // Case a restriction was created, send a notification to the student.
       // Left as the last step to ensure that everything else was processed with

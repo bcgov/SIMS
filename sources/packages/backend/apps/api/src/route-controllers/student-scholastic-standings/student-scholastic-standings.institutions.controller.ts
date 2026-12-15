@@ -9,7 +9,6 @@ import {
   ParseIntPipe,
   Post,
   Query,
-  UnprocessableEntityException,
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
@@ -30,23 +29,14 @@ import {
   UserToken,
 } from "../../auth/decorators";
 import {
-  APPLICATION_NOT_FOUND,
   ApplicationWithdrawalImportTextService,
   ApplicationBulkWithdrawalImportValidationService,
-  FormService,
-  StudentScholasticStandingsService,
   BulkWithdrawalFileData,
-  ApplicationService,
 } from "../../services";
 import { ApiProcessError, ClientTypeBaseRoute } from "../../types";
 import { CustomNamedError, FILE_DEFAULT_ENCODING } from "@sims/utilities";
 import BaseController from "../BaseController";
-import { FormNames } from "../../services/form/constants";
-import {
-  APPLICATION_CHANGE_NOT_ELIGIBLE,
-  APPLICATION_WITHDRAWAL_INVALID_TEXT_FILE_ERROR,
-  INVALID_UNSUCCESSFUL_COMPLETION_WEEKS,
-} from "../../constants";
+import { APPLICATION_WITHDRAWAL_INVALID_TEXT_FILE_ERROR } from "../../constants";
 import {
   ApplicationBulkWithdrawalValidationResultAPIOutDTO,
   ScholasticStandingAPIInDTO,
@@ -54,7 +44,6 @@ import {
   ScholasticStandingSummaryDetailsAPIOutDTO,
 } from "./models/student-scholastic-standings.dto";
 import { ScholasticStandingControllerService } from "..";
-import { ScholasticStanding } from "../../services/student-scholastic-standings/student-scholastic-standings.models";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   APPLICATION_BULK_WITHDRAWAL_MAX_UPLOAD_PARTS,
@@ -65,7 +54,6 @@ import {
 } from "../../utilities";
 import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
 import { InstitutionUserTypes } from "../../auth";
-import { StudentScholasticStandingChangeType } from "@sims/sims-db";
 
 /**
  * Scholastic standing controller for institutions Client.
@@ -75,9 +63,6 @@ import { StudentScholasticStandingChangeType } from "@sims/sims-db";
 @ApiTags(`${ClientTypeBaseRoute.Institution}-scholastic-standing`)
 export class ScholasticStandingInstitutionsController extends BaseController {
   constructor(
-    private readonly formService: FormService,
-    private readonly studentScholasticStandingsService: StudentScholasticStandingsService,
-    private readonly applicationService: ApplicationService,
     private readonly scholasticStandingControllerService: ScholasticStandingControllerService,
     private readonly applicationWithdrawalImportTextService: ApplicationWithdrawalImportTextService,
     private readonly applicationWithdrawalImportValidationService: ApplicationBulkWithdrawalImportValidationService,
@@ -107,67 +92,12 @@ export class ScholasticStandingInstitutionsController extends BaseController {
     @Body() payload: ScholasticStandingAPIInDTO,
     @UserToken() userToken: IInstitutionUserToken,
   ): Promise<PrimaryIdentifierAPIOutDTO> {
-    const application = await this.applicationService.getActiveApplication(
+    return this.scholasticStandingControllerService.saveScholasticStanding(
       applicationId,
-      locationId,
+      payload.data,
+      userToken.userId,
+      { locationId },
     );
-    if (!application) {
-      throw new UnprocessableEntityException(
-        new ApiProcessError(
-          "Application Not found or invalid current assessment or offering or application status.",
-          APPLICATION_NOT_FOUND,
-        ),
-      );
-    }
-
-    if (application.isArchived) {
-      throw new UnprocessableEntityException(
-        new ApiProcessError(
-          "This application is no longer eligible to request changes.",
-          APPLICATION_CHANGE_NOT_ELIGIBLE,
-        ),
-      );
-    }
-
-    payload.data.studyStartDate =
-      application.currentAssessment.offering.studyStartDate;
-    payload.data.studyEndDate =
-      application.currentAssessment.offering.studyEndDate;
-    const submissionResult =
-      await this.formService.dryRunSubmission<ScholasticStanding>(
-        FormNames.ReportScholasticStandingChange,
-        payload.data,
-      );
-
-    if (!submissionResult.valid) {
-      throw new BadRequestException("Invalid submission.");
-    }
-
-    const totalOfferingWeeks = Math.ceil(
-      application.currentAssessment.offering.studyBreaks.totalDays / 7,
-    );
-    // Unsuccessful completion weeks is part of scholastic standing type "Student did not complete program" only.
-    // Validate that the number of unsuccessful weeks is not greater than the total offering weeks.
-    if (
-      submissionResult.data.data.scholasticStandingChangeType ===
-        StudentScholasticStandingChangeType.StudentDidNotCompleteProgram &&
-      submissionResult.data.data.numberOfUnsuccessfulWeeks > totalOfferingWeeks
-    ) {
-      throw new UnprocessableEntityException(
-        new ApiProcessError(
-          "Number of unsuccessful weeks cannot exceed the number of offering weeks.",
-          INVALID_UNSUCCESSFUL_COMPLETION_WEEKS,
-        ),
-      );
-    }
-
-    const newStudentScholasticStanding =
-      await this.studentScholasticStandingsService.saveScholasticStandingCreateReassessment(
-        userToken.userId,
-        application,
-        submissionResult.data.data,
-      );
-    return { id: newStudentScholasticStanding.id };
   }
 
   /**

@@ -230,7 +230,7 @@ export class InstitutionLocationInstitutionsController extends BaseController {
   ): Promise<ActiveApplicationDataAPIOutDTO> {
     const application = await this.applicationService.getActiveApplication(
       applicationId,
-      locationId,
+      { locationId },
     );
     if (!application) {
       throw new NotFoundException(

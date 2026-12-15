@@ -1814,15 +1814,17 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * Gets active application - Active application are applications
    * with coe status completed and application status completed.
    * @param applicationId application id.
-   * @param locationId location id.
+   * @param options query options.
+   * - `locationId` when provided, restricts the application to the given location,
+   * which is required for institution users that have access to specific locations only.
    * @returns active application details.
    */
   async getActiveApplication(
     applicationId: number,
-    locationId: number,
+    options?: { locationId?: number },
   ): Promise<Application> {
     // TODO: there are two similar methods to get one and many records for the same list/details getActiveApplication and getActiveApplications. Can we use only one?
-    return this.repo
+    const query = this.repo
       .createQueryBuilder("application")
       .select([
         "application.id",
@@ -1864,11 +1866,15 @@ export class ApplicationService extends RecordDataModelService<Application> {
       .innerJoin("application.student", "student")
       .innerJoin("student.user", "user")
       .where("application.id = :applicationId", { applicationId })
-      .andWhere("location.id = :locationId", { locationId })
       .andWhere("application.applicationStatus = :applicationStatus", {
         applicationStatus: ApplicationStatus.Completed,
-      })
-      .getOne();
+      });
+    if (options?.locationId) {
+      query.andWhere("location.id = :locationId", {
+        locationId: options.locationId,
+      });
+    }
+    return query.getOne();
   }
 
   /**
