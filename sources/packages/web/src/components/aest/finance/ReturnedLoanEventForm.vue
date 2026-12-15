@@ -20,7 +20,7 @@
             title="Event details"
             ><content-group
               ><v-row density="comfortable"
-                ><v-col cols="12" md="4">
+                ><v-col cols="12" md="8">
                   <v-select
                     v-model="formModel.returnReason"
                     :items="returnReasonLookup"
@@ -33,8 +33,9 @@
                     :rules="[
                       (v: string) => checkNullOrEmptyRule(v, 'Return reason'),
                     ]"
-                  />
-                </v-col>
+                  /> </v-col
+              ></v-row>
+              <v-row density="comfortable">
                 <v-col cols="12" md="4"
                   ><v-text-field
                     readonly
