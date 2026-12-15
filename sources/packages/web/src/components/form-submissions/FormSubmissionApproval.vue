@@ -192,7 +192,7 @@ import {
   ModalDialog,
   useFormSubmission,
 } from "@/composables";
-import { VTextarea } from "vuetify/lib/components";
+import type { VTextarea } from "vuetify/components";
 import {
   FormSubmissionMinistryAPIOutDTO,
   FormSubmissionItemMinistryAPIOutDTO,

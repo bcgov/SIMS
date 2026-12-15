@@ -1,4 +1,4 @@
-import Client from "ssh2-sftp-client";
+import { FileInfo } from "ssh2-sftp-client";
 import { uuidV4Matcher } from "@sims/test-utils/matchers";
 import { join } from "node:path";
 import { QueueJobNames } from "@sims/utilities";
@@ -20,13 +20,13 @@ function createT4AFileName(fileNumber: number): string {
  */
 export function createSFTPListFilesResult(
   numberOfFiles: number,
-): Client.FileInfo[] {
+): FileInfo[] {
   return Array.from(
     { length: numberOfFiles },
     (_, i) =>
       ({
         name: createT4AFileName(i),
-      }) as Client.FileInfo,
+      }) as FileInfo,
   );
 }
 

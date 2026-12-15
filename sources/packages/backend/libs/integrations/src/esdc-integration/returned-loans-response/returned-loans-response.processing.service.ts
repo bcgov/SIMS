@@ -3,9 +3,10 @@ import { basename } from "node:path";
 import {
   addDays,
   CustomNamedError,
+  getCalculatedLimitationStartDate,
   getISODateOnlyString,
   processInParallel,
-  RETURNED_LOAN_COUNTRY_CANADA,
+  RETURNED_LOANS_DELINQUENT_DAYS,
 } from "@sims/utilities";
 import { ConfigService, ESDCIntegrationConfig } from "@sims/utilities/config";
 import { LoggerService, ProcessSummary } from "@sims/utilities/logger";
@@ -28,15 +29,14 @@ import { DefaultedStudentLoansProcessingService } from "../../finance";
 import { FeatureTogglesService, SystemUsersService } from "@sims/services";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 import {
+  RETURNED_LOAN_COUNTRY_CANADA,
+  RETURNED_LOAN_COUNTRY_OTHER,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
   SystemLookupCategory,
   User,
 } from "@sims/sims-db";
-import {
-  DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE,
-  RETURNED_LOANS_DELINQUENT_DAYS,
-} from "@sims/integrations/constants";
+import { DEFAULTED_STUDENT_LOANS_FEATURE_TOGGLE } from "@sims/integrations/constants";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Any, DataSource, Repository } from "typeorm";
 
@@ -161,7 +161,7 @@ export class ReturnedLoansResponseProcessingService {
       );
     }
     if (!returnedLoanDetailRecords.length) {
-      fileProcessSummary.error(
+      fileProcessSummary.warn(
         `The downloaded file ${remoteFilePath} contains no returned loan detail records to process.`,
       );
       return;
@@ -372,48 +372,57 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.dateOfBirth = getISODateOnlyString(
       addressDetailRecord.dateOfBirth,
     );
-    returnedLoanEvent.country = addressDetailRecord.country;
-    if (addressDetailRecord.country === RETURNED_LOAN_COUNTRY_CANADA) {
-      returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode;
+    if (
+      addressDetailRecord.country.toUpperCase() === RETURNED_LOAN_COUNTRY_CANADA
+    ) {
+      returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_CANADA;
+    } else {
+      // Countries other than Canada are saved as other, keeping the country received in the file.
+      returnedLoanEvent.country = RETURNED_LOAN_COUNTRY_OTHER;
+      returnedLoanEvent.otherCountry = addressDetailRecord.country;
     }
+    returnedLoanEvent.provinceCode = addressDetailRecord.provinceCode || null;
     returnedLoanEvent.gender = addressDetailRecord.gender;
-    returnedLoanEvent.addressLine1 = addressDetailRecord.addressLine1;
-    returnedLoanEvent.addressLine2 = addressDetailRecord.addressLine2;
-    returnedLoanEvent.city = addressDetailRecord.city;
-    returnedLoanEvent.postalZipCode = addressDetailRecord.postalCode;
-    returnedLoanEvent.homePhone = addressDetailRecord.homePhone;
-    returnedLoanEvent.addressEffectiveDate = getISODateOnlyString(
-      addressDetailRecord.addressEffectiveDate,
-    );
+    returnedLoanEvent.addressLine1 = addressDetailRecord.addressLine1 || null;
+    returnedLoanEvent.addressLine2 = addressDetailRecord.addressLine2 || null;
+    returnedLoanEvent.city = addressDetailRecord.city || null;
+    returnedLoanEvent.postalZipCode = addressDetailRecord.postalCode || null;
+    returnedLoanEvent.homePhone = addressDetailRecord.homePhone || null;
+    returnedLoanEvent.addressEffectiveDate =
+      addressDetailRecord.addressEffectiveDate
+        ? getISODateOnlyString(addressDetailRecord.addressEffectiveDate)
+        : null;
     returnedLoanEvent.returnReason = returnedLoanDetailRecord.returnReason;
     returnedLoanEvent.fileName = fileName;
     returnedLoanEvent.fileSequenceNumber = headerRecord.fileSequenceNumber;
     returnedLoanEvent.fileCreationDate = fileCreationDate;
-    returnedLoanEvent.loanType = returnedLoanDetailRecord.loanType;
+    returnedLoanEvent.loanType = returnedLoanDetailRecord.loanType || null;
     returnedLoanEvent.loanAgreementType =
-      returnedLoanDetailRecord.loanAgreementType;
+      returnedLoanDetailRecord.loanAgreementType || null;
     returnedLoanEvent.issuingProvince =
       returnedLoanDetailRecord.issuingProvince;
     returnedLoanEvent.educationInstitutionCode =
-      returnedLoanDetailRecord.educationInstitutionCode;
-    returnedLoanEvent.loanClass = returnedLoanDetailRecord.loanClass;
+      returnedLoanDetailRecord.educationInstitutionCode || null;
+    returnedLoanEvent.loanClass = returnedLoanDetailRecord.loanClass || null;
     returnedLoanEvent.loanIdentificationDivisionCode =
       returnedLoanDetailRecord.loanIdentificationDivisionCode;
     returnedLoanEvent.loanIdentificationLoanNumber =
       returnedLoanDetailRecord.loanIdentificationLoanNumber;
     returnedLoanEvent.contractNumber = returnedLoanDetailRecord.contractNumber;
-    returnedLoanEvent.consolidationDate = getISODateOnlyString(
-      returnedLoanDetailRecord.consolidationDate,
-    );
+    returnedLoanEvent.consolidationDate =
+      returnedLoanDetailRecord.consolidationDate
+        ? getISODateOnlyString(returnedLoanDetailRecord.consolidationDate)
+        : null;
     returnedLoanEvent.eventDate = getISODateOnlyString(
       returnedLoanDetailRecord.returnEventDate,
     );
-    returnedLoanEvent.studyEndMonth = getISODateOnlyString(
-      returnedLoanDetailRecord.studyEndMonth,
-    );
-    returnedLoanEvent.acknowledgmentDate = getISODateOnlyString(
-      returnedLoanDetailRecord.debtAcknowledgementDate,
-    );
+    returnedLoanEvent.studyEndMonth = returnedLoanDetailRecord.studyEndMonth
+      ? getISODateOnlyString(returnedLoanDetailRecord.studyEndMonth)
+      : null;
+    returnedLoanEvent.acknowledgmentDate =
+      returnedLoanDetailRecord.debtAcknowledgementDate
+        ? getISODateOnlyString(returnedLoanDetailRecord.debtAcknowledgementDate)
+        : null;
     returnedLoanEvent.totalPrincipalOutstanding =
       returnedLoanDetailRecord.totalPrincipalOutstanding;
     returnedLoanEvent.accruedInterest =
@@ -421,23 +430,22 @@ export class ReturnedLoansResponseProcessingService {
     returnedLoanEvent.totalReturnedAmount =
       returnedLoanDetailRecord.totalPrincipalOutstanding +
       returnedLoanDetailRecord.totalInterestOutstanding;
-    returnedLoanEvent.interestOwingFromDate = getISODateOnlyString(
-      returnedLoanDetailRecord.interestOwingFromDate,
-    );
-    returnedLoanEvent.interestOwingToDate = getISODateOnlyString(
-      returnedLoanDetailRecord.interestOwingToDate,
-    );
+    returnedLoanEvent.interestOwingFromDate =
+      returnedLoanDetailRecord.interestOwingFromDate
+        ? getISODateOnlyString(returnedLoanDetailRecord.interestOwingFromDate)
+        : null;
+    returnedLoanEvent.interestOwingToDate =
+      returnedLoanDetailRecord.interestOwingToDate
+        ? getISODateOnlyString(returnedLoanDetailRecord.interestOwingToDate)
+        : null;
     returnedLoanEvent.interestRateType =
       returnedLoanDetailRecord.interestRateType;
     returnedLoanEvent.fixedInterestRate =
       returnedLoanDetailRecord.fixedInterestRate;
     returnedLoanEvent.variableInterestSpread =
       returnedLoanDetailRecord.variableInterestSpread;
-    const calculatedLimitationStartDate = getISODateOnlyString(
-      addDays(
-        RETURNED_LOANS_DELINQUENT_DAYS + 1,
-        returnedLoanDetailRecord.returnEventDate,
-      ),
+    const calculatedLimitationStartDate = getCalculatedLimitationStartDate(
+      returnedLoanDetailRecord.returnEventDate,
     );
     returnedLoanEvent.calculatedLimitationStartDate =
       calculatedLimitationStartDate;

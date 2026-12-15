@@ -1,6 +1,6 @@
 import { LoggerService } from "@sims/utilities/logger";
 import { SshService } from "./ssh.service";
-import Client from "ssh2-sftp-client";
+import Client, { FileInfo } from "ssh2-sftp-client";
 import { extname, join, parse } from "node:path";
 import { SFTPConfig } from "@sims/utilities/config";
 import {
@@ -92,13 +92,13 @@ export abstract class SFTPIntegrationBase<DownloadType> {
     this.logger.log(
       `Listing files from the remote folder ${remoteDownloadFolder}.`,
     );
-    let filesToProcess: Client.FileInfo[];
+    let filesToProcess: FileInfo[];
     let client: Client;
     try {
       client = await this.getClient();
       filesToProcess = await client.list(
         remoteDownloadFolder,
-        (item: Client.FileInfo) =>
+        (item: FileInfo) =>
           fileRegexSearch.test(item.name) &&
           (!options?.itemType || item.type === options.itemType),
       );

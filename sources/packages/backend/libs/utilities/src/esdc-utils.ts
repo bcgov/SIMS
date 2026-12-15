@@ -1,4 +1,6 @@
 import { RelationshipStatus, OfferingIntensity } from "@sims/sims-db";
+import { getISODateOnlyString, addDays } from "@sims/utilities/date-utils";
+import { RETURNED_LOANS_DELINQUENT_DAYS } from "@sims/utilities/system-configurations-constants";
 
 const CANADA_POSTAL_CODE_LENGTH = 6;
 /**
@@ -24,11 +26,6 @@ export const DECIMAL_PLACES_96V99 = 2;
  * example: value = 0123456, decimalPlaces = 2 => returns 01234.56
  */
 export const DECIMAL_PLACES_95V99 = 2;
-
-/**
- * Country name value received for Canada in the returned loan integration file.
- */
-export const RETURNED_LOAN_COUNTRY_CANADA = "CANADA";
 
 /**
  * Gets the offering intensity code conversion for the MSFAA request file
@@ -154,4 +151,17 @@ export function parseCombinedDecimalNumber(
   decimalPlaces: number,
 ): number {
   return value / 10 ** decimalPlaces;
+}
+
+/**
+ * Gets the calculated limitation start date based on the event date and the returned loans delinquent days.
+ * @param eventDate event date of the returned loan.
+ * @returns the calculated limitation start date as an ISO date string.
+ */
+export function getCalculatedLimitationStartDate(
+  eventDate: Date | string,
+): string {
+  return getISODateOnlyString(
+    addDays(RETURNED_LOANS_DELINQUENT_DAYS + 1, eventDate),
+  );
 }

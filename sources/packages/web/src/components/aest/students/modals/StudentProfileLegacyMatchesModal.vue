@@ -32,7 +32,7 @@ import { ref, defineComponent } from "vue";
 import { useModalDialog, useRules } from "@/composables";
 import { VForm } from "@/types";
 import { LegacyStudentMatchesAPIInDTO } from "@/services/http/dto";
-import { useDisplay } from "vuetify/lib/framework.mjs";
+import { useDisplay } from "vuetify";
 
 export default defineComponent({
   setup() {
@@ -43,7 +43,7 @@ export default defineComponent({
       loading,
       hideModal,
       showParameter,
-    } = useModalDialog<LegacyStudentMatchesAPIInDTO | false>();
+    } = useModalDialog<LegacyStudentMatchesAPIInDTO | false, number>();
     const { mobile: isMobile } = useDisplay();
     const { checkNotesLengthRule } = useRules();
     const noteDescription = ref("");
@@ -55,7 +55,7 @@ export default defineComponent({
         return;
       }
       const payload = {
-        individualId: showParameter.value,
+        individualId: showParameter.value as number,
         noteDescription: noteDescription.value,
       };
       await resolvePromise(payload);

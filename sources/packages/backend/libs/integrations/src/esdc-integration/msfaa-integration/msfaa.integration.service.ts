@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import Client from "ssh2-sftp-client";
+import { FileInfo } from "ssh2-sftp-client";
 import {
   MSFAASFTPResponseFile,
   ReceivedStatusCode,
@@ -117,7 +117,7 @@ export class MSFAAIntegrationService extends SFTPIntegrationBase<MSFAASFTPRespon
   async getResponseFilesFullPath(
     offeringIntensity: OfferingIntensity,
   ): Promise<string[]> {
-    let filesToProcess: Client.FileInfo[];
+    let filesToProcess: FileInfo[];
     const client = await this.getClient();
     try {
       const pattern =
@@ -132,7 +132,7 @@ export class MSFAAIntegrationService extends SFTPIntegrationBase<MSFAASFTPRespon
             );
       filesToProcess = await client.list(
         `${this.esdcConfig.ftpResponseFolder}`,
-        (item: Client.FileInfo) => pattern.test(item.name),
+        (item: FileInfo) => pattern.test(item.name),
       );
     } finally {
       await SshService.closeQuietly(client);

@@ -770,7 +770,9 @@ td .formio-custom-tooltip:hover .tooltip-text {
 }
 
 // Align style for read-only dropdowns (e.g. province, canada, institution code).
-[disabled] {
+// Scoped to form.io components to avoid overriding Vuetify components styles
+// (Vuetify 4 styles are in CSS layers and are overridden by rules outside layers).
+.formio-component [disabled] {
   background-color: $read-only-background;
 }
 

@@ -167,3 +167,16 @@ export interface ValidationResult {
   typeCode: string;
   message: string;
 }
+
+/**
+ * Validates if the provided value is a non-empty string.
+ * @param _object The object being validated (not used in this function).
+ * @param value The string value to validate.
+ * @returns `true` if the value is a non-empty string, otherwise `false`.
+ */
+export function isNonEmptyString<T = unknown>(
+  _object: T,
+  value: string,
+): boolean {
+  return !!value;
+}
