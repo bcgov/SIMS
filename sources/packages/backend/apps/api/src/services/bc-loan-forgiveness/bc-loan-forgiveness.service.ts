@@ -4,6 +4,10 @@ import { DataSource, IsNull, Not, Repository } from "typeorm";
 import { Note, Student } from "@sims/sims-db";
 import { NoteSharedService } from "@sims/services";
 
+/**
+ * Manages the BC Loan Forgiveness of a student, including the approval check
+ * and the notes, which are kept apart from the general student notes.
+ */
 @Injectable()
 export class BCLoanForgivenessService {
   constructor(
@@ -18,7 +22,7 @@ export class BCLoanForgivenessService {
    * @param studentId student to be verified.
    * @returns true if the student was found and has an approved BC Loan Forgiveness application, otherwise false.
    */
-  hasBCLoanForgivenessApproval(studentId: number): Promise<boolean> {
+  hasApproval(studentId: number): Promise<boolean> {
     return this.studentRepo.exists({
       where: {
         id: studentId,
@@ -33,13 +37,12 @@ export class BCLoanForgivenessService {
    * @param studentId student to have the notes retrieved.
    * @returns student BC Loan Forgiveness notes.
    */
-  async getBCLoanForgivenessNotes(studentId: number): Promise<Note[]> {
+  async getNotes(studentId: number): Promise<Note[]> {
     const student = await this.studentRepo
       .createQueryBuilder("student")
       .select([
         "note.id",
         "student.id",
-        "note.noteType",
         "note.description",
         "note.createdAt",
         "user.firstName",
@@ -61,7 +64,7 @@ export class BCLoanForgivenessService {
    * @param auditUserId user that should be considered the one that is causing the changes.
    * @returns saved note.
    */
-  addBCLoanForgivenessNote(
+  addNote(
     studentId: number,
     noteDescription: string,
     auditUserId: number,

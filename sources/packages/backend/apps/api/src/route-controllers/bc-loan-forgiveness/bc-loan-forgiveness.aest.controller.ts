@@ -25,6 +25,10 @@ import {
   BCLoanForgivenessNoteAPIOutDTO,
 } from "./models/bc-loan-forgiveness.dto";
 
+/**
+ * Controller for the BC Loan Forgiveness management of a student.
+ * Available only for students approved for BC Loan Forgiveness.
+ */
 @AllowAuthorizedParty(AuthorizedParties.aest)
 @Groups(UserGroups.AESTUser)
 @Roles(Role.StudentEditBCLoanForgiveness)
@@ -51,8 +55,7 @@ export class BCLoanForgivenessAESTController extends BaseController {
     @Param("studentId", ParseIntPipe) studentId: number,
   ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
     await this.validateStudent(studentId);
-    const notes =
-      await this.bcLoanForgivenessService.getBCLoanForgivenessNotes(studentId);
+    const notes = await this.bcLoanForgivenessService.getNotes(studentId);
     return notes.map((note) => ({
       id: note.id,
       description: note.description,
@@ -78,7 +81,7 @@ export class BCLoanForgivenessAESTController extends BaseController {
     @Body() payload: BCLoanForgivenessNoteAPIInDTO,
   ): Promise<PrimaryIdentifierAPIOutDTO> {
     await this.validateStudent(studentId);
-    const note = await this.bcLoanForgivenessService.addBCLoanForgivenessNote(
+    const note = await this.bcLoanForgivenessService.addNote(
       studentId,
       payload.description,
       userToken.userId,
@@ -93,9 +96,7 @@ export class BCLoanForgivenessAESTController extends BaseController {
    */
   private async validateStudent(studentId: number): Promise<void> {
     const hasApproval =
-      await this.bcLoanForgivenessService.hasBCLoanForgivenessApproval(
-        studentId,
-      );
+      await this.bcLoanForgivenessService.hasApproval(studentId);
     if (!hasApproval) {
       throw new NotFoundException(
         "Student not found or not approved for BC Loan Forgiveness.",

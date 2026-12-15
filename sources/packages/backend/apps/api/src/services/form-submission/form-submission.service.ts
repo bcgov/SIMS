@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  Any,
   Brackets,
   EntityManager,
   FindOptionsWhere,
@@ -11,6 +12,7 @@ import {
   DynamicFormType,
   FormCategory,
   FormSubmission,
+  FormSubmissionItem,
   FormSubmissionStatus,
   getUserFullNameLikeSearch,
   ModifiedIndependentStatus,
@@ -44,6 +46,8 @@ export class FormSubmissionService {
   constructor(
     @InjectRepository(FormSubmission)
     private readonly formSubmissionRepo: Repository<FormSubmission>,
+    @InjectRepository(FormSubmissionItem)
+    private readonly formSubmissionItemRepo: Repository<FormSubmissionItem>,
     private readonly formSubmissionAuthorizationService: FormSubmissionAuthorizationService,
     private readonly studentService: StudentService,
   ) {}
@@ -317,14 +321,12 @@ export class FormSubmissionService {
   }
 
   /**
-   * Gets the form submissions of a student with the minimum details of their items.
-   * Only the form submissions with at least one item matching the filters are returned,
-   * and only the matching items are loaded.
-   * @param studentId student to have the form submissions retrieved.
+   * Gets the form submission items of a student, each one with the form submission it belongs to.
+   * @param studentId student to have the form submission items retrieved.
    * @param options filter options.
    * - `dynamicFormsIDs` dynamic form configuration IDs the consumer is authorized to access.
    * - `formType` form type of the items to be retrieved.
-   * @returns form submissions, most recent first, with their matching items ordered by form type.
+   * @returns form submission items, most recent form submission first and ordered by form type.
    */
   getFormSubmissionItems(
     studentId: number,
@@ -332,44 +334,38 @@ export class FormSubmissionService {
       dynamicFormsIDs: number[];
       formType?: string;
     },
-  ): Promise<FormSubmission[]> {
+  ): Promise<FormSubmissionItem[]> {
     if (!options.dynamicFormsIDs.length) {
       // If no forms are authorized, refrain from checking the database.
       return Promise.resolve([]);
     }
-    return this.formSubmissionRepo.find({
+    return this.formSubmissionItemRepo.find({
       select: {
         id: true,
-        submissionStatus: true,
-        submittedDate: true,
-        assessedDate: true,
-        formSubmissionItems: {
+        formSubmission: {
           id: true,
-          dynamicFormConfiguration: { id: true, formType: true },
-          currentDecision: { id: true, decisionStatus: true },
+          submissionStatus: true,
+          assessedDate: true,
         },
+        dynamicFormConfiguration: { id: true, formType: true },
+        currentDecision: { decisionStatus: true },
       },
       relations: {
-        formSubmissionItems: {
-          dynamicFormConfiguration: true,
-          currentDecision: true,
-        },
+        formSubmission: true,
+        dynamicFormConfiguration: true,
+        currentDecision: true,
       },
       where: {
-        student: { id: studentId },
-        formSubmissionItems: {
-          dynamicFormConfiguration: {
-            id: In(options.dynamicFormsIDs),
-            // Dynamic form types are not limited to the DynamicFormType enum values.
-            formType: options.formType as DynamicFormType,
-          },
+        formSubmission: { student: { id: studentId } },
+        dynamicFormConfiguration: {
+          id: Any(options.dynamicFormsIDs),
+          // Dynamic form types are not limited to the DynamicFormType enum values.
+          formType: options.formType as DynamicFormType,
         },
       },
       order: {
-        submittedDate: "DESC",
-        formSubmissionItems: {
-          dynamicFormConfiguration: { formType: "ASC" },
-        },
+        formSubmission: { submittedDate: "DESC" },
+        dynamicFormConfiguration: { formType: "ASC" },
       },
       loadEagerRelations: false,
     });

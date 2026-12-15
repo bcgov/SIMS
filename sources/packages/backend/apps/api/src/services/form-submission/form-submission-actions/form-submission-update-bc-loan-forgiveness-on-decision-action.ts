@@ -10,6 +10,10 @@ import { LoggerService } from "@sims/utilities/logger";
 import { FormSubmissionAction } from "./form-submission-action";
 import { FormSubmissionActionModel } from "./form-submission-action-models";
 
+/**
+ * Associates the student with the approved BC Loan Forgiveness application
+ * when the final decision is made on the form submission.
+ */
 @Injectable()
 export class FormSubmissionUpdateBCLoanForgivenessOnDecisionAction extends FormSubmissionAction {
   constructor(private readonly logger: LoggerService) {

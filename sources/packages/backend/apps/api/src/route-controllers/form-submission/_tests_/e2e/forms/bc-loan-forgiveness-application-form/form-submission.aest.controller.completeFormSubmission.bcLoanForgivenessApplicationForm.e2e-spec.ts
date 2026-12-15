@@ -281,7 +281,7 @@ function getEndpoint(formSubmissionId: number): string {
 
 /**
  * Get student BC Loan Forgiveness form submission item association and audit information.
- * @param db E2EDataSources
+ * @param db E2E data sources.
  * @param studentId student identifier.
  * @returns student BC Loan Forgiveness association and audit information.
  */

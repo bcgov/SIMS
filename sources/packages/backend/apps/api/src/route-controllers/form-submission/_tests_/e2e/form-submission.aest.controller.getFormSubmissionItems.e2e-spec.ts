@@ -48,7 +48,7 @@ describe("FormSubmissionAESTController(e2e)-getFormSubmissionItems", () => {
     ]);
   });
 
-  it("Should get one record for each form submission item, most recent submission first and items ordered by form type, with the decision status the user is allowed to see.", async () => {
+  it("Should get the form submission items sorted by submitted date and form type when the student has multiple submissions with multiple items.", async () => {
     // Arrange
     const student = await saveFakeStudent(db.dataSource);
     const application = await saveFakeApplication(db.dataSource, { student });
@@ -213,14 +213,18 @@ describe("FormSubmissionAESTController(e2e)-getFormSubmissionItems", () => {
       .query({ formType: formConfigs.studentAppealApplicationB.formType })
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
-      .expect(({ body }) =>
-        expect(
-          body.items.map(
-            (item: { formSubmissionItemId: number }) =>
-              item.formSubmissionItemId,
-          ),
-        ).toEqual([requestedItem.id]),
-      );
+      .expect({
+        items: [
+          {
+            formSubmissionId: studentAppeal.id,
+            formSubmissionItemId: requestedItem.id,
+            formType: formConfigs.studentAppealApplicationB.formType,
+            decisionStatus: FormSubmissionDecisionStatus.Pending,
+            assessedDate: null,
+            canViewFormSubmittedData: false,
+          },
+        ],
+      });
   });
 
   it("Should not get the items of the forms the user is not authorized to see in the form history when the student has items of other forms.", async () => {
@@ -255,14 +259,18 @@ describe("FormSubmissionAESTController(e2e)-getFormSubmissionItems", () => {
       .get(getEndpoint(student.id))
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
-      .expect(({ body }) =>
-        expect(
-          body.items.map(
-            (item: { formSubmissionItemId: number }) =>
-              item.formSubmissionItemId,
-          ),
-        ).toEqual([authorizedItem.id]),
-      );
+      .expect({
+        items: [
+          {
+            formSubmissionId: studentAppeal.id,
+            formSubmissionItemId: authorizedItem.id,
+            formType: formConfigs.studentAppealA.formType,
+            decisionStatus: FormSubmissionDecisionStatus.Pending,
+            assessedDate: null,
+            canViewFormSubmittedData: false,
+          },
+        ],
+      });
   });
 
   afterAll(async () => {

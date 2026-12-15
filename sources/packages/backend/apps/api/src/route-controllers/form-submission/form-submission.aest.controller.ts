@@ -138,8 +138,7 @@ export class FormSubmissionAESTController extends BaseController {
   }
 
   /**
-   * Gets the form submission items of a student, one record for each item,
-   * with the minimum details required to list them.
+   * Gets the form submission items of a student, one record for each item.
    * Only the items of the forms that the user is authorized to see in the form history are returned.
    * @param studentId student ID to retrieve the form submission items for.
    * @param query filters to retrieve the form submission items.
@@ -155,7 +154,7 @@ export class FormSubmissionAESTController extends BaseController {
       this.formSubmissionAuthorizationService.getFormsUserRoles(
         userToken.roles,
       );
-    const submissions = await this.formSubmissionService.getFormSubmissionItems(
+    const items = await this.formSubmissionService.getFormSubmissionItems(
       studentId,
       {
         dynamicFormsIDs: formsUserRoles.getAuthorizedDynamicFormsIDs(
@@ -165,25 +164,22 @@ export class FormSubmissionAESTController extends BaseController {
       },
     );
     return {
-      items: submissions.flatMap((submission) =>
-        submission.formSubmissionItems.map((item) => ({
-          formSubmissionId: submission.id,
-          formSubmissionItemId: item.id,
-          formType: item.dynamicFormConfiguration.formType,
-          decisionStatus:
-            this.formSubmissionControllerService.mapCurrentDecision(
-              submission.submissionStatus,
-              !!submission.assessedDate,
-              item,
-              formsUserRoles,
-            ).decisionStatus,
-          assessedDate: submission.assessedDate,
-          canViewFormSubmittedData: formsUserRoles.isAuthorized(
-            FormSubmissionAuthRoles.ViewFormSubmittedData,
-            [item.dynamicFormConfiguration.id],
-          ),
-        })),
-      ),
+      items: items.map((item) => ({
+        formSubmissionId: item.formSubmission.id,
+        formSubmissionItemId: item.id,
+        formType: item.dynamicFormConfiguration.formType,
+        decisionStatus: this.formSubmissionControllerService.mapCurrentDecision(
+          item.formSubmission.submissionStatus,
+          !!item.formSubmission.assessedDate,
+          item,
+          formsUserRoles,
+        ).decisionStatus,
+        assessedDate: item.formSubmission.assessedDate,
+        canViewFormSubmittedData: formsUserRoles.isAuthorized(
+          FormSubmissionAuthRoles.ViewFormSubmittedData,
+          [item.dynamicFormConfiguration.id],
+        ),
+      })),
     };
   }
 
