@@ -15,10 +15,14 @@
       />
     </template>
 
+    <!--
+      An empty text (e.g. when the field is cleared) is not a valid month for the
+      picker, which would prevent it from rendering, hence undefined is provided.
+    -->
     <v-month-picker
-      v-model="model"
+      :model-value="model || undefined"
       v-bind="$attrs"
-      @update:model-value="menu = false"
+      @update:model-value="monthSelected"
     />
   </v-menu>
 </template>
@@ -28,6 +32,15 @@ import { ref } from "vue";
 // Automatically handles the v-model binding.
 const model = defineModel<string>();
 const menu = ref(false);
+
+/**
+ * Updates the model with the month selected in the picker and closes the menu.
+ * @param month month selected.
+ */
+const monthSelected = (month: string): void => {
+  model.value = month;
+  menu.value = false;
+};
 
 withDefaults(
   defineProps<{
