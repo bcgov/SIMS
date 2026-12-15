@@ -3,7 +3,6 @@ import {
   BCLoanForgivenessNoteAPIInDTO,
   BCLoanForgivenessNoteAPIOutDTO,
   NoteAPIInDTO,
-  PrimaryIdentifierAPIOutDTO,
 } from "@/services/http/dto";
 import { NoteItemModel, NoteType } from "@/types";
 
@@ -76,13 +75,12 @@ export class NoteApi extends HttpBaseClient {
    * Adds a BC Loan Forgiveness note to a student.
    * @param studentId ID of the student.
    * @param payload note to be created.
-   * @returns created note ID.
    */
   async addBCLoanForgivenessNote(
     studentId: number,
     payload: BCLoanForgivenessNoteAPIInDTO,
-  ): Promise<PrimaryIdentifierAPIOutDTO> {
-    return this.postCall(
+  ): Promise<void> {
+    await this.postCall(
       this.addClientRoot(`note/student/${studentId}/bc-loan-forgiveness`),
       payload,
     );
