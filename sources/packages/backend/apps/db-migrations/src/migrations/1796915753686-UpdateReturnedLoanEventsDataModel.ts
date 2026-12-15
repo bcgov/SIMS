@@ -9,6 +9,12 @@ export class UpdateReturnedLoanEventsDataModel1796915753686 implements Migration
         "ReturnedLoanEvents",
       ),
     );
+    await queryRunner.query(
+      getSQLFileData(
+        "Modify-returned-loan-event-lookup-items.sql",
+        "SystemLookupConfigurations",
+      ),
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
@@ -16,6 +22,12 @@ export class UpdateReturnedLoanEventsDataModel1796915753686 implements Migration
       getSQLFileData(
         "Rollback-update-returned-loan-events-data-model.sql",
         "ReturnedLoanEvents",
+      ),
+    );
+    await queryRunner.query(
+      getSQLFileData(
+        "Rollback-modify-returned-loan-event-lookup-items.sql",
+        "SystemLookupConfigurations",
       ),
     );
   }

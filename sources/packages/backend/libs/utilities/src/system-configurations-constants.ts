@@ -107,7 +107,7 @@ export const MAX_NUMERIC_MONEY_VALUE = 999999.99;
 /**
  * Maximum loan interest rate (percentage).
  */
-export const MAX_LOAN_INTEREST_RATE = 99.99;
+export const MAX_LOAN_INTEREST_RATE = 99.9999;
 
 /**
  * Number of days after which a returned loan is considered delinquent.

@@ -730,7 +730,7 @@
                         .isReadOnly
                     "
                     control-variant="hidden"
-                    :precision="2"
+                    :precision="INTEREST_RATE_DECIMAL_PRECISION"
                     density="compact"
                     label="Interest rate"
                     variant="outlined"
@@ -754,7 +754,7 @@
                         .isReadOnly
                     "
                     control-variant="hidden"
-                    :precision="2"
+                    :precision="INTEREST_RATE_DECIMAL_PRECISION"
                     density="compact"
                     label="Interest spread (If interest rate is variable)"
                     variant="outlined"
@@ -833,6 +833,7 @@ import {
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
   RETURNED_LOANS_DELINQUENT_DAYS,
+  INTEREST_RATE_DECIMAL_PRECISION,
 } from "@/constants";
 type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
   studyEndMonthValue?: string;
@@ -1014,7 +1015,13 @@ const refreshCalculatedLimitationStartDate = () => {
  */
 const componentConditionalProperties = computed<
   Record<
-    string,
+    keyof Pick<
+      ReturnedLoanFormModel,
+      | "fixedInterestRate"
+      | "variableInterestSpread"
+      | "provinceCode"
+      | "otherCountry"
+    >,
     {
       isReadOnly: boolean;
       show: boolean;
