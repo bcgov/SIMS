@@ -50,9 +50,9 @@ export default defineComponent({
     const reportAChangeForm = ref({} as VForm);
     const { checkNotesLengthRule } = useRules();
     const note = ref<string>("");
-    const cancel = () => {
+    const cancel = async () => {
       reportAChangeForm.value.reset();
-      resolvePromise(false);
+      await resolvePromise(false);
     };
     const reportChange = async () => {
       const validationResult = await reportAChangeForm.value.validate();
