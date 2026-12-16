@@ -49,12 +49,24 @@
             <status-chip-application :status="item.status" />
           </template>
           <template #[`item.actions`]="{ item }">
-            <v-btn
-              color="primary"
-              variant="outlined"
-              @click="$emit('goToApplication', item.id)"
-              >View</v-btn
+            <v-btn-group
+              variant="text"
+              :direction="isMobile ? 'vertical' : 'horizontal'"
+              :rounded="false"
             >
+              <v-btn
+                color="primary"
+                variant="outlined"
+                @click="$emit('goToApplication', item.id)"
+                >View</v-btn
+              >
+              <v-btn
+                color="primary"
+                variant="outlined"
+                @click="$emit('goToApplication', item.id)"
+                >Cancel</v-btn
+              >
+            </v-btn-group>
           </template>
         </v-data-table-server>
       </toggle-content>

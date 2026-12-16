@@ -34,6 +34,7 @@ import {
   RestrictionActionType,
   NotificationMessageType,
   FormSubmissionCancellationReason,
+  NoteType,
 } from "@sims/sims-db";
 import { StudentFileService } from "../student-file/student-file.service";
 import {
@@ -75,6 +76,7 @@ import {
   StudentRestrictionSharedService,
   RestrictionCode,
   RestrictionSharedService,
+  NoteSharedService,
 } from "@sims/services";
 import { ConfigService } from "@sims/utilities/config";
 import {
@@ -127,6 +129,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
     private readonly studentRestrictionSharedService: StudentRestrictionSharedService,
     private readonly restrictionSharedService: RestrictionSharedService,
     private readonly formSubmissionCancellationService: FormSubmissionCancellationService,
+    private readonly noteSharedService: NoteSharedService,
   ) {
     super(dataSource.getRepository(Application));
   }
@@ -1615,32 +1618,26 @@ export class ApplicationService extends RecordDataModelService<Application> {
   }
 
   /**
-   * Update Student Application status to cancelled.
-   * Only allows the update on applications that are not in a final status.
-   * The final statuses of an application are Completed, Edited and Cancelled.
+   * Cancels applications according to the student or ministry eligibility rules.
+   * Students can cancel applications before a final status; ministry users can cancel
+   * completed applications only before the first e-Cert is sent.
    * @param applicationId application id.
-   * @param studentId student id for authorization purposes.
    * @param auditUserId user who is making the changes.
+   * @param options Optional operation details.
+   * - `studentId` studentId student id for authorization purpose when student cancels the application.
+   * - `noteDescription` is the note to save when ministry cancels the application.
    */
   async cancelStudentApplication(
     applicationId: number,
-    studentId: number,
     auditUserId: number,
+    options?: { studentId?: number; noteDescription?: string },
   ): Promise<void> {
-    const isApplicationInEligibleStatusExists = await this.repo.exists({
-      where: {
-        id: applicationId,
-        student: { id: studentId },
-        applicationStatus: Not(
-          In([
-            ApplicationStatus.Completed,
-            ApplicationStatus.Edited,
-            ApplicationStatus.Cancelled,
-          ]),
-        ),
-      },
-    });
-    if (!isApplicationInEligibleStatusExists) {
+    const isApplicationEligible =
+      await this.isApplicationEligibleForCancellation(
+        applicationId,
+        options?.studentId,
+      );
+    if (!isApplicationEligible) {
       throw new CustomNamedError(
         "Application not found or it is not in the correct state to be cancelled.",
         APPLICATION_NOT_FOUND,
@@ -1660,12 +1657,14 @@ export class ApplicationService extends RecordDataModelService<Application> {
       const application = await applicationRepo.findOne({
         select: {
           id: true,
+          student: { id: true },
           currentAssessment: {
             id: true,
             assessmentWorkflowId: true,
           },
         },
         relations: {
+          student: true,
           currentAssessment: true,
         },
         where: {
@@ -1689,7 +1688,80 @@ export class ApplicationService extends RecordDataModelService<Application> {
         application.currentAssessment.updatedAt = now;
       }
       await applicationRepo.save(application);
+
+      // Creates an application note when application is cancelled by the ministry user.
+      if (options?.noteDescription) {
+        await this.noteSharedService.createStudentNote(
+          application.student.id,
+          NoteType.Application,
+          options.noteDescription,
+          auditUserId,
+          entityManager,
+        );
+      }
     });
+  }
+
+  /**
+   * Checks application cancellation eligibility based on student or ministry eligibility rules for application cancellation.
+   * @param applicationId Application id to validate.
+   * @param studentId Optional student id for validating student-owned cancellations.
+   * @returns true if the application can be cancelled, false otherwise.
+   */
+  private async isApplicationEligibleForCancellation(
+    applicationId: number,
+    studentId?: number,
+  ): Promise<boolean> {
+    // When the studentId is provided, check if the application is eligible for cancellation for that student.
+    if (studentId !== undefined) {
+      return this.repo.exists({
+        where: {
+          id: applicationId,
+          student: { id: studentId },
+          applicationStatus: Not(
+            In([
+              ApplicationStatus.Completed,
+              ApplicationStatus.Edited,
+              ApplicationStatus.Cancelled,
+            ]),
+          ),
+        },
+      });
+    }
+    // When the studentId is not provided, check if the application is eligible for cancellation based on the first disbursement date.
+    const application = await this.repo.findOne({
+      select: {
+        id: true,
+        currentAssessment: {
+          id: true,
+          disbursementSchedules: {
+            id: true,
+            disbursementDate: true,
+            dateSent: true,
+          },
+        },
+      },
+      relations: {
+        currentAssessment: {
+          disbursementSchedules: true,
+        },
+      },
+      where: {
+        id: applicationId,
+        applicationStatus: ApplicationStatus.Completed,
+      },
+      order: {
+        currentAssessment: {
+          disbursementSchedules: {
+            disbursementDate: "ASC",
+          },
+        },
+      },
+    });
+
+    const [firstDisbursement] =
+      application?.currentAssessment.disbursementSchedules ?? [];
+    return firstDisbursement.dateSent === null;
   }
 
   /**
