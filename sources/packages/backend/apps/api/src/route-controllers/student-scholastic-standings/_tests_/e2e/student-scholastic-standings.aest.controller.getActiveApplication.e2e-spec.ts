@@ -18,7 +18,7 @@ import {
   getUserFullName,
 } from "../../../../utilities";
 
-describe("StudentScholasticStandingsAESTController(e2e)-getActiveApplication", () => {
+describe("ScholasticStandingAESTController(e2e)-getActiveApplication", () => {
   let app: INestApplication;
   let db: E2EDataSources;
 

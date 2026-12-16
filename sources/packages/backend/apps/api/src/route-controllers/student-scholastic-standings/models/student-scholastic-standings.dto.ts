@@ -1,6 +1,11 @@
 import { IntersectionType } from "@nestjs/swagger";
 import { JsonMaxSize } from "../../../utilities/class-validation";
-import { IsNotEmpty, IsNotEmptyObject, MaxLength } from "class-validator";
+import {
+  IsNotEmpty,
+  IsNotEmptyObject,
+  Matches,
+  MaxLength,
+} from "class-validator";
 import { ActiveApplicationDataAPIOutDTO } from "../../../route-controllers/institution-locations/models/application.dto";
 import { JSON_10KB } from "../../../constants";
 import {
@@ -43,6 +48,8 @@ export class ScholasticStandingAPIInDTO {
  */
 export class AESTScholasticStandingAPIInDTO extends ScholasticStandingAPIInDTO {
   @IsNotEmpty()
+  // Ensures the note has at least one non-whitespace character.
+  @Matches(/\S/)
   @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
   note: string;
 }

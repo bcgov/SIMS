@@ -1,5 +1,6 @@
 import { HttpStatus, INestApplication } from "@nestjs/common";
 import request from "supertest";
+import MockDate from "mockdate";
 import {
   AESTGroups,
   BEARER_AUTH_TYPE,
@@ -18,18 +19,28 @@ import {
   NoteType,
   NotificationMessageType,
   StudentScholasticStandingChangeType,
+  User,
 } from "@sims/sims-db";
 import { APPLICATION_NOT_FOUND } from "../../../../services";
 import { APPLICATION_CHANGE_NOT_ELIGIBLE } from "../../../../constants";
 
-describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding", () => {
+describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
   let app: INestApplication;
   let db: E2EDataSources;
+  let ministryUser: User;
 
   beforeAll(async () => {
     const { nestApplication, dataSource } = await createTestingAppModule();
     app = nestApplication;
     db = createE2EDataSources(dataSource);
+    ministryUser = await getAESTUser(
+      db.dataSource,
+      AESTGroups.BusinessAdministrators,
+    );
+  });
+
+  afterEach(() => {
+    MockDate.reset();
   });
 
   it(
@@ -50,6 +61,8 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
       };
       const endpoint = getEndpoint(application.id);
       const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+      const now = new Date();
+      MockDate.set(now);
 
       // Act
       let createdScholasticStandingId: number;
@@ -64,10 +77,6 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
         });
 
       // Assert
-      const ministryUser = await getAESTUser(
-        db.dataSource,
-        AESTGroups.BusinessAdministrators,
-      );
       // Assert the scholastic standing was created and the application was reassessed and archived.
       const updatedApplication = await db.application.findOne({
         select: {
@@ -76,16 +85,25 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
           currentAssessment: {
             id: true,
             triggerType: true,
+            submittedDate: true,
+            submittedBy: { id: true },
+            creator: { id: true },
+            createdAt: true,
             studentScholasticStanding: {
               id: true,
               changeType: true,
+              submittedDate: true,
               submittedBy: { id: true },
+              creator: { id: true },
+              createdAt: true,
             },
           },
         },
         relations: {
           currentAssessment: {
-            studentScholasticStanding: { submittedBy: true },
+            submittedBy: true,
+            creator: true,
+            studentScholasticStanding: { submittedBy: true, creator: true },
           },
         },
         where: { id: application.id },
@@ -96,10 +114,17 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
         currentAssessment: {
           id: expect.any(Number),
           triggerType: AssessmentTriggerType.ScholasticStandingChange,
+          submittedDate: now,
+          submittedBy: { id: ministryUser.id },
+          creator: { id: ministryUser.id },
+          createdAt: now,
           studentScholasticStanding: {
             id: createdScholasticStandingId,
             changeType: StudentScholasticStandingChangeType.SchoolTransfer,
+            submittedDate: now,
             submittedBy: { id: ministryUser.id },
+            creator: { id: ministryUser.id },
+            createdAt: now,
           },
         },
       });
@@ -142,6 +167,130 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
     },
   );
 
+  it(
+    "Should create a new scholastic standing with the unsuccessful weeks, a student note, and keep the current assessment and the application not archived" +
+      ` when the Ministry user reports a ${StudentScholasticStandingChangeType.StudentDidNotCompleteProgram} for a completed application.`,
+    async () => {
+      // Arrange
+      const application = await saveFakeApplication(db.dataSource, undefined, {
+        applicationStatus: ApplicationStatus.Completed,
+      });
+      const payload = {
+        data: {
+          scholasticStandingChangeType:
+            StudentScholasticStandingChangeType.StudentDidNotCompleteProgram,
+          numberOfUnsuccessfulWeeks: 5,
+          reasonOfIncompletion: { grades: true },
+        },
+        note: "Ministry reported the unsuccessful completion.",
+      };
+      const endpoint = getEndpoint(application.id);
+      const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+      const now = new Date();
+      MockDate.set(now);
+
+      // Act
+      let createdScholasticStandingId: number;
+      await request(app.getHttpServer())
+        .post(endpoint)
+        .send(payload)
+        .auth(token, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.CREATED)
+        .expect((response) => {
+          expect(response.body.id).toBeGreaterThan(0);
+          createdScholasticStandingId = +response.body.id;
+        });
+
+      // Assert
+      // Assert the scholastic standing was created without a reassessment and the application was not archived.
+      const scholasticStanding = await db.studentScholasticStanding.findOne({
+        select: {
+          id: true,
+          changeType: true,
+          unsuccessfulWeeks: true,
+          submittedDate: true,
+          submittedBy: { id: true },
+          creator: { id: true },
+          createdAt: true,
+          studentAssessment: { id: true },
+          application: {
+            id: true,
+            isArchived: true,
+            currentAssessment: { id: true },
+          },
+        },
+        relations: {
+          submittedBy: true,
+          creator: true,
+          studentAssessment: true,
+          application: { currentAssessment: true },
+        },
+        where: { id: createdScholasticStandingId },
+      });
+      expect(scholasticStanding).toEqual({
+        id: createdScholasticStandingId,
+        changeType:
+          StudentScholasticStandingChangeType.StudentDidNotCompleteProgram,
+        unsuccessfulWeeks: payload.data.numberOfUnsuccessfulWeeks,
+        submittedDate: now,
+        submittedBy: { id: ministryUser.id },
+        creator: { id: ministryUser.id },
+        createdAt: now,
+        studentAssessment: null,
+        application: {
+          id: application.id,
+          isArchived: false,
+          currentAssessment: { id: application.currentAssessment.id },
+        },
+      });
+      // Assert the student note was created with the application note type.
+      const studentWithNotes = await db.student.findOne({
+        select: {
+          id: true,
+          notes: { id: true, noteType: true, description: true },
+        },
+        relations: { notes: true },
+        where: { id: application.student.id },
+      });
+      expect(studentWithNotes.notes).toEqual([
+        {
+          id: expect.any(Number),
+          noteType: NoteType.Application,
+          description: payload.note,
+        },
+      ]);
+    },
+  );
+
+  it("Should throw bad request exception when the note contains only whitespaces.", async () => {
+    // Arrange
+    const application = await saveFakeApplication(db.dataSource, undefined, {
+      applicationStatus: ApplicationStatus.Completed,
+    });
+    const payload = {
+      data: {
+        scholasticStandingChangeType:
+          StudentScholasticStandingChangeType.SchoolTransfer,
+        dateOfChange: application.currentAssessment.offering.studyStartDate,
+      },
+      note: "   ",
+    };
+    const endpoint = getEndpoint(application.id);
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .post(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.BAD_REQUEST)
+      .expect({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ["note must match /\\S/ regular expression"],
+        error: "Bad Request",
+      });
+  });
+
   it("Should throw bad request exception when the note is not provided.", async () => {
     // Arrange
     const application = await saveFakeApplication(db.dataSource, undefined, {
@@ -167,6 +316,7 @@ describe("StudentScholasticStandingsAESTController(e2e)-saveScholasticStanding",
         statusCode: HttpStatus.BAD_REQUEST,
         message: [
           "note must be shorter than or equal to 1000 characters",
+          "note must match /\\S/ regular expression",
           "note should not be empty",
         ],
         error: "Bad Request",
