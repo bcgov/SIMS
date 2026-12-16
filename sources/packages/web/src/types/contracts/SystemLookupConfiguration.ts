@@ -59,4 +59,12 @@ export enum SystemLookupCategory {
    * Occupations eligible for the BC Loan Forgiveness when working in underserved communities.
    */
   BCLFUnderservedCommunityOccupation = "BCLF underserved community occupation",
+  /**
+   * Returned loan customer gender lookup values.
+   */
+  ReturnedLoanCustomerGender = "Returned loan customer gender",
+  /**
+   * Returned loan reasons lookup values.
+   */
+  ReturnedLoanReasons = "Returned loan reasons",
 }

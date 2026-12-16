@@ -6,7 +6,7 @@ import {
   parseCombinedDecimalNumber,
 } from "@sims/utilities";
 import { ReturnedLoansResponseFileDetail } from "./returned-loans-response-file-detail";
-import { ReturnedLoanInterestRateType } from "../models/returned-loans-response.model";
+import { ReturnedLoanInterestRateType } from "@sims/sims-db";
 
 /**
  * Returned loan response file detail.

@@ -13,6 +13,7 @@ import {
   VDataTableServer,
   VDataTable,
   VDateInput,
+  VMonthPicker,
 } from "vuetify/components";
 
 export default createVuetify({
@@ -21,6 +22,7 @@ export default createVuetify({
     VDataTableServer,
     VDataTable,
     VDateInput,
+    VMonthPicker,
   },
   aliases: {
     VDividerOpaque: VDivider,

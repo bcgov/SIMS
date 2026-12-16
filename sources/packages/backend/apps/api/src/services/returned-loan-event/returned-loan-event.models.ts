@@ -1,4 +1,48 @@
-import { ReturnedLoanEvent } from "@sims/sims-db";
+import { ReturnedLoanEvent, ReturnedLoanInterestRateType } from "@sims/sims-db";
+
+/**
+ * Returned loan event details provided by the ministry user
+ * to create a new version of a returned loan event.
+ */
+export interface ReturnedLoanVersion {
+  returnReason: string;
+  sin: string;
+  lastName: string;
+  dateOfBirth: string;
+  firstName?: string;
+  middleNames?: string;
+  gender: string;
+  email?: string;
+  addressName?: string;
+  addressLine1: string;
+  addressLine2?: string;
+  country: string;
+  provinceCode?: string;
+  otherCountry?: string;
+  city: string;
+  postalZipCode: string;
+  homePhone?: string;
+  otherPhone?: string;
+  addressEffectiveDate: string;
+  addressEndDate?: string;
+  consolidationDate?: string;
+  eventDate: string;
+  acknowledgmentDate?: string;
+  originalDueDate: string;
+  studyEndMonth: string;
+  originalBalance?: number;
+  totalPrincipalOutstanding: number;
+  accruedInterest: number;
+  interestOwingFromDate: string;
+  interestOwingToDate: string;
+  interestRateType: ReturnedLoanInterestRateType;
+  fixedInterestRate: number;
+  variableInterestSpread: number;
+  /**
+   * Note added by the ministry user to describe the changes in the new version.
+   */
+  reviewNoteDescription: string;
+}
 
 /**
  * Maps the sort fields received from the API to the

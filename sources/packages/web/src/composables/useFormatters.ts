@@ -49,6 +49,26 @@ export function useFormatters() {
   };
 
   /**
+   * Get the year and month of a date.
+   * @param date date to be formatted.
+   * @returns formatted date string in the format YYYY-MM.
+   */
+  const getYearAndMonth = (date?: Date | string): string | undefined => {
+    return date ? dayjs(date).format("YYYY-MM") : undefined;
+  };
+
+  /**
+   * Get the last day of the month for a given date.
+   * @param date date to get the last day of the month for.
+   * @returns date only string in ISO format YYYY-MM-DD representing the last day of the month, if a date is provided.
+   */
+  const getISOLastDayOfMonth = (date?: Date | string): string | undefined => {
+    return date
+      ? dayjs(date).endOf("month").format(DATE_ONLY_ISO_FORMAT)
+      : undefined;
+  };
+
+  /**
    * Get the date hour and minute of a date/time or string.
    * @param date date/time or string to have the date extracted.
    * @returns date only string in ISO format YYYY-MM-DD, if a date is provided.
@@ -460,6 +480,20 @@ export function useFormatters() {
   const parseApplicationNumbers = (value?: string | null): string[] =>
     value?.split(APPLICATION_NUMBERS_SEPARATOR_REGEX).filter(Boolean) ?? [];
 
+  /**
+   * Add days to a given date.
+   * @param date The date to which days will be added.
+   *  - If no date is provided, the current date will be used.
+   *  - The `daysToAdd` parameter can have negative values to subtract days.
+   * @param daysToAdd Number of days to add to the given date.
+   * @returns The new date after adding the specified number of days.
+   */
+  const addDays = (daysToAdd: number, date?: Date | string): string => {
+    return dayjs(date ?? new Date())
+      .add(daysToAdd, "day")
+      .format(DATE_ONLY_ISO_FORMAT);
+  };
+
   return {
     dateOnlyLongString,
     dateOnlyLongPeriodString,
@@ -486,5 +520,8 @@ export function useFormatters() {
     currencyFormatter,
     isLessThanGivenWeeks,
     parseApplicationNumbers,
+    getYearAndMonth,
+    getISOLastDayOfMonth,
+    addDays,
   };
 }

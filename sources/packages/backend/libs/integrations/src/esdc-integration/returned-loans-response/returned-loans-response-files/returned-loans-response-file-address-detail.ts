@@ -1,4 +1,4 @@
-import { RETURNED_LOAN_COUNTRY_CANADA } from "@sims/utilities";
+import { RETURNED_LOAN_COUNTRY_CANADA } from "@sims/sims-db";
 import { ReturnedLoansResponseFileDetail } from "./returned-loans-response-file-detail";
 /**
  * Returned loan response file address detail.
@@ -125,7 +125,10 @@ export class ReturnedLoansResponseFileAddressDetail extends ReturnedLoansRespons
     if (!this.gender || !params.genderValues.includes(this.gender)) {
       errors.push("Invalid gender");
     }
-    if (this.country === RETURNED_LOAN_COUNTRY_CANADA) {
+    if (!this.country) {
+      errors.push("Invalid country");
+    }
+    if (this.country.toUpperCase() === RETURNED_LOAN_COUNTRY_CANADA) {
       if (
         !this.provinceCode ||
         !params.provinceCodeValues.includes(this.provinceCode)
