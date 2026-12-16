@@ -17,7 +17,6 @@ export enum Role {
   AESTQueueDashboardAdmin = "aest-queue-dashboard-admin",
   AESTFormEditor = "aest-form-editor",
   AESTFinance = "aest-finance",
-  AESTReportAChange = "aest-report-a-change",
   AESTFinanceEditReturnedLoan = "aest-finance-edit-returned-loan",
   StudentLinkLegacyProfile = "student-link-legacy-profile",
   StudentAddRestriction = "student-add-restriction",
@@ -55,6 +54,7 @@ export enum Role {
   StudentUpdateModifiedIndependentStatus = "student-update-modified-independent-status",
   StudentReverseScholasticStanding = "student-reverse-scholastic-standing",
   StudentViewScholasticStandingHistory = "student-view-scholastic-standing-history",
+  StudentReportAChange = "student-report-a-change",
   StudentDeleteRestriction = "student-delete-restriction",
   StudentEditDisabilityProfile = "student-edit-disability-profile",
 }

@@ -14,17 +14,12 @@
         />
       </template>
       <template #footer>
-        <check-permission-role :role="Role.AESTReportAChange">
-          <template #="{ notAllowed }">
-            <footer-buttons
-              :processing="loading"
-              primary-label="Report change"
-              @secondary-click="cancel"
-              @primary-click="reportChange"
-              :disable-primary-button="notAllowed"
-            />
-          </template>
-        </check-permission-role>
+        <footer-buttons
+          :processing="loading"
+          primary-label="Report change"
+          @secondary-click="cancel"
+          @primary-click="reportChange"
+        />
       </template>
     </modal-dialog-base>
   </v-form>
@@ -32,16 +27,14 @@
 <script lang="ts">
 import { ref, defineComponent } from "vue";
 import { useModalDialog, useRules } from "@/composables";
-import { VForm, Role } from "@/types";
+import { VForm } from "@/types";
 import ModalDialogBase from "@/components/generic/ModalDialogBase.vue";
 import ErrorSummary from "@/components/generic/ErrorSummary.vue";
-import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 
 export default defineComponent({
   components: {
     ModalDialogBase,
     ErrorSummary,
-    CheckPermissionRole,
   },
   setup() {
     const { showDialog, showModal, resolvePromise, loading } = useModalDialog<
@@ -65,7 +58,6 @@ export default defineComponent({
       }
     };
     return {
-      Role,
       showDialog,
       showModal,
       loading,

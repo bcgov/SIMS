@@ -44,7 +44,7 @@
           </check-permission-role>
           <check-permission-role
             v-if="showActionsMenu"
-            :role="Role.AESTReportAChange"
+            :role="Role.StudentReportAChange"
           >
             <template #="{ notAllowed }">
               <v-menu>

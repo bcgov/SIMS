@@ -7,23 +7,27 @@
         sub-title="Report a change"
       />
     </template>
-    <scholastic-standing-form
-      :initial-data="initialData"
-      :show-footer="true"
-      :show-complete-info="true"
-      :processing="processing"
-      :read-only="false"
-      :is-parent-data-ready="isDataReady"
-      @submit="submit"
-      @cancel="goBack"
-    />
+    <check-permission-role :role="Role.StudentReportAChange">
+      <template #="{ notAllowed }">
+        <scholastic-standing-form
+          :initial-data="initialData"
+          :show-footer="true"
+          :show-complete-info="true"
+          :processing="processing"
+          :read-only="notAllowed"
+          :is-parent-data-ready="isDataReady"
+          @submit="submit"
+          @cancel="goBack"
+        />
+      </template>
+    </check-permission-role>
     <ReportAChangeModal ref="reportAChangeModal" />
   </full-page-container>
 </template>
 <script setup lang="ts">
 import { RouteLocationRaw, useRouter } from "vue-router";
 import { ref, computed, watchEffect } from "vue";
-import { ApiProcessError } from "@/types";
+import { ApiProcessError, Role } from "@/types";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import {
   APPLICATION_NOT_FOUND,
@@ -38,6 +42,7 @@ import { ScholasticStandingService } from "@/services/ScholasticStandingService"
 import { ActiveApplicationDataAPIOutDTO } from "@/services/http/dto";
 import ScholasticStandingForm from "@/components/common/ScholasticStandingForm.vue";
 import ReportAChangeModal from "@/components/aest/students/modals/ReportAChangeModal.vue";
+import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 
 interface Props {
   studentId: number;

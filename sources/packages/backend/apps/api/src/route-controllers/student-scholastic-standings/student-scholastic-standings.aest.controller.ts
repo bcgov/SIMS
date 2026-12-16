@@ -89,7 +89,7 @@ export class ScholasticStandingAESTController extends BaseController {
    * @param applicationId application id.
    * @returns active application details.
    */
-  @Roles(Role.AESTReportAChange)
+  @Roles(Role.StudentReportAChange)
   @Get("application/:applicationId")
   @ApiNotFoundResponse({ description: "Application not found." })
   async getActiveApplication(
@@ -108,7 +108,7 @@ export class ScholasticStandingAESTController extends BaseController {
    * @param userToken user token.
    * @returns created scholastic standing id.
    */
-  @Roles(Role.AESTReportAChange)
+  @Roles(Role.StudentReportAChange)
   @Post("application/:applicationId")
   @ApiBadRequestResponse({ description: "Invalid form data." })
   @ApiUnprocessableEntityResponse({
