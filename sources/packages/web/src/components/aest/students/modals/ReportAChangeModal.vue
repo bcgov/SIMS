@@ -9,7 +9,7 @@
           variant="outlined"
           hide-details="auto"
           v-model="note"
-          :rules="[checkNotesLengthRule, checkNotEmptyNoteRule]"
+          :rules="[checkNotesLengthRule]"
           required
         />
       </template>
@@ -50,14 +50,6 @@ export default defineComponent({
     const reportAChangeForm = ref({} as VForm);
     const { checkNotesLengthRule } = useRules();
     const note = ref<string>("");
-    /**
-     * Ensures the note has at least one non-whitespace character,
-     * matching the API validation for the same field.
-     * @param value note value.
-     * @returns true if valid, otherwise the validation message.
-     */
-    const checkNotEmptyNoteRule = (value: string) =>
-      /\S/.test(value ?? "") || "Note is required.";
     const cancel = async () => {
       reportAChangeForm.value.reset();
       await resolvePromise(false);
@@ -81,7 +73,6 @@ export default defineComponent({
       reportChange,
       cancel,
       checkNotesLengthRule,
-      checkNotEmptyNoteRule,
       note,
     };
   },

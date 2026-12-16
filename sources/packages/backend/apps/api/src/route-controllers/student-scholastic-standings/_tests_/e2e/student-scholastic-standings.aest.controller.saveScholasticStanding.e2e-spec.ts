@@ -262,35 +262,6 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
     },
   );
 
-  it("Should throw bad request exception when the note contains only whitespaces.", async () => {
-    // Arrange
-    const application = await saveFakeApplication(db.dataSource, undefined, {
-      applicationStatus: ApplicationStatus.Completed,
-    });
-    const payload = {
-      data: {
-        scholasticStandingChangeType:
-          StudentScholasticStandingChangeType.SchoolTransfer,
-        dateOfChange: application.currentAssessment.offering.studyStartDate,
-      },
-      note: "   ",
-    };
-    const endpoint = getEndpoint(application.id);
-    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
-
-    // Act/Assert
-    await request(app.getHttpServer())
-      .post(endpoint)
-      .send(payload)
-      .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.BAD_REQUEST)
-      .expect({
-        statusCode: HttpStatus.BAD_REQUEST,
-        message: ["note must match /\\S/ regular expression"],
-        error: "Bad Request",
-      });
-  });
-
   it("Should throw bad request exception when the note is not provided.", async () => {
     // Arrange
     const application = await saveFakeApplication(db.dataSource, undefined, {
@@ -316,7 +287,6 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
         statusCode: HttpStatus.BAD_REQUEST,
         message: [
           "note must be shorter than or equal to 1000 characters",
-          "note must match /\\S/ regular expression",
           "note should not be empty",
         ],
         error: "Bad Request",
