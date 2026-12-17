@@ -271,12 +271,18 @@ export class StudentControllerService {
       disabilityStatus: student.disabilityStatus,
       modifiedIndependentStatus: student.modifiedIndependentStatus,
       validSin: student.sinValidation.isValidSIN,
+      // The approval is loaded only for the Ministry, otherwise it is undefined.
+      // When loaded, it is null for a student that is not approved.
+      hasBCLoanForgivenessApproval:
+        student.bcLoanForgivenessFormSubmissionItem === undefined
+          ? undefined
+          : !!student.bcLoanForgivenessFormSubmissionItem,
     };
     // Optionally load specific data for the Ministry.
     let legacyProfile: LegacyStudentProfileAPIOutDTO;
     let specificData: Pick<
       AESTStudentProfileAPIOutDTO,
-      "hasRestriction" | "identityProviderType" | "hasBCLoanForgivenessApproval"
+      "hasRestriction" | "identityProviderType"
     >;
     if (options?.withAdditionalSpecificData) {
       const studentRestrictions =
@@ -290,8 +296,6 @@ export class StudentControllerService {
         hasRestriction: !!studentRestrictions.length,
         identityProviderType: student.user
           .identityProviderType as SpecificIdentityProviders,
-        hasBCLoanForgivenessApproval:
-          !!student.bcLoanForgivenessFormSubmissionItem,
       };
       if (student.sfasIndividuals.length) {
         // Get the most recently updated profile.

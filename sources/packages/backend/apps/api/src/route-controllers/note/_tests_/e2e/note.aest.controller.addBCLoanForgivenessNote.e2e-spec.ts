@@ -12,26 +12,16 @@ import {
 import {
   createE2EDataSources,
   E2EDataSources,
-  saveFakeFormSubmissionFromInputTestData,
   saveFakeStudent,
 } from "@sims/test-utils";
-import {
-  FormCategory,
-  FormSubmissionDecisionStatus,
-  FormSubmissionStatus,
-  NoteType,
-  Student,
-  User,
-} from "@sims/sims-db";
+import { NoteType, User } from "@sims/sims-db";
 import { Role } from "../../../../auth";
-import { FORM_DEFINITION_NAME } from "../../../form-submission/_tests_/e2e/forms/bc-loan-forgiveness-application-form/form-constants";
 
 describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
   let app: INestApplication;
   let appModule: TestingModule;
   let db: E2EDataSources;
   let ministryUser: User;
-  let approvedStudentOptions: { initialValue: Partial<Student> };
 
   beforeAll(async () => {
     const { nestApplication, module, dataSource } =
@@ -43,42 +33,11 @@ describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
       dataSource,
       AESTGroups.BusinessAdministrators,
     );
-    // Approved BC Loan Forgiveness form submission item used to approve the students for BC Loan Forgiveness.
-    const formConfig = await db.dynamicFormConfiguration.findOneOrFail({
-      select: { id: true },
-      where: { formDefinitionName: FORM_DEFINITION_NAME },
-    });
-    const approvedFormSubmission =
-      await saveFakeFormSubmissionFromInputTestData(db, {
-        student: await saveFakeStudent(db.dataSource),
-        ministryAuditUser: ministryUser,
-        formCategory: FormCategory.StudentForm,
-        submissionStatus: FormSubmissionStatus.Completed,
-        formSubmissionItems: [
-          {
-            dynamicFormConfiguration: formConfig,
-            submittedData: {},
-            decisions: [
-              { decisionStatus: FormSubmissionDecisionStatus.Approved },
-            ],
-          },
-        ],
-      });
-    approvedStudentOptions = {
-      initialValue: {
-        bcLoanForgivenessFormSubmissionItem:
-          approvedFormSubmission.formSubmissionItems[0],
-      },
-    };
   });
 
   it("Should create a BC Loan Forgiveness note for the student, without adding it to the student notes, when a valid note is provided.", async () => {
     // Arrange
-    const student = await saveFakeStudent(
-      db.dataSource,
-      undefined,
-      approvedStudentOptions,
-    );
+    const student = await saveFakeStudent(db.dataSource);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act
@@ -138,36 +97,14 @@ describe("NoteAESTController(e2e)-addBCLoanForgivenessNote", () => {
       .expect(HttpStatus.NOT_FOUND)
       .expect({
         statusCode: HttpStatus.NOT_FOUND,
-        message: "Student not found or not approved for BC Loan Forgiveness.",
-        error: "Not Found",
-      });
-  });
-
-  it("Should throw a not found error when the student is not approved for BC Loan Forgiveness.", async () => {
-    // Arrange
-    const student = await saveFakeStudent(db.dataSource);
-    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
-
-    // Act/Assert
-    await request(app.getHttpServer())
-      .post(getEndpoint(student.id))
-      .send({ description: "BC Loan Forgiveness note." })
-      .auth(token, BEARER_AUTH_TYPE)
-      .expect(HttpStatus.NOT_FOUND)
-      .expect({
-        statusCode: HttpStatus.NOT_FOUND,
-        message: "Student not found or not approved for BC Loan Forgiveness.",
+        message: "Student not found.",
         error: "Not Found",
       });
   });
 
   it("Should throw a forbidden error when the Ministry user does not have the BC Loan Forgiveness role.", async () => {
     // Arrange
-    const student = await saveFakeStudent(
-      db.dataSource,
-      undefined,
-      approvedStudentOptions,
-    );
+    const student = await saveFakeStudent(db.dataSource);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
     await removeJWTUserRoles(appModule, [Role.StudentEditBCLoanForgiveness]);
 

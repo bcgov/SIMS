@@ -222,6 +222,11 @@ export class StudentProfileAPIOutDTO {
    * and Ministry DTOs that share this base class.
    */
   hasFulltimeAccess?: boolean;
+  /**
+   * Indicates if the student has an approved BC Loan Forgiveness application.
+   * Optional because it is only returned for the Ministry.
+   */
+  hasBCLoanForgivenessApproval?: boolean;
 }
 
 export class InstitutionStudentProfileAPIOutDTO extends StudentProfileAPIOutDTO {
@@ -230,10 +235,6 @@ export class InstitutionStudentProfileAPIOutDTO extends StudentProfileAPIOutDTO 
 
 export class AESTStudentProfileAPIOutDTO extends InstitutionStudentProfileAPIOutDTO {
   hasRestriction: boolean;
-  /**
-   * Indicates if the student has an approved BC Loan Forgiveness application.
-   */
-  hasBCLoanForgivenessApproval: boolean;
   identityProviderType: SpecificIdentityProviders;
   legacyProfile?: LegacyStudentProfileAPIOutDTO;
 }

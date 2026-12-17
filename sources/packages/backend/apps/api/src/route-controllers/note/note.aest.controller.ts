@@ -189,18 +189,15 @@ export class NoteAESTController extends BaseController {
    */
   @Roles(Role.StudentEditBCLoanForgiveness)
   @ApiNotFoundResponse({
-    description: "Student not found or not approved for BC Loan Forgiveness.",
+    description: "Student not found.",
   })
   @Get("student/:studentId/bc-loan-forgiveness")
   async getBCLoanForgivenessNotes(
     @Param("studentId", ParseIntPipe) studentId: number,
   ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
-    const hasApproval =
-      await this.bcLoanForgivenessService.hasApproval(studentId);
-    if (!hasApproval) {
-      throw new NotFoundException(
-        "Student not found or not approved for BC Loan Forgiveness.",
-      );
+    const studentExists = await this.studentService.studentExists(studentId);
+    if (!studentExists) {
+      throw new NotFoundException("Student not found.");
     }
     const notes = await this.bcLoanForgivenessService.getNotes(studentId);
     return notes.map((note) => ({
@@ -220,7 +217,7 @@ export class NoteAESTController extends BaseController {
    */
   @Roles(Role.StudentEditBCLoanForgiveness)
   @ApiNotFoundResponse({
-    description: "Student not found or not approved for BC Loan Forgiveness.",
+    description: "Student not found.",
   })
   @Post("student/:studentId/bc-loan-forgiveness")
   async addBCLoanForgivenessNote(
@@ -228,12 +225,9 @@ export class NoteAESTController extends BaseController {
     @Param("studentId", ParseIntPipe) studentId: number,
     @Body() payload: BCLoanForgivenessNoteAPIInDTO,
   ): Promise<PrimaryIdentifierAPIOutDTO> {
-    const hasApproval =
-      await this.bcLoanForgivenessService.hasApproval(studentId);
-    if (!hasApproval) {
-      throw new NotFoundException(
-        "Student not found or not approved for BC Loan Forgiveness.",
-      );
+    const studentExists = await this.studentService.studentExists(studentId);
+    if (!studentExists) {
+      throw new NotFoundException("Student not found.");
     }
     const note = await this.bcLoanForgivenessService.addNote(
       studentId,

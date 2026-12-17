@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, IsNull, Not, Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import { Note, Student } from "@sims/sims-db";
 import { NoteSharedService } from "@sims/services";
 
 /**
- * Manages the BC Loan Forgiveness of a student, including the approval check
- * and the notes, which are kept apart from the general student notes.
+ * Manages the BC Loan Forgiveness notes of a student, which are kept apart
+ * from the general student notes.
  */
 @Injectable()
 export class BCLoanForgivenessService {
@@ -16,20 +16,6 @@ export class BCLoanForgivenessService {
     private readonly studentRepo: Repository<Student>,
     private readonly noteSharedService: NoteSharedService,
   ) {}
-
-  /**
-   * Checks if the student has an approved BC Loan Forgiveness application.
-   * @param studentId student to be verified.
-   * @returns true if the student was found and has an approved BC Loan Forgiveness application, otherwise false.
-   */
-  hasApproval(studentId: number): Promise<boolean> {
-    return this.studentRepo.exists({
-      where: {
-        id: studentId,
-        bcLoanForgivenessFormSubmissionItem: Not(IsNull()),
-      },
-    });
-  }
 
   /**
    * Gets the BC Loan Forgiveness notes of a student, most recent first.
