@@ -16,6 +16,7 @@ import {
   saveFakeStudent,
 } from "@sims/test-utils";
 import { getUserFullName } from "../../../../utilities";
+import { FORM_DEFINITION_NAME } from "../../../form-submission/_tests_/e2e/forms/bc-loan-forgiveness-application-form/form-constants";
 import { addDays, getISODateOnlyString } from "@sims/utilities";
 import {
   FormCategory,
@@ -242,7 +243,7 @@ describe("StudentAESTController(e2e)-getStudentProfile", () => {
     const student = await saveFakeStudent(db.dataSource, { user });
     const formConfig = await db.dynamicFormConfiguration.findOneOrFail({
       select: { id: true },
-      where: { formDefinitionName: "bcloanforgivenessapplication" },
+      where: { formDefinitionName: FORM_DEFINITION_NAME },
     });
     const ministryUser = await db.user.save(createFakeUser());
     const formSubmission = await saveFakeFormSubmissionFromInputTestData(db, {

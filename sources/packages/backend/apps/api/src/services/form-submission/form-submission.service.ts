@@ -323,19 +323,26 @@ export class FormSubmissionService {
   /**
    * Gets the form submission items of a student, each one with the form submission it belongs to.
    * @param studentId student to have the form submission items retrieved.
+   * @param userRoles roles assigned to the user, used to restrict the items to the forms
+   * the user is authorized to see in the form history.
    * @param options filter options.
-   * - `dynamicFormsIDs` dynamic form configuration IDs the consumer is authorized to access.
    * - `formType` form type of the items to be retrieved.
    * @returns form submission items, most recent form submission first and ordered by form type.
    */
   getFormSubmissionItems(
     studentId: number,
-    options: {
-      dynamicFormsIDs: number[];
+    userRoles: Role[],
+    options?: {
       formType?: string;
     },
   ): Promise<FormSubmissionItem[]> {
-    if (!options.dynamicFormsIDs.length) {
+    // Ensure only forms the user has access to are included in the search.
+    const dynamicFormsIDs =
+      this.formSubmissionAuthorizationService.getAuthorizedDynamicFormsIDs(
+        userRoles,
+        FormSubmissionAuthRoles.ViewFormHistoryList,
+      );
+    if (!dynamicFormsIDs.length) {
       // If no forms are authorized, refrain from checking the database.
       return Promise.resolve([]);
     }
@@ -358,9 +365,9 @@ export class FormSubmissionService {
       where: {
         formSubmission: { student: { id: studentId } },
         dynamicFormConfiguration: {
-          id: Any(options.dynamicFormsIDs),
+          id: Any(dynamicFormsIDs),
           // Dynamic form types are not limited to the DynamicFormType enum values.
-          formType: options.formType as DynamicFormType,
+          formType: options?.formType as DynamicFormType,
         },
       },
       order: {

@@ -220,7 +220,7 @@ export class FormSubmissionItemsFilterAPIInDTO {
    */
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @MaxLength(100)
   formType?: string;
 }
 

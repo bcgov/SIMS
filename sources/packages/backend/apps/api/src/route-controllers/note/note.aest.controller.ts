@@ -195,7 +195,13 @@ export class NoteAESTController extends BaseController {
   async getBCLoanForgivenessNotes(
     @Param("studentId", ParseIntPipe) studentId: number,
   ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
-    await this.validateBCLoanForgivenessStudent(studentId);
+    const hasApproval =
+      await this.bcLoanForgivenessService.hasApproval(studentId);
+    if (!hasApproval) {
+      throw new NotFoundException(
+        "Student not found or not approved for BC Loan Forgiveness.",
+      );
+    }
     const notes = await this.bcLoanForgivenessService.getNotes(studentId);
     return notes.map((note) => ({
       id: note.id,
@@ -222,23 +228,6 @@ export class NoteAESTController extends BaseController {
     @Param("studentId", ParseIntPipe) studentId: number,
     @Body() payload: BCLoanForgivenessNoteAPIInDTO,
   ): Promise<PrimaryIdentifierAPIOutDTO> {
-    await this.validateBCLoanForgivenessStudent(studentId);
-    const note = await this.bcLoanForgivenessService.addNote(
-      studentId,
-      payload.description,
-      userToken.userId,
-    );
-    return { id: note.id };
-  }
-
-  /**
-   * Ensures the student exists and has an approved BC Loan Forgiveness application.
-   * @param studentId ID of the student.
-   * @throws NotFoundException when the student is not found or is not approved for BC Loan Forgiveness.
-   */
-  private async validateBCLoanForgivenessStudent(
-    studentId: number,
-  ): Promise<void> {
     const hasApproval =
       await this.bcLoanForgivenessService.hasApproval(studentId);
     if (!hasApproval) {
@@ -246,5 +235,11 @@ export class NoteAESTController extends BaseController {
         "Student not found or not approved for BC Loan Forgiveness.",
       );
     }
+    const note = await this.bcLoanForgivenessService.addNote(
+      studentId,
+      payload.description,
+      userToken.userId,
+    );
+    return { id: note.id };
   }
 }

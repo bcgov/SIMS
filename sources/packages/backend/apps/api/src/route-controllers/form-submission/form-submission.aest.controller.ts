@@ -156,12 +156,8 @@ export class FormSubmissionAESTController extends BaseController {
       );
     const items = await this.formSubmissionService.getFormSubmissionItems(
       studentId,
-      {
-        dynamicFormsIDs: formsUserRoles.getAuthorizedDynamicFormsIDs(
-          FormSubmissionAuthRoles.ViewFormHistoryList,
-        ),
-        formType: query.formType,
-      },
+      userToken.roles,
+      { formType: query.formType },
     );
     return {
       items: items.map((item) => ({

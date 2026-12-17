@@ -28,6 +28,7 @@ import {
   User,
 } from "@sims/sims-db";
 import { Role } from "../../../../auth";
+import { FORM_DEFINITION_NAME } from "../../../form-submission/_tests_/e2e/forms/bc-loan-forgiveness-application-form/form-constants";
 import { getUserFullName } from "../../../../utilities";
 
 describe("NoteAESTController(e2e)-getBCLoanForgivenessNotes", () => {
@@ -50,7 +51,7 @@ describe("NoteAESTController(e2e)-getBCLoanForgivenessNotes", () => {
     // Approved BC Loan Forgiveness form submission item used to approve the students for BC Loan Forgiveness.
     const formConfig = await db.dynamicFormConfiguration.findOneOrFail({
       select: { id: true },
-      where: { formDefinitionName: "bcloanforgivenessapplication" },
+      where: { formDefinitionName: FORM_DEFINITION_NAME },
     });
     const approvedFormSubmission =
       await saveFakeFormSubmissionFromInputTestData(db, {
