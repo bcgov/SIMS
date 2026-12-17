@@ -66,6 +66,13 @@ export interface SaveApplicationAPIInDTO {
   associatedFiles: string[];
 }
 
+/**
+ * Ministry reason for cancelling a student application.
+ */
+export interface CancelStudentApplicationAPIInDTO {
+  noteDescription: string;
+}
+
 export interface ApplicationWithProgramYearAPIOutDTO {
   applicationId: number;
   formName: string;

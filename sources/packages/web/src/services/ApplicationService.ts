@@ -17,6 +17,7 @@ import {
   CreateApplicationAPIInDTO,
   SaveApplicationAPIInDTO,
   AppealApplicationDetailsAPIOutDTO,
+  CancelStudentApplicationAPIInDTO,
 } from "@/services/http/dto";
 
 export class ApplicationService {
@@ -29,6 +30,21 @@ export class ApplicationService {
 
   async cancelStudentApplication(applicationId: number): Promise<void> {
     await ApiClient.Application.cancelStudentApplication(applicationId);
+  }
+
+  /**
+   * Cancels a completed application on behalf of the Ministry.
+   * @param applicationId application ID to cancel.
+   * @param payload reason for the cancellation.
+   */
+  async cancelStudentApplicationByMinistry(
+    applicationId: number,
+    payload: CancelStudentApplicationAPIInDTO,
+  ): Promise<void> {
+    await ApiClient.Application.cancelStudentApplicationByMinistry(
+      applicationId,
+      payload,
+    );
   }
 
   async getApplicationData(

@@ -354,27 +354,34 @@ export class StudentControllerService {
 
   /**
    * Get all the applications that belong to student.
-   * This API will be used by students.
    * @param studentId student id to retrieve the application summary.
    * @param pagination options to execute the pagination.
-   * @param institutionId id of the institution that the student applied to.
+   * @param options additional summary options.
+   * - `institutionId` id of the institution that the student applied to.
+   * - `includeFirstDisbursementDateSent` whether to include the first disbursement sent date.
    * @returns student application list with total count.
    */
   async getStudentApplicationSummary(
     studentId: number,
     pagination: ApplicationPaginationOptionsAPIInDTO,
-    institutionId?: number,
+    options?: {
+      institutionId?: number;
+      includeFirstDisbursementDateSent?: boolean;
+    },
   ): Promise<PaginatedResultsAPIOutDTO<ApplicationSummaryAPIOutDTO>> {
     const [applications, count] =
       await this.applicationService.getAllStudentApplications(
         studentId,
         pagination,
-        institutionId,
+        options?.institutionId,
       );
 
     return {
       results: applications.map((application: Application) =>
-        this.transformToApplicationSummaryDTO(application),
+        this.transformToApplicationSummaryDTO(
+          application,
+          options?.includeFirstDisbursementDateSent,
+        ),
       ),
       count,
     };
@@ -383,10 +390,12 @@ export class StudentControllerService {
   /**
    * Util to transform application entity model to the expected DTO.
    * @param application application to be converted to a DTO.
+   * @param includeFirstDisbursementDateSent whether to include the first disbursement sent date.
    * @returns application DTO in a summary format.
    */
   private readonly transformToApplicationSummaryDTO = (
     application: Application,
+    includeFirstDisbursementDateSent?: boolean,
   ): ApplicationSummaryAPIOutDTO => {
     const offering = application.currentAssessment?.offering;
     return {
@@ -399,6 +408,9 @@ export class StudentControllerService {
       parentApplicationId: application.parentApplication.id,
       submittedDate: application.parentApplication.submittedDate,
       lastSubmittedDate: application.submittedDate,
+      firstDisbursementDateSent: includeFirstDisbursementDateSent
+        ? application.currentAssessment?.disbursementSchedules?.[0]?.dateSent
+        : undefined,
       isChangeRequestAllowedForPY: allowApplicationChangeRequest(
         application.programYear,
       ),

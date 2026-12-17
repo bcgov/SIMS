@@ -345,6 +345,7 @@ export class StudentAESTController extends BaseController {
     return this.studentControllerService.getStudentApplicationSummary(
       studentId,
       pagination,
+      { includeFirstDisbursementDateSent: true },
     );
   }
 

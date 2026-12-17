@@ -190,6 +190,11 @@ export interface ApplicationSummaryAPIOutDTO {
    */
   lastSubmittedDate?: Date;
   /**
+   * Date the first disbursement was sent; null if disbursement
+   * has not been sent yet and omitted if no schedule exists.
+   */
+  firstDisbursementDateSent?: Date | null;
+  /**
    * Indicates if the application is able to use the
    * change request feature. Other conditions may apply.
    */

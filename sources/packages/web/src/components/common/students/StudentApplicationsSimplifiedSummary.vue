@@ -49,11 +49,7 @@
             <status-chip-application :status="item.status" />
           </template>
           <template #[`item.actions`]="{ item }">
-            <v-btn-group
-              variant="text"
-              :direction="isMobile ? 'vertical' : 'horizontal'"
-              :rounded="false"
-            >
+            <div class="d-flex ga-2" :class="{ 'flex-column': isMobile }">
               <v-btn
                 color="primary"
                 variant="outlined"
@@ -61,12 +57,17 @@
                 >View</v-btn
               >
               <v-btn
+                v-if="
+                  allowCancellation &&
+                  item.status === ApplicationStatus.Completed &&
+                  item.firstDisbursementDateSent === null
+                "
                 color="primary"
                 variant="outlined"
-                @click="$emit('goToApplication', item.id)"
+                @click="emitCancel(item.id)"
                 >Cancel</v-btn
               >
-            </v-btn-group>
+            </div>
           </template>
         </v-data-table-server>
       </toggle-content>
@@ -77,6 +78,7 @@
 <script lang="ts">
 import { onMounted, ref, defineComponent } from "vue";
 import {
+  ApplicationStatus,
   DEFAULT_PAGE_LIMIT,
   StudentApplicationFields,
   StudentApplicationsSimplifiedSummaryHeaders,
@@ -101,6 +103,10 @@ export default defineComponent({
     goToApplication: (applicationId: number) => {
       return !!applicationId && applicationId > 0;
     },
+    openConfirmCancel: (
+      applicationId: number,
+      reloadApplications: () => Promise<void>,
+    ) => !!applicationId && typeof reloadApplications === "function",
   },
   props: {
     studentId: {
@@ -108,8 +114,12 @@ export default defineComponent({
       required: false,
       default: undefined,
     },
+    allowCancellation: {
+      type: Boolean,
+      default: false,
+    },
   },
-  setup(props) {
+  setup(props, { emit }) {
     const loading = ref(false);
     const { mobile: isMobile } = useDisplay();
     const { mapOfferingIntensity } = useOffering();
@@ -144,6 +154,10 @@ export default defineComponent({
 
     onMounted(getStudentApplications);
 
+    const emitCancel = (applicationId: number) => {
+      emit("openConfirmCancel", applicationId, getStudentApplications);
+    };
+
     /**
      * Page/Sort event handler.
      * @param event The data table page/sort event.
@@ -176,6 +190,8 @@ export default defineComponent({
       isMobile,
       paginationAndSortEvent,
       mapOfferingIntensity,
+      ApplicationStatus,
+      emitCancel,
     };
   },
 });
