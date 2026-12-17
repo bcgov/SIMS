@@ -85,10 +85,16 @@ export interface ReverseScholasticStandingAPIInDTO {
 }
 
 /**
- * Payload for the Ministry to report a change (scholastic standing)
- * for a student application.
+ * Payload to report a change (scholastic standing) for a student application.
  */
-export interface AESTScholasticStandingAPIInDTO {
+export interface ScholasticStandingAPIInDTO {
   data: ScholasticStandingDataAPIInDTO;
+}
+
+/**
+ * Payload for the Ministry to report a change (scholastic standing)
+ * for a student application, which also requires a note.
+ */
+export interface AESTScholasticStandingAPIInDTO extends ScholasticStandingAPIInDTO {
   note: string;
 }

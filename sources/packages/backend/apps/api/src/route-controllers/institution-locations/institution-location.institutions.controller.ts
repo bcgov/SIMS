@@ -3,7 +3,6 @@ import {
   Body,
   Controller,
   Get,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Patch,
@@ -34,10 +33,8 @@ import { ClientTypeBaseRoute, ApiProcessError } from "../../types";
 import { getUserFullName } from "../../utilities";
 import { getISODateOnlyString, CustomNamedError } from "@sims/utilities";
 import {
-  ActiveApplicationDataAPIOutDTO,
   ActiveApplicationSummaryAPIOutDTO,
   ActiveApplicationSummaryQueryStringAPIInDTO,
-  transformToActiveApplicationDataAPIOutDTO,
 } from "./models/application.dto";
 import BaseController from "../BaseController";
 import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
@@ -213,32 +210,6 @@ export class InstitutionLocationInstitutionsController extends BaseController {
         institutionLocation.data.address,
       ),
     };
-  }
-
-  /**
-   * Get active application details.
-   * @param locationId location id.
-   * @param applicationId application id.
-   * @returns active application Details
-   */
-  @ApiNotFoundResponse({ description: "Application not found." })
-  @HasLocationAccess("locationId")
-  @Get(":locationId/active-application/:applicationId")
-  async getActiveApplication(
-    @Param("locationId", ParseIntPipe) locationId: number,
-    @Param("applicationId", ParseIntPipe) applicationId: number,
-  ): Promise<ActiveApplicationDataAPIOutDTO> {
-    const application = await this.applicationService.getActiveApplication(
-      applicationId,
-      { locationId },
-    );
-    if (!application) {
-      throw new NotFoundException(
-        `Application id ${applicationId} was not found.`,
-      );
-    }
-    const offering = application.currentAssessment.offering;
-    return transformToActiveApplicationDataAPIOutDTO(application, offering);
   }
 
   /**

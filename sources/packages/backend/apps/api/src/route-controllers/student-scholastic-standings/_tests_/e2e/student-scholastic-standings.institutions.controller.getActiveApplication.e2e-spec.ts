@@ -21,7 +21,7 @@ import {
   getUserFullName,
 } from "../../../../utilities";
 
-describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", () => {
+describe("ScholasticStandingInstitutionsController(e2e)-getActiveApplication", () => {
   let app: INestApplication;
   let db: E2EDataSources;
   let collegeFLocation: InstitutionLocation;
@@ -65,7 +65,10 @@ describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", 
       { applicationStatus: ApplicationStatus.Completed },
     );
     const offering = application.currentAssessment.offering;
-    const endpoint = getEndpoint(collegeFLocation.id, application.id);
+    const endpoint = getEndpoint({
+      locationId: collegeFLocation.id,
+      applicationId: application.id,
+    });
     const token = await getInstitutionToken(InstitutionTokenTypes.CollegeFUser);
 
     // Act/Assert
@@ -106,7 +109,10 @@ describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", 
       { institutionLocation: collegeFOtherLocation },
       { applicationStatus: ApplicationStatus.Completed },
     );
-    const endpoint = getEndpoint(collegeFLocation.id, application.id);
+    const endpoint = getEndpoint({
+      locationId: collegeFLocation.id,
+      applicationId: application.id,
+    });
     const token = await getInstitutionToken(InstitutionTokenTypes.CollegeFUser);
 
     // Act/Assert
@@ -128,7 +134,10 @@ describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", 
       { institutionLocation: collegeFLocation },
       { applicationStatus: ApplicationStatus.Enrolment },
     );
-    const endpoint = getEndpoint(collegeFLocation.id, application.id);
+    const endpoint = getEndpoint({
+      locationId: collegeFLocation.id,
+      applicationId: application.id,
+    });
     const token = await getInstitutionToken(InstitutionTokenTypes.CollegeFUser);
 
     // Act/Assert
@@ -145,7 +154,10 @@ describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", 
 
   it("Should throw forbidden exception when the user does not have access to the requested location.", async () => {
     // Arrange
-    const endpoint = getEndpoint(collegeFLocation.id, 99999999);
+    const endpoint = getEndpoint({
+      locationId: collegeFLocation.id,
+      applicationId: 99999999,
+    });
     const token = await getInstitutionToken(InstitutionTokenTypes.CollegeDUser);
 
     // Act/Assert
@@ -167,10 +179,14 @@ describe("InstitutionLocationInstitutionsController(e2e)-getActiveApplication", 
 
 /**
  * Get the endpoint to retrieve the active application details.
- * @param locationId location id.
- * @param applicationId application id.
+ * @param options endpoint options.
+ * - `locationId` location id.
+ * - `applicationId` application id.
  * @returns endpoint.
  */
-function getEndpoint(locationId: number, applicationId: number): string {
-  return `/institutions/location/${locationId}/active-application/${applicationId}`;
+function getEndpoint(options: {
+  locationId: number;
+  applicationId: number;
+}): string {
+  return `/institutions/scholastic-standing/location/${options.locationId}/application/${options.applicationId}`;
 }

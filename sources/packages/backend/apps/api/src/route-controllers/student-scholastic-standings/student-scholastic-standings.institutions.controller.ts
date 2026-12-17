@@ -54,6 +54,7 @@ import {
 } from "../../utilities";
 import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
 import { InstitutionUserTypes } from "../../auth";
+import { ActiveApplicationDataAPIOutDTO } from "../institution-locations/models/application.dto";
 
 /**
  * Scholastic standing controller for institutions Client.
@@ -71,6 +72,25 @@ export class ScholasticStandingInstitutionsController extends BaseController {
   }
 
   /**
+   * Get the active application details required to report a scholastic standing change.
+   * @param locationId location id to check whether the requested user and the requested application has the permission to this location.
+   * @param applicationId application id.
+   * @returns active application details.
+   */
+  @ApiNotFoundResponse({ description: "Application not found." })
+  @HasLocationAccess("locationId")
+  @Get("location/:locationId/application/:applicationId")
+  async getActiveApplication(
+    @Param("locationId", ParseIntPipe) locationId: number,
+    @Param("applicationId", ParseIntPipe) applicationId: number,
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    return this.scholasticStandingControllerService.getActiveApplication(
+      applicationId,
+      { locationId },
+    );
+  }
+
+  /**
    * Save scholastic standing and create new assessment.
    * @param locationId location id to check whether the requested user and the requested application has the permission to this location.
    * @param applicationId application id.
@@ -80,9 +100,9 @@ export class ScholasticStandingInstitutionsController extends BaseController {
   @ApiBadRequestResponse({ description: "Invalid form data." })
   @ApiUnprocessableEntityResponse({
     description:
-      "Application not found or invalid application or invalid" +
-      " application status or another assessment already in progress or" +
-      " number of unsuccessful weeks cannot exceed the number of offering weeks.",
+      "Application not found or invalid current assessment or offering or application status," +
+      " or application is archived and no longer eligible to request changes," +
+      " or number of unsuccessful weeks cannot exceed the number of offering weeks.",
   })
   @HasLocationAccess("locationId", [InstitutionUserTypes.user])
   @Post("location/:locationId/application/:applicationId")

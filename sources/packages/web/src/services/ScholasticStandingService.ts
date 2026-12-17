@@ -5,7 +5,7 @@ import {
   AESTScholasticStandingAPIInDTO,
   ApplicationBulkWithdrawalValidationResultAPIOutDTO,
   ReverseScholasticStandingAPIInDTO,
-  ScholasticStandingDataAPIInDTO,
+  ScholasticStandingAPIInDTO,
   ScholasticStandingDetailsAPIOutDTO,
   ScholasticStandingSubmittedDetailsAPIOutDTO,
   ScholasticStandingSummaryDetailsAPIOutDTO,
@@ -88,36 +88,21 @@ export class ScholasticStandingService {
   }
 
   /**
-   * Save scholastic standing and create new assessment.
+   * Get the active application details required to report a change (scholastic standing).
    * @param applicationId application id.
-   * @param locationId location id.
-   * @param payload scholasticStanding payload.
-   */
-  async saveScholasticStanding(
-    applicationId: number,
-    locationId: number,
-    payload: ScholasticStandingDataAPIInDTO,
-  ): Promise<void> {
-    await ApiClient.ScholasticStandingApi.saveScholasticStanding(
-      applicationId,
-      locationId,
-      payload,
-    );
-  }
-
-  /**
-   * Get the active application details required for the Ministry
-   * to report a change (scholastic standing).
-   * @param applicationId application id.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
    * @returns active application data with formatted dates to be displayed in the UI.
    */
-  async getApplicationForReportAChange(
+  async getActiveApplication(
     applicationId: number,
+    options?: { locationId?: number },
   ): Promise<ActiveApplicationDataAPIOutDTO> {
     const { dateOnlyLongString } = useFormatters();
     const applicationDetails =
-      await ApiClient.ScholasticStandingApi.getApplicationForReportAChange(
+      await ApiClient.ScholasticStandingApi.getActiveApplication(
         applicationId,
+        options,
       );
     return {
       ...applicationDetails,
@@ -138,18 +123,22 @@ export class ScholasticStandingService {
   }
 
   /**
-   * Save a scholastic standing reported by the Ministry, creating a new
-   * assessment and a student note with the reason for the change.
+   * Save scholastic standing and create new assessment.
    * @param applicationId application id.
-   * @param payload scholastic standing data and the note for the change.
+   * @param payload scholastic standing payload. For the Ministry, it also
+   * includes the note with the reason for the change.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
    */
-  async reportScholasticStandingChange(
+  async saveScholasticStanding(
     applicationId: number,
-    payload: AESTScholasticStandingAPIInDTO,
+    payload: ScholasticStandingAPIInDTO | AESTScholasticStandingAPIInDTO,
+    options?: { locationId?: number },
   ): Promise<void> {
-    await ApiClient.ScholasticStandingApi.reportScholasticStandingChange(
+    await ApiClient.ScholasticStandingApi.saveScholasticStanding(
       applicationId,
       payload,
+      options,
     );
   }
 

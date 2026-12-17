@@ -113,9 +113,9 @@ export class ScholasticStandingAESTController extends BaseController {
   @ApiBadRequestResponse({ description: "Invalid form data." })
   @ApiUnprocessableEntityResponse({
     description:
-      "Application not found or invalid application or invalid" +
-      " application status or another assessment already in progress or" +
-      " number of unsuccessful weeks cannot exceed the number of offering weeks.",
+      "Application not found or invalid current assessment or offering or application status," +
+      " or application is archived and no longer eligible to request changes," +
+      " or number of unsuccessful weeks cannot exceed the number of offering weeks.",
   })
   async saveScholasticStanding(
     @Param("applicationId", ParseIntPipe) applicationId: number,

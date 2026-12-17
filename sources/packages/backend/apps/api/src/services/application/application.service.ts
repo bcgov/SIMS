@@ -1869,7 +1869,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
       .andWhere("application.applicationStatus = :applicationStatus", {
         applicationStatus: ApplicationStatus.Completed,
       });
-    if (options?.locationId) {
+    if (options?.locationId !== undefined) {
       query.andWhere("location.id = :locationId", {
         locationId: options.locationId,
       });
