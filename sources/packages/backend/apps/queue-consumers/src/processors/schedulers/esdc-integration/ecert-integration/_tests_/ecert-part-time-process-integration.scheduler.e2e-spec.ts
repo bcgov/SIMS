@@ -479,7 +479,7 @@ describe(
       expect(recordParsed.recordType).toBe("02");
       expect(recordParsed.hasUser(student.user)).toBe(true);
       expect(recordParsed.gender).toBe("X");
-      expect(recordParsed.disbursementAmount).toBe("000123500");
+      expect(recordParsed.disbursementAmount).toBe(123500);
       expect(recordParsed.maritalStatus).toBe("MA");
       // TODO include other fields as needed.
 
@@ -611,7 +611,7 @@ describe(
       const [, record, footer] = uploadedFile.fileLines;
       const recordParsed = new PartTimeCertRecordParser(record);
       // Sum of the Canada loans (CSLP) effective amounts, including 2 decimals.
-      expect(recordParsed.disbursementAmount).toBe("000250000");
+      expect(recordParsed.disbursementAmount).toBe(250000);
       // Footer total amount disbursed, including 2 decimals.
       expect(footer.substring(17, 26)).toBe("000250000");
       // Sum of CSPT, CSGP, CSGD, and BCSG effective amounts.

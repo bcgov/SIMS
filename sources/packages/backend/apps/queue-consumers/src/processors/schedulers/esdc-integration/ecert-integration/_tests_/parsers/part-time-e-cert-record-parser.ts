@@ -40,8 +40,8 @@ export class PartTimeCertRecordParser extends ECertRecordParser {
    * Disbursement amount.
    * This field includes 2 decimals in the file.
    */
-  get disbursementAmount(): string {
-    return this.record.substring(457, 466);
+  get disbursementAmount(): number {
+    return +this.record.substring(457, 466);
   }
 
   /**
