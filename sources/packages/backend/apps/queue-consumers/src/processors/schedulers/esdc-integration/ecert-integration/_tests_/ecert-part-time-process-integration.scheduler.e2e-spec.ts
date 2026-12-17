@@ -496,6 +496,135 @@ describe(
       expect(scheduleIsSent).toBe(true);
     });
 
+    it("Should generate the e-Cert record using the awards effective amounts instead of the awards value amounts when the effective amounts differ from the value amounts.", async () => {
+      // Arrange
+      // Student with valid SIN.
+      const student = await saveFakeStudent(db.dataSource);
+      // Valid MSFAA Number.
+      const msfaaNumber = await db.msfaaNumber.save(
+        createFakeMSFAANumber(
+          { student },
+          {
+            msfaaState: MSFAAStates.Signed,
+            msfaaInitialValues: { offeringIntensity: OFFERING_INTENSITY },
+          },
+        ),
+      );
+      // Awards with previously disbursed amounts subtracted to ensure the
+      // effective amounts will be different than the value amounts.
+      const application = await saveFakeApplicationDisbursements(
+        db.dataSource,
+        {
+          student,
+          msfaaNumber,
+          firstDisbursementValues: [
+            // Effective amount expected: 2500.
+            createFakeDisbursementValue(
+              DisbursementValueType.CanadaLoan,
+              "CSLP",
+              3000,
+              { disbursedAmountSubtracted: 500 },
+            ),
+            // Effective amount expected: 800.
+            createFakeDisbursementValue(
+              DisbursementValueType.CanadaGrant,
+              "CSPT",
+              1000,
+              { disbursedAmountSubtracted: 200 },
+            ),
+            // Effective amount expected: 750.
+            createFakeDisbursementValue(
+              DisbursementValueType.CanadaGrant,
+              "CSGP",
+              900,
+              { disbursedAmountSubtracted: 150 },
+            ),
+            // Effective amount expected: 600.
+            createFakeDisbursementValue(
+              DisbursementValueType.CanadaGrant,
+              "CSGD",
+              700,
+              { disbursedAmountSubtracted: 100 },
+            ),
+            // Effective amount expected: 400.
+            createFakeDisbursementValue(
+              DisbursementValueType.BCGrant,
+              "BCAG",
+              500,
+              { disbursedAmountSubtracted: 100 },
+            ),
+            // Effective amount expected: 300.
+            createFakeDisbursementValue(
+              DisbursementValueType.BCGrant,
+              "SBSD",
+              300,
+            ),
+          ],
+        },
+        {
+          offeringIntensity: OFFERING_INTENSITY,
+          applicationStatus: ApplicationStatus.Completed,
+          currentAssessmentInitialValues: {
+            assessmentData: { weeks: 5 } as Assessment,
+            assessmentDate: new Date(),
+          },
+          firstDisbursementInitialValues: {
+            coeStatus: COEStatus.completed,
+            coeUpdatedAt: new Date(),
+            tuitionRemittanceRequestedAmount: 0,
+          },
+        },
+      );
+
+      // Queued job.
+      const { job } = mockBullMQJob<void>();
+
+      // Act
+      const result = await processor.process(job);
+
+      // Assert
+      const uploadedFile = getUploadedFile(sftpClientMock);
+      const uploadedFileName = getUploadedFileName();
+      expect(result).toStrictEqual([
+        `Generated file: ${uploadedFileName}`,
+        "Uploaded records: 1",
+      ]);
+      // Assert the effective amounts calculated and persisted are different than the value amounts.
+      const [firstSchedule] =
+        application.currentAssessment.disbursementSchedules;
+      const awards = await db.disbursementValue.find({
+        select: { valueCode: true, valueAmount: true, effectiveAmount: true },
+        where: { disbursementSchedule: { id: firstSchedule.id } },
+        order: { valueCode: "ASC" },
+      });
+      expect(awards).toEqual([
+        { valueCode: "BCAG", valueAmount: 500, effectiveAmount: 400 },
+        // BC total grant is the sum of the BC grants effective amounts.
+        { valueCode: "BCSG", valueAmount: 700, effectiveAmount: 700 },
+        { valueCode: "CSGD", valueAmount: 700, effectiveAmount: 600 },
+        { valueCode: "CSGP", valueAmount: 900, effectiveAmount: 750 },
+        { valueCode: "CSLP", valueAmount: 3000, effectiveAmount: 2500 },
+        { valueCode: "CSPT", valueAmount: 1000, effectiveAmount: 800 },
+        { valueCode: "SBSD", valueAmount: 300, effectiveAmount: 300 },
+      ]);
+      // Assert the e-Cert record values are based on the effective amounts.
+      const [, record, footer] = uploadedFile.fileLines;
+      const recordParsed = new PartTimeCertRecordParser(record);
+      // Sum of the Canada loans (CSLP) effective amounts, including 2 decimals.
+      expect(recordParsed.disbursementAmount).toBe("000250000");
+      // Footer total amount disbursed, including 2 decimals.
+      expect(footer.substring(17, 26)).toBe("000250000");
+      // Sum of CSPT, CSGP, CSGD, and BCSG effective amounts.
+      expect(recordParsed.totalCanadaAndProvincialGrantsAmount).toBe(2850);
+      // Individual Canada grants.
+      expect(recordParsed.csptAmount).toBe(800);
+      expect(recordParsed.csgpAmount).toBe(750);
+      expect(recordParsed.csgdAmount).toBe(600);
+      // BC total grants (BCSG) effective amount.
+      expect(recordParsed.totalBCGrantAmount).toBe(700);
+      expect(recordParsed.schoolAmount).toBe(0);
+    });
+
     it("Should generate an e-cert file with only header and footer when there is no disbursement to be sent.", async () => {
       // Queued job.
       const { job } = mockBullMQJob<void>();

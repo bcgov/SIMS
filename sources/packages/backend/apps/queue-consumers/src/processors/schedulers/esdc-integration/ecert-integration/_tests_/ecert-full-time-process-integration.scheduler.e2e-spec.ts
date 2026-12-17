@@ -363,19 +363,14 @@ describe(
         order: { valueCode: "ASC" },
       });
       expect(awards).toEqual([
-        // Canada loan
-        { valueCode: "CSLF", valueAmount: 5000, effectiveAmount: 4000 },
-        // Canada grants (CSGP, CSGD). Expected to be listed in e-Cert.
-        { valueCode: "CSGP", valueAmount: 2000, effectiveAmount: 1750 },
-        { valueCode: "CSGD", valueAmount: 1500, effectiveAmount: 1200 },
-        // BC loan
-        { valueCode: "BCSL", valueAmount: 4000, effectiveAmount: 3500 },
-        // BC grants (BCAG, BGPD). Not expected to be listed in e-Cert.
         { valueCode: "BCAG", valueAmount: 1000, effectiveAmount: 600 },
-        { valueCode: "BGPD", valueAmount: 800, effectiveAmount: 800 },
         // BC total grant is the sum of the BC grants effective amounts.
-        // This is only BC grant added to e-Cert.
         { valueCode: "BCSG", valueAmount: 1400, effectiveAmount: 1400 },
+        { valueCode: "BCSL", valueAmount: 4000, effectiveAmount: 3500 },
+        { valueCode: "BGPD", valueAmount: 800, effectiveAmount: 800 },
+        { valueCode: "CSGD", valueAmount: 1500, effectiveAmount: 1200 },
+        { valueCode: "CSGP", valueAmount: 2000, effectiveAmount: 1750 },
+        { valueCode: "CSLF", valueAmount: 5000, effectiveAmount: 4000 },
       ]);
       // Assert the e-Cert record values are based on the effective amounts.
       const [, record] = uploadedFile.fileLines;
