@@ -54,7 +54,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const snackBar = useSnackBar();
-const createNoteModal = ref({} as ModalDialog<UserNoteModal<unknown> | false>);
+const createNoteModal = ref({} as ModalDialog<UserNoteModal<unknown>>);
 const notes = ref<BCLoanForgivenessNoteAPIOutDTO[]>([]);
 const loadingNotes = ref(false);
 
