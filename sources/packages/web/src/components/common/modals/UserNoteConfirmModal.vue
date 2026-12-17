@@ -12,7 +12,7 @@
           :label="notesLabel"
           variant="outlined"
           hide-details="auto"
-          v-model="note"
+          v-model.trim="note"
           :rules="[(v) => checkNotesLengthRule(v, notesLabel)]"
           required
         />

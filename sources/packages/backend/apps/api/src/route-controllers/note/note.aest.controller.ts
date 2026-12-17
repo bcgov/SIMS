@@ -9,15 +9,22 @@ import {
   NotFoundException,
   ForbiddenException,
 } from "@nestjs/common";
-import { StudentService, InstitutionService } from "../../services";
+import {
+  StudentService,
+  InstitutionService,
+  BCLoanForgivenessService,
+} from "../../services";
 import BaseController from "../BaseController";
 import { AuthorizedParties } from "../../auth/authorized-parties.enum";
 import { UserGroups } from "../../auth/user-groups.enum";
+import { getUserFullName } from "../../utilities";
 import {
   NoteAPIOutDTO,
   NoteAPIInDTO,
   transformToNoteDTO,
   NoteAPIQueryStringAPIInDTO,
+  BCLoanForgivenessNoteAPIInDTO,
+  BCLoanForgivenessNoteAPIOutDTO,
 } from "./models/note.dto";
 import {
   AllowAuthorizedParty,
@@ -49,6 +56,7 @@ export class NoteAESTController extends BaseController {
   constructor(
     private readonly studentService: StudentService,
     private readonly institutionService: InstitutionService,
+    private readonly bcLoanForgivenessService: BCLoanForgivenessService,
   ) {
     super();
   }
@@ -171,5 +179,61 @@ export class NoteAESTController extends BaseController {
       }
       throw error;
     }
+  }
+
+  /**
+   * Gets the BC Loan Forgiveness notes of a student, most recent first.
+   * These notes are not part of the general student notes.
+   * @param studentId ID of the student.
+   * @returns BC Loan Forgiveness notes.
+   */
+  @Roles(Role.StudentEditBCLoanForgiveness)
+  @ApiNotFoundResponse({
+    description: "Student not found.",
+  })
+  @Get("student/:studentId/bc-loan-forgiveness")
+  async getBCLoanForgivenessNotes(
+    @Param("studentId", ParseIntPipe) studentId: number,
+  ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
+    const studentExists = await this.studentService.studentExists(studentId);
+    if (!studentExists) {
+      throw new NotFoundException("Student not found.");
+    }
+    const notes = await this.bcLoanForgivenessService.getNotes(studentId);
+    return notes.map((note) => ({
+      id: note.id,
+      description: note.description,
+      createdBy: getUserFullName(note.creator),
+      createdAt: note.createdAt,
+    }));
+  }
+
+  /**
+   * Adds a BC Loan Forgiveness note to a student.
+   * These notes are not part of the general student notes.
+   * @param studentId ID of the student.
+   * @param payload note to be created.
+   * @returns created note ID.
+   */
+  @Roles(Role.StudentEditBCLoanForgiveness)
+  @ApiNotFoundResponse({
+    description: "Student not found.",
+  })
+  @Post("student/:studentId/bc-loan-forgiveness")
+  async addBCLoanForgivenessNote(
+    @UserToken() userToken: IUserToken,
+    @Param("studentId", ParseIntPipe) studentId: number,
+    @Body() payload: BCLoanForgivenessNoteAPIInDTO,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    const studentExists = await this.studentService.studentExists(studentId);
+    if (!studentExists) {
+      throw new NotFoundException("Student not found.");
+    }
+    const note = await this.bcLoanForgivenessService.addNote(
+      studentId,
+      payload.description,
+      userToken.userId,
+    );
+    return { id: note.id };
   }
 }

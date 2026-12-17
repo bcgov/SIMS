@@ -14,6 +14,8 @@ import {
 } from ".";
 import { ColumnNames, TableNames } from "../constant";
 
+export const FORM_TYPE_MAX_LENGTH = 100;
+
 /**
  * Dynamic form configurations based on form type.
  */
@@ -33,6 +35,7 @@ export class DynamicFormConfiguration extends BaseModel {
   @Column({
     name: "form_type",
     type: "varchar",
+    length: FORM_TYPE_MAX_LENGTH,
   })
   formType: DynamicFormType;
 

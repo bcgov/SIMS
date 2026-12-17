@@ -251,6 +251,7 @@ export class StudentControllerService {
   > {
     const student = await this.studentService.getStudentById(studentId, {
       includeLegacy: !!options?.withAdditionalSpecificData,
+      includeBCLoanForgivenessForm: !!options?.withAdditionalSpecificData,
     });
     if (!student) {
       throw new NotFoundException("Student not found.");
@@ -270,6 +271,12 @@ export class StudentControllerService {
       disabilityStatus: student.disabilityStatus,
       modifiedIndependentStatus: student.modifiedIndependentStatus,
       validSin: student.sinValidation.isValidSIN,
+      // The approval is loaded only for the Ministry, otherwise it is undefined.
+      // When loaded, it is null for a student that is not approved.
+      hasBCLoanForgivenessApproval:
+        student.bcLoanForgivenessFormSubmissionItem === undefined
+          ? undefined
+          : !!student.bcLoanForgivenessFormSubmissionItem,
     };
     // Optionally load specific data for the Ministry.
     let legacyProfile: LegacyStudentProfileAPIOutDTO;

@@ -32,6 +32,25 @@ export class NoteAPIOutDTO {
 }
 
 /**
+ * Note to be created for the BC Loan Forgiveness of a student.
+ */
+export class BCLoanForgivenessNoteAPIInDTO {
+  @IsNotEmpty()
+  @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
+  description: string;
+}
+
+/**
+ * Note created for the BC Loan Forgiveness of a student.
+ */
+export class BCLoanForgivenessNoteAPIOutDTO {
+  id: number;
+  description: string;
+  createdBy: string;
+  createdAt: Date;
+}
+
+/**
  * Util to transform note entity model to DTO.
  * @param note
  * @returns notes

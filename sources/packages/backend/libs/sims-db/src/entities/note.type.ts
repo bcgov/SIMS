@@ -38,4 +38,8 @@ export enum NoteType {
    * Note type System.
    */
   System = "System Actions",
+  /**
+   * Notes related to the BC Loan Forgiveness of a student.
+   */
+  BCLoanForgiveness = "BC Loan Forgiveness",
 }

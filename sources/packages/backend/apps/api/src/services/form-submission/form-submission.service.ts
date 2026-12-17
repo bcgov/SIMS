@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  Any,
   Brackets,
   EntityManager,
   FindOptionsWhere,
@@ -8,8 +9,10 @@ import {
   Repository,
 } from "typeorm";
 import {
+  DynamicFormType,
   FormCategory,
   FormSubmission,
+  FormSubmissionItem,
   FormSubmissionStatus,
   getUserFullNameLikeSearch,
   ModifiedIndependentStatus,
@@ -43,6 +46,8 @@ export class FormSubmissionService {
   constructor(
     @InjectRepository(FormSubmission)
     private readonly formSubmissionRepo: Repository<FormSubmission>,
+    @InjectRepository(FormSubmissionItem)
+    private readonly formSubmissionItemRepo: Repository<FormSubmissionItem>,
     private readonly formSubmissionAuthorizationService: FormSubmissionAuthorizationService,
     private readonly studentService: StudentService,
   ) {}
@@ -312,6 +317,64 @@ export class FormSubmissionService {
             : undefined,
         },
       },
+    });
+  }
+
+  /**
+   * Gets the form submission items of a student, each one with the form submission it belongs to.
+   * @param studentId student to have the form submission items retrieved.
+   * @param userRoles roles assigned to the user, used to restrict the items to the forms
+   * the user is authorized to see in the form history.
+   * @param options filter options.
+   * - `formType` form type of the items to be retrieved.
+   * @returns form submission items, most recent form submission first and ordered by form type.
+   */
+  getFormSubmissionItems(
+    studentId: number,
+    userRoles: Role[],
+    options?: {
+      formType?: string;
+    },
+  ): Promise<FormSubmissionItem[]> {
+    // Ensure only forms the user has access to are included in the search.
+    const dynamicFormsIDs =
+      this.formSubmissionAuthorizationService.getAuthorizedDynamicFormsIDs(
+        userRoles,
+        FormSubmissionAuthRoles.ViewFormHistoryList,
+      );
+    if (!dynamicFormsIDs.length) {
+      // If no forms are authorized, refrain from checking the database.
+      return Promise.resolve([]);
+    }
+    return this.formSubmissionItemRepo.find({
+      select: {
+        id: true,
+        formSubmission: {
+          id: true,
+          submissionStatus: true,
+          assessedDate: true,
+        },
+        dynamicFormConfiguration: { id: true, formType: true },
+        currentDecision: { decisionStatus: true },
+      },
+      relations: {
+        formSubmission: true,
+        dynamicFormConfiguration: true,
+        currentDecision: true,
+      },
+      where: {
+        formSubmission: { student: { id: studentId } },
+        dynamicFormConfiguration: {
+          id: Any(dynamicFormsIDs),
+          // Dynamic form types are not limited to the DynamicFormType enum values.
+          formType: options?.formType as DynamicFormType,
+        },
+      },
+      order: {
+        formSubmission: { submittedDate: "DESC" },
+        dynamicFormConfiguration: { formType: "ASC" },
+      },
+      loadEagerRelations: false,
     });
   }
 

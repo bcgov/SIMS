@@ -45,6 +45,8 @@ export function createFakeStudent(
     options?.initialValue?.disabilityStatus ?? DisabilityStatus.NotRequested;
   student.modifiedIndependentStatus =
     options?.initialValue?.modifiedIndependentStatus;
+  student.bcLoanForgivenessFormSubmissionItem =
+    options?.initialValue?.bcLoanForgivenessFormSubmissionItem;
   return student;
 }
 
