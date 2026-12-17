@@ -1,4 +1,5 @@
 import {
+  FORM_TYPE_MAX_LENGTH,
   FormCategory,
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
@@ -220,7 +221,7 @@ export class FormSubmissionItemsFilterAPIInDTO {
    */
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(FORM_TYPE_MAX_LENGTH)
   formType?: string;
 }
 
