@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS sims.bc_loan_forgiveness_notes (
+CREATE TABLE sims.bc_loan_forgiveness_notes (
     id SERIAL PRIMARY KEY,
     student_id INT NOT NULL REFERENCES sims.students(id),
     note_id INT NOT NULL REFERENCES sims.notes(id)

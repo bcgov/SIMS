@@ -20,7 +20,19 @@
         </toggle-content>
       </v-skeleton-loader>
     </content-group>
-    <CreateBCLoanForgivenessNoteModal ref="createNoteModal" />
+    <user-note-confirm-modal
+      ref="createNoteModal"
+      title="Create new note"
+      notes-label="Note"
+      ok-label="Add note"
+      cancel-label="Cancel"
+    >
+      <template #content>
+        <p>
+          Add a note with relevant decisions or actions taken for this student.
+        </p>
+      </template>
+    </user-note-confirm-modal>
   </body-header-container>
 </template>
 
@@ -31,7 +43,9 @@ import type { ModalDialog } from "@/composables";
 import type { BCLoanForgivenessNoteAPIOutDTO } from "@/services/http/dto";
 import { NoteService } from "@/services/NoteService";
 import NoteItem from "@/components/common/notes/NoteItem.vue";
-import CreateBCLoanForgivenessNoteModal from "@/components/aest/students/modals/CreateBCLoanForgivenessNoteModal.vue";
+import UserNoteConfirmModal, {
+  UserNoteModal,
+} from "@/components/common/modals/UserNoteConfirmModal.vue";
 
 interface Props {
   studentId: number;
@@ -40,7 +54,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const snackBar = useSnackBar();
-const createNoteModal = ref({} as ModalDialog<string | false>);
+const createNoteModal = ref({} as ModalDialog<UserNoteModal<unknown> | false>);
 const notes = ref<BCLoanForgivenessNoteAPIOutDTO[]>([]);
 const loadingNotes = ref(false);
 
@@ -65,14 +79,16 @@ const loadNotes = async (): Promise<void> => {
 
 /**
  * Saves the BC Loan Forgiveness note.
- * @param description note to be saved.
+ * @param userNoteModalResult note to be saved.
  * @returns true if the note was saved and the modal can be closed,
  * otherwise keeps the modal open to preserve the note.
  */
-const saveNote = async (description: string | false): Promise<boolean> => {
+const saveNote = async (
+  userNoteModalResult: UserNoteModal<unknown>,
+): Promise<boolean> => {
   try {
     await NoteService.shared.addBCLoanForgivenessNote(props.studentId, {
-      description: description as string,
+      description: userNoteModalResult.note,
     });
     return true;
   } catch {
@@ -86,11 +102,8 @@ const saveNote = async (description: string | false): Promise<boolean> => {
  * once it is saved, reloads the notes.
  */
 const addNewNote = async (): Promise<void> => {
-  const description = await createNoteModal.value.showModal(
-    undefined,
-    saveNote,
-  );
-  if (!description) {
+  const result = await createNoteModal.value.showModal(undefined, saveNote);
+  if (!result) {
     return;
   }
   snackBar.success("The note has been added.");

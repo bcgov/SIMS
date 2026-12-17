@@ -35,7 +35,7 @@
             <v-btn
               color="primary"
               :disabled="!item.canViewFormSubmittedData"
-              @click="emit('goToSubmission', item.formSubmissionId)"
+              :to="formSubmissionRoute(item.formSubmissionId)"
               >View</v-btn
             >
           </template>
@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { ref, watchEffect } from "vue";
 import { useDisplay } from "vuetify";
+import type { RouteLocationRaw } from "vue-router";
 import { useFormatters, useSnackBar } from "@/composables";
 import {
   DEFAULT_PAGE_LIMIT,
@@ -61,12 +62,14 @@ import StatusChipFormSubmissionDecision from "@/components/generic/StatusChipFor
 interface Props {
   studentId: number;
   formType: string;
+  /**
+   * Gets the route to open a form submission. It's custom per call because
+   * the back navigation needs to return to the correct student view.
+   */
+  formSubmissionRoute: (formSubmissionId: number) => RouteLocationRaw;
 }
 
 const props = defineProps<Props>();
-const emit = defineEmits<{
-  goToSubmission: [formSubmissionId: number];
-}>();
 
 const { mobile: isMobile } = useDisplay();
 const snackBar = useSnackBar();

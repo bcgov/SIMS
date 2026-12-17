@@ -24,14 +24,14 @@
     <form-submission-item-history-table
       :student-id="studentId"
       :form-type="DynamicFormType.BCLoanForgivenessApplication"
-      @go-to-submission="goToSubmission"
+      :form-submission-route="formSubmissionRoute"
     />
-    <BCLoanForgivenessNotes :student-id="studentId" />
+    <b-c-loan-forgiveness-notes :student-id="studentId" />
   </tab-container>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from "vue-router";
+import type { RouteLocationRaw } from "vue-router";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { DynamicFormType } from "@/types";
 import FormSubmissionItemHistoryTable from "@/components/form-submissions/FormSubmissionItemHistoryTable.vue";
@@ -43,17 +43,14 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const router = useRouter();
-
 /**
- * Opens the form submission, keeping the student as the return target.
+ * Gets the route to open the form submission, keeping the student as the return target.
  * @param formSubmissionId form submission to be opened.
+ * @returns route to the form submission.
  */
-const goToSubmission = async (formSubmissionId: number): Promise<void> => {
-  await router.push({
-    name: AESTRoutesConst.FORM_SUBMISSION_APPROVAL_FROM_BC_LOAN_FORGIVENESS,
-    params: { formSubmissionId },
-    query: { studentId: props.studentId },
-  });
-};
+const formSubmissionRoute = (formSubmissionId: number): RouteLocationRaw => ({
+  name: AESTRoutesConst.FORM_SUBMISSION_APPROVAL_FROM_BC_LOAN_FORGIVENESS,
+  params: { formSubmissionId },
+  query: { studentId: props.studentId },
+});
 </script>
