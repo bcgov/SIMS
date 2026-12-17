@@ -14,7 +14,13 @@ import {
 import { ApplicationService, APPLICATION_NOT_FOUND } from "../../services";
 import { AuthorizedParties } from "../../auth/authorized-parties.enum";
 import { UserGroups } from "../../auth/user-groups.enum";
-import { AllowAuthorizedParty, Groups, UserToken } from "../../auth/decorators";
+import {
+  AllowAuthorizedParty,
+  Groups,
+  Roles,
+  UserToken,
+} from "../../auth/decorators";
+import { Role } from "../../auth";
 import { IUserToken } from "../../auth/userToken.interface";
 import { ClientTypeBaseRoute } from "../../types";
 import { CustomNamedError } from "@sims/utilities";
@@ -37,6 +43,7 @@ export class ApplicationMinistryController extends BaseController {
    * @param userToken Authenticated ministry user.
    */
   @Patch(":applicationId/cancel")
+  @Roles(Role.AESTCancelApplication)
   @ApiNotFoundResponse({
     description:
       "Application not found or it is not in the correct state to be cancelled.",

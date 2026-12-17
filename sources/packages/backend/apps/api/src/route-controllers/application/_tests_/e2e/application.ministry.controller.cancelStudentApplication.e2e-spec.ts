@@ -294,6 +294,18 @@ describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
       });
   });
 
+  it(`Should throw HTTP Forbidden error (${HttpStatus.FORBIDDEN}) for a ministry user when trying to cancel an application without the cancel application role.`, async () => {
+    // Act/Assert
+    await request(app.getHttpServer())
+      .patch(getEndpoint(1))
+      .send({ noteDescription: "Cancellation note." })
+      .auth(
+        await getAESTToken(AESTGroups.OperationsAdministrators),
+        BEARER_AUTH_TYPE,
+      )
+      .expect(HttpStatus.FORBIDDEN);
+  });
+
   afterAll(async () => {
     await app?.close();
   });

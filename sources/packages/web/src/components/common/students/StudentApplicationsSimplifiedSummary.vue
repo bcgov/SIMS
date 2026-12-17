@@ -56,17 +56,24 @@
                 @click="$emit('goToApplication', item.id)"
                 >View</v-btn
               >
-              <v-btn
+              <check-permission-role
                 v-if="
                   allowCancellation &&
                   item.status === ApplicationStatus.Completed &&
                   item.firstDisbursementDateSent === null
                 "
-                color="primary"
-                variant="outlined"
-                @click="emitCancel(item.id)"
-                >Cancel</v-btn
+                :role="Role.AESTCancelApplication"
               >
+                <template #="{ isAllowed }">
+                  <v-btn
+                    v-if="isAllowed"
+                    color="primary"
+                    variant="outlined"
+                    @click="emitCancel(item.id)"
+                    >Cancel</v-btn
+                  >
+                </template>
+              </check-permission-role>
             </div>
           </template>
         </v-data-table-server>
@@ -80,6 +87,7 @@ import { onMounted, ref, defineComponent } from "vue";
 import {
   ApplicationStatus,
   DEFAULT_PAGE_LIMIT,
+  Role,
   StudentApplicationFields,
   StudentApplicationsSimplifiedSummaryHeaders,
   ITEMS_PER_PAGE,
@@ -91,6 +99,7 @@ import {
 import { ApplicationService } from "@/services/ApplicationService";
 import { useFormatters, useOffering } from "@/composables";
 import StatusChipApplication from "@/components/generic/StatusChipApplication.vue";
+import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import {
   ApplicationSummaryAPIOutDTO,
   PaginatedResultsAPIOutDTO,
@@ -98,7 +107,7 @@ import {
 import { useDisplay } from "vuetify";
 
 export default defineComponent({
-  components: { StatusChipApplication },
+  components: { StatusChipApplication, CheckPermissionRole },
   emits: {
     goToApplication: (applicationId: number) => {
       return !!applicationId && applicationId > 0;
@@ -190,6 +199,7 @@ export default defineComponent({
       isMobile,
       paginationAndSortEvent,
       mapOfferingIntensity,
+      Role,
       ApplicationStatus,
       emitCancel,
     };
