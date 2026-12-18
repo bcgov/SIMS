@@ -479,6 +479,63 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getCOESummary", ()
       });
   });
 
+  it.each([COEStatus.completed, COEStatus.declined])(
+    "Should retain %s COEs but exclude required COEs when an application is cancelled.",
+    async (coeStatus) => {
+      // Arrange
+      const location = createFakeInstitutionLocation({ institution: collegeC });
+      await authorizeUserTokenForLocation(
+        appDataSource,
+        InstitutionTokenTypes.CollegeCUser,
+        location,
+      );
+      const application = await saveFakeApplicationDisbursements(
+        appDataSource,
+        {
+          institution: collegeC,
+          institutionLocation: location,
+          student: sharedStudent,
+        },
+        {
+          applicationStatus: ApplicationStatus.Completed,
+          createSecondDisbursement: true,
+          firstDisbursementInitialValues: { coeStatus },
+          secondDisbursementInitialValues: { coeStatus: COEStatus.required },
+        },
+      );
+      const [actionedSchedule] =
+        application.currentAssessment.disbursementSchedules;
+      await applicationRepo.update(application.id, {
+        applicationStatus: ApplicationStatus.Cancelled,
+      });
+      const token = await getInstitutionToken(
+        InstitutionTokenTypes.CollegeCUser,
+      );
+      const endpoint = `/institutions/location/${location.id}/confirmation-of-enrollment/enrollmentPeriod`;
+
+      // Act/Assert
+      await request(app.getHttpServer())
+        .get(`${endpoint}/${EnrollmentPeriod.Upcoming}?page=0&pageLimit=10`)
+        .auth(token, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect(({ body }) => {
+          expect(body.count).toBe(1);
+          expect(body.results).toEqual([
+            expect.objectContaining({
+              applicationId: application.id,
+              disbursementScheduleId: actionedSchedule.id,
+              coeStatus,
+            }),
+          ]);
+        });
+      await request(app.getHttpServer())
+        .get(`${endpoint}/${EnrollmentPeriod.Current}?page=0&pageLimit=10`)
+        .auth(token, BEARER_AUTH_TYPE)
+        .expect(HttpStatus.OK)
+        .expect({ count: 0, results: [] });
+    },
+  );
+
   it(
     `Should get all the COEs with COE status ${COEStatus.completed} or ${COEStatus.declined} in the upcoming summary` +
       " when the provided location has one or more COEs with those statuses.",
