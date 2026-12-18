@@ -26,7 +26,7 @@ VALUES
                 "institutionBanner": "One or more of your institutions locations is currently restricted.",
                 "studentAcceptAssessment": "Your assessment cannot be accepted at this time because the institution location associated with your application is currently restricted."
             },
-            "institutionRestrictionScope": "institution",
+            "institutionRestrictionScope": "location",
             "fieldRequirements": {
                 "location": "required",
                 "program": "not allowed"
