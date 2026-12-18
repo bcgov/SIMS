@@ -444,7 +444,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
         locationId,
         {
           actionTypes: [stopApplicationEligibilityAction],
-          limitOne: true,
         },
       );
     if (institutionRestriction.length) {
