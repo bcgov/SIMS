@@ -1438,6 +1438,50 @@ describe("ApplicationStudentsController(e2e)-submitApplication", () => {
       });
   });
 
+  it("Should throw a forbidden error with a location specific message when submitting a full-time application for an institution location under review.", async () => {
+    // Arrange
+    const { student, draftApplication, payload, selectedOffering } =
+      await saveApplicationDraftReadyForSubmission();
+    // Associate the ILUR restriction to the institution location under review.
+    const ilurRestriction = await db.restriction.findOneOrFail({
+      select: { id: true },
+      where: {
+        restrictionType: RestrictionType.Institution,
+        restrictionCode: RestrictionCode.ILUR,
+      },
+    });
+    await saveFakeInstitutionRestriction(db, {
+      restriction: ilurRestriction,
+      institution: selectedOffering.institutionLocation.institution,
+      location: selectedOffering.institutionLocation,
+    });
+
+    const endpoint = `/students/application/${draftApplication.id}/submit`;
+    const token = await getStudentToken(
+      FakeStudentUsersTypes.FakeStudentUserType1,
+    );
+    const dryRunSubmissionMock = jest.fn().mockResolvedValue({
+      valid: true,
+      formName: FormNames.Application,
+      data: { data: payload.data },
+    });
+    formService.dryRunSubmission = dryRunSubmissionMock;
+    // Mock the user received in the token.
+    await mockJWTUserInfo(appModule, student.user);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .patch(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.FORBIDDEN)
+      .expect({
+        message:
+          "The application cannot be submitted at this time because the institution location associated with your application is currently restricted.",
+        errorType: ACTIVE_INSTITUTION_RESTRICTION,
+      });
+  });
+
   /**
    * Save a draft application ready for submission.
    * @param options optional parameters for saving the application.
