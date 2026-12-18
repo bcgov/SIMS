@@ -83,6 +83,8 @@ export function useInstitutionRestrictionState() {
 
   /**
    * Get the effective institution restriction state for a location and program.
+   * When a location or program is not provided, restrictions for any
+   * location or program are considered.
    * @param params getter parameters.
    * @returns effective restriction state.
    */
@@ -95,10 +97,12 @@ export function useInstitutionRestrictionState() {
         .get(institutionId)
         ?.filter(
           (institutionRestriction) =>
-            (institutionRestriction.locationId === locationId ||
-              !institutionRestriction.locationId) &&
-            (institutionRestriction.programId === programId ||
-              !institutionRestriction.programId),
+            (!locationId ||
+              !institutionRestriction.locationId ||
+              institutionRestriction.locationId === locationId) &&
+            (!programId ||
+              !institutionRestriction.programId ||
+              institutionRestriction.programId === programId),
         );
       const scopedRestrictions = effectiveRestrictions?.filter(
         (restriction) => !scope || restriction.displayScope === scope,

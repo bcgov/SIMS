@@ -448,10 +448,13 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
       );
     if (institutionRestriction.length) {
-      throw new CustomNamedError(
-        "The application cannot be submitted at this time because the institution associated with your application is currently restricted.",
-        ACTIVE_INSTITUTION_RESTRICTION,
+      const isLocationScoped = institutionRestriction.some(
+        (restriction) => !!restriction.location,
       );
+      const message = isLocationScoped
+        ? "The application cannot be submitted at this time because the institution location associated with your application is currently restricted."
+        : "The application cannot be submitted at this time because the institution associated with your application is currently restricted.";
+      throw new CustomNamedError(message, ACTIVE_INSTITUTION_RESTRICTION);
     }
   }
 

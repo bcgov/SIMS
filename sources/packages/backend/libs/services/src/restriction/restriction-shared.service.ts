@@ -92,8 +92,10 @@ export class RestrictionSharedService extends RecordDataModelService<Restriction
         "restriction.id",
         "restriction.restrictionCode",
         "restriction.metadata",
+        "location.id",
       ])
       .innerJoin("institutionRestriction.restriction", "restriction")
+      .leftJoin("institutionRestriction.location", "location")
       .where("institutionRestriction.isActive = TRUE")
       .andWhere("institutionRestriction.institution.id = :institutionId", {
         institutionId,

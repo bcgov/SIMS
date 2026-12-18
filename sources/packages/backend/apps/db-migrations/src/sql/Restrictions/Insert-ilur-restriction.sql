@@ -23,8 +23,8 @@ VALUES
         'Error'::sims.restriction_notification_types,
         '{
             "messages": {
-                "institutionBanner": "Your institution is currently under review.",
-                "studentAcceptAssessment": "Your assessment cannot be accepted at this time because the institution associated with your application is currently under review."
+                "institutionBanner": "One or more of your institutions locations is currently restricted.",
+                "studentAcceptAssessment": "Your assessment cannot be accepted at this time because the institution location associated with your application is currently restricted."
             },
             "institutionRestrictionScope": "institution",
             "fieldRequirements": {
