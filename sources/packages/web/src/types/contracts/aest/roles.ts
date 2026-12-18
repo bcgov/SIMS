@@ -53,6 +53,7 @@ export enum Role {
   StudentUpdateModifiedIndependentStatus = "student-update-modified-independent-status",
   StudentReverseScholasticStanding = "student-reverse-scholastic-standing",
   StudentViewScholasticStandingHistory = "student-view-scholastic-standing-history",
+  StudentReportAChange = "student-report-a-change",
   StudentDeleteRestriction = "student-delete-restriction",
   StudentEditDisabilityProfile = "student-edit-disability-profile",
   StudentEditBCLoanForgiveness = "student-edit-bc-loan-forgiveness",

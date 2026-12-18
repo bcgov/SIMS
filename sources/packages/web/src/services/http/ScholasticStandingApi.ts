@@ -1,7 +1,9 @@
 import HttpBaseClient from "@/services/http/common/HttpBaseClient";
 import {
+  ActiveApplicationDataAPIOutDTO,
+  AESTScholasticStandingAPIInDTO,
   ReverseScholasticStandingAPIInDTO,
-  ScholasticStandingDataAPIInDTO,
+  ScholasticStandingAPIInDTO,
   ScholasticStandingDetailsAPIOutDTO,
   ScholasticStandingSubmittedDetailsAPIOutDTO,
   ScholasticStandingSummaryDetailsAPIOutDTO,
@@ -58,22 +60,60 @@ export class ScholasticStandingApi extends HttpBaseClient {
   }
 
   /**
+   * Get the active application details required to report a change (scholastic standing).
+   * @param applicationId application id.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
+   * @returns active application data.
+   */
+  async getActiveApplication(
+    applicationId: number,
+    options?: { locationId?: number },
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    return this.getCall<ActiveApplicationDataAPIOutDTO>(
+      this.addClientRoot(
+        this.getApplicationScholasticStandingURL(applicationId, options),
+      ),
+    );
+  }
+
+  /**
    * Save scholastic standing and create new assessment.
    * @param applicationId application id.
-   * @param locationId location id.
-   * @param payload scholasticStanding payload.
+   * @param payload scholastic standing payload. For the Ministry, it also
+   * includes the note with the reason for the change.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
    */
-  public async saveScholasticStanding(
+  async saveScholasticStanding(
     applicationId: number,
-    locationId: number,
-    payload: ScholasticStandingDataAPIInDTO,
+    payload: ScholasticStandingAPIInDTO | AESTScholasticStandingAPIInDTO,
+    options?: { locationId?: number },
   ): Promise<void> {
     await this.postCall(
       this.addClientRoot(
-        `scholastic-standing/location/${locationId}/application/${applicationId}`,
+        this.getApplicationScholasticStandingURL(applicationId, options),
       ),
-      { data: payload },
+      payload,
     );
+  }
+
+  /**
+   * Get the application scholastic standing URL for the current client.
+   * Institution users must provide the location id to have their access validated.
+   * @param applicationId application id.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
+   * @returns application scholastic standing URL.
+   */
+  private getApplicationScholasticStandingURL(
+    applicationId: number,
+    options?: { locationId?: number },
+  ): string {
+    if (options?.locationId !== undefined) {
+      return `scholastic-standing/location/${options.locationId}/application/${applicationId}`;
+    }
+    return `scholastic-standing/application/${applicationId}`;
   }
 
   /**

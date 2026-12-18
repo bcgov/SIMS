@@ -2,8 +2,11 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from "@nestjs/common";
 import {
+  APPLICATION_NOT_FOUND,
+  ApplicationService,
   ApplicationWithdrawalTextValidationResult,
   StudentRestrictionService,
   StudentScholasticStandingsService,
@@ -15,14 +18,22 @@ import {
   ScholasticStandingSubmittedDetailsAPIOutDTO,
   ScholasticStandingSummaryDetailsAPIOutDTO,
 } from "./models/student-scholastic-standings.dto";
-import { transformToActiveApplicationDataAPIOutDTO } from "../institution-locations/models/application.dto";
+import {
+  ActiveApplicationDataAPIOutDTO,
+  transformToActiveApplicationDataAPIOutDTO,
+} from "../institution-locations/models/application.dto";
 import { ApplicationWithdrawalValidationResult } from "../../services/application-bulk-withdrawal/application-bulk-withdrawal-validation.models";
 import { ApiProcessError } from "../../types";
 import {
+  APPLICATION_CHANGE_NOT_ELIGIBLE,
   APPLICATION_WITHDRAWAL_TEXT_CONTENT_FORMAT_ERROR,
   APPLICATION_WITHDRAWAL_VALIDATION_ERROR,
+  INVALID_UNSUCCESSFUL_COMPLETION_WEEKS,
+  SCHOLASTIC_STANDING_INVALID_SUBMISSION,
 } from "../../constants";
 import { RestrictionCode } from "@sims/services";
+import { CustomNamedError } from "@sims/utilities";
+import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
 
 /**
  * Scholastic standing controller service.
@@ -33,7 +44,76 @@ export class ScholasticStandingControllerService {
     private readonly studentService: StudentService,
     private readonly studentRestrictionService: StudentRestrictionService,
     private readonly studentScholasticStandingsService: StudentScholasticStandingsService,
+    private readonly applicationService: ApplicationService,
   ) {}
+
+  /**
+   * Get the active application details required to report a scholastic standing change.
+   * @param applicationId application id.
+   * @param options query options.
+   * - `locationId` when provided, restricts the application to the given location.
+   * @returns active application details.
+   */
+  async getActiveApplication(
+    applicationId: number,
+    options?: { locationId?: number },
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    const application = await this.applicationService.getActiveApplication(
+      applicationId,
+      { locationId: options?.locationId },
+    );
+    if (!application) {
+      throw new NotFoundException(
+        `Application id ${applicationId} was not found.`,
+      );
+    }
+    const offering = application.currentAssessment.offering;
+    return transformToActiveApplicationDataAPIOutDTO(application, offering);
+  }
+
+  /**
+   * Validate and save a scholastic standing change, creating a new assessment when applicable.
+   * The same validations are applied regardless of the client reporting the change
+   * (institution or Ministry).
+   * @param applicationId application id.
+   * @param scholasticStandingData scholastic standing data to be validated and saved.
+   * @param auditUserId user that should be considered the one that is causing the changes.
+   * @param options save options.
+   * - `locationId` when provided, restricts the application to the given location.
+   * - `note` when provided, creates a student note with the reason for the change.
+   * @returns created scholastic standing id.
+   */
+  async saveScholasticStanding(
+    applicationId: number,
+    scholasticStandingData: ScholasticStandingData,
+    auditUserId: number,
+    options?: { locationId?: number; note?: string },
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    try {
+      const newStudentScholasticStanding =
+        await this.studentScholasticStandingsService.saveScholasticStanding(
+          applicationId,
+          scholasticStandingData,
+          auditUserId,
+          options,
+        );
+      return { id: newStudentScholasticStanding.id };
+    } catch (error: unknown) {
+      if (error instanceof CustomNamedError) {
+        switch (error.name) {
+          case SCHOLASTIC_STANDING_INVALID_SUBMISSION:
+            throw new BadRequestException(error.message);
+          case APPLICATION_NOT_FOUND:
+          case APPLICATION_CHANGE_NOT_ELIGIBLE:
+          case INVALID_UNSUCCESSFUL_COMPLETION_WEEKS:
+            throw new UnprocessableEntityException(
+              new ApiProcessError(error.message, error.name),
+            );
+        }
+      }
+      throw error;
+    }
+  }
 
   /**
    * Get Scholastic Standing submitted details.
