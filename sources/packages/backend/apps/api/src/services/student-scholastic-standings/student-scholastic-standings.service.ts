@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import {
   RecordDataModelService,
   StudentScholasticStanding,
@@ -34,6 +34,18 @@ import {
   StudentRestrictionSharedService,
 } from "@sims/services";
 import { EducationProgramOfferingService } from "../education-program-offering/education-program-offering.service";
+import {
+  APPLICATION_NOT_FOUND,
+  ApplicationService,
+} from "../application/application.service";
+import { FormService } from "../form/form.service";
+import { FormNames } from "../form/constants";
+import { CustomNamedError } from "@sims/utilities";
+import {
+  APPLICATION_CHANGE_NOT_ELIGIBLE,
+  INVALID_UNSUCCESSFUL_COMPLETION_WEEKS,
+  SCHOLASTIC_STANDING_INVALID_SUBMISSION,
+} from "../../constants";
 
 /**
  * Scholastic standing restrictions that are applied to the student
@@ -65,227 +77,349 @@ export class StudentScholasticStandingsService extends RecordDataModelService<St
     private readonly studentRestrictionSharedService: StudentRestrictionSharedService,
     private readonly sfasIndividualService: SFASIndividualService,
     private readonly noteSharedService: NoteSharedService,
+    private readonly applicationService: ApplicationService,
+    private readonly formService: FormService,
   ) {
     super(dataSource.getRepository(StudentScholasticStanding));
   }
 
   /**
+   * Validate and save a scholastic standing change, creating a new assessment when applicable.
+   * The entire process is executed in a transaction holding a lock on the application to
+   * ensure no concurrent application operations (e.g. another scholastic standing or a
+   * reassessment) happen while the change is being validated and saved.
+   * @param applicationId application id.
+   * @param scholasticStandingData scholastic standing data to be validated and saved.
+   * @param auditUserId user that should be considered the one that is causing the changes.
+   * @param options save options.
+   * - `locationId` when provided, restricts the application to the given location.
+   * - `note` when provided, creates a student note of type application
+   * with the reason for the change (e.g., when the change is reported by the Ministry).
+   * @returns Student scholastic standing.
+   */
+  async saveScholasticStanding(
+    applicationId: number,
+    scholasticStandingData: ScholasticStanding,
+    auditUserId: number,
+    options?: { locationId?: number; note?: string },
+  ): Promise<StudentScholasticStanding> {
+    return this.dataSource.transaction(async (transactionalEntityManager) => {
+      // Prevents other changes in the application while the
+      // scholastic standing change is being validated and saved.
+      await this.applicationService.getApplicationLock(
+        transactionalEntityManager,
+        applicationId,
+      );
+      const { application, scholasticStanding } =
+        await this.validateScholasticStanding(
+          applicationId,
+          scholasticStandingData,
+          transactionalEntityManager,
+          { locationId: options?.locationId },
+        );
+      return this.saveScholasticStandingCreateReassessment(
+        auditUserId,
+        application,
+        scholasticStanding,
+        transactionalEntityManager,
+        { note: options?.note },
+      );
+    });
+  }
+
+  /**
+   * Validate a scholastic standing change to be saved, ensuring the application is active
+   * and not archived and the submitted data is valid as per the form.io dry run.
+   * The same validations are applied regardless of the client reporting the change
+   * (institution or Ministry).
+   * @param applicationId application id.
+   * @param scholasticStandingData scholastic standing data to be validated.
+   * @param entityManager entity manager of the transaction that holds the lock on the application.
+   * @param options validation options.
+   * - `locationId` when provided, restricts the application to the given location.
+   * @returns the active application and the validated scholastic standing data.
+   */
+  private async validateScholasticStanding(
+    applicationId: number,
+    scholasticStandingData: ScholasticStanding,
+    entityManager: EntityManager,
+    options?: { locationId?: number },
+  ): Promise<{
+    application: Application;
+    scholasticStanding: ScholasticStanding;
+  }> {
+    const application = await this.applicationService.getActiveApplication(
+      applicationId,
+      { locationId: options?.locationId, entityManager },
+    );
+    if (!application) {
+      throw new CustomNamedError(
+        "Application Not found or invalid current assessment or offering or application status.",
+        APPLICATION_NOT_FOUND,
+      );
+    }
+    if (application.isArchived) {
+      throw new CustomNamedError(
+        "This application is no longer eligible to request changes.",
+        APPLICATION_CHANGE_NOT_ELIGIBLE,
+      );
+    }
+    // The study period dates are required by the form.io validations.
+    const offering = application.currentAssessment.offering;
+    const submissionResult =
+      await this.formService.dryRunSubmission<ScholasticStanding>(
+        FormNames.ReportScholasticStandingChange,
+        {
+          ...scholasticStandingData,
+          studyStartDate: offering.studyStartDate,
+          studyEndDate: offering.studyEndDate,
+        },
+      );
+    if (!submissionResult.valid) {
+      throw new CustomNamedError(
+        "Invalid submission.",
+        SCHOLASTIC_STANDING_INVALID_SUBMISSION,
+      );
+    }
+    const totalOfferingWeeks = Math.ceil(offering.studyBreaks.totalDays / 7);
+    // Unsuccessful completion weeks is part of scholastic standing type "Student did not complete program" only.
+    // Validate that the number of unsuccessful weeks is not greater than the total offering weeks.
+    if (
+      submissionResult.data.data.scholasticStandingChangeType ===
+        StudentScholasticStandingChangeType.StudentDidNotCompleteProgram &&
+      submissionResult.data.data.numberOfUnsuccessfulWeeks > totalOfferingWeeks
+    ) {
+      throw new CustomNamedError(
+        "Number of unsuccessful weeks cannot exceed the number of offering weeks.",
+        INVALID_UNSUCCESSFUL_COMPLETION_WEEKS,
+      );
+    }
+    return { application, scholasticStanding: submissionResult.data.data };
+  }
+
+  /**
    * Save scholastic standing and create new assessment
    * for an application.
+   * This method must be executed within a transaction that holds a lock on the
+   * application to prevent concurrent operations from changing the application
+   * while the scholastic standing change is being saved.
    * @param auditUserId user that should be considered the one that is
    * causing the changes.
    * @param application application object.
    * @param scholasticStandingData scholastic standing data to be saved.
+   * @param transactionalEntityManager entity manager of the transaction that
+   * holds the lock on the application.
    * @param options save options.
    * - `note` when provided, creates a student note of type application
    * with the reason for the change (e.g., when the change is reported by the Ministry).
    * @returns Student scholastic standing.
    */
-  async saveScholasticStandingCreateReassessment(
+  private async saveScholasticStandingCreateReassessment(
     auditUserId: number,
     application: Application,
     scholasticStandingData: ScholasticStanding,
+    transactionalEntityManager: EntityManager,
     options?: { note?: string },
   ): Promise<StudentScholasticStanding> {
-    return this.dataSource.transaction(async (transactionalEntityManager) => {
-      const now = new Date();
-      const auditUser = { id: auditUserId } as User;
+    const now = new Date();
+    const auditUser = { id: auditUserId } as User;
 
-      // Get existing offering.
-      const existingOffering = await transactionalEntityManager
+    // Get existing offering.
+    const existingOffering = await transactionalEntityManager
+      .getRepository(EducationProgramOffering)
+      .createQueryBuilder("offering")
+      .select([
+        "offering",
+        "educationProgram.id",
+        "institutionLocation.id",
+        "parentOffering.id",
+      ])
+      .where("offering.id = :offeringId", {
+        offeringId: application.currentAssessment.offering.id,
+      })
+      .innerJoin("offering.educationProgram", "educationProgram")
+      .innerJoin("offering.institutionLocation", "institutionLocation")
+      .innerJoin("offering.parentOffering", "parentOffering")
+      .getOne();
+
+    // Check for restrictions and apply if any.
+    const studentRestrictions = await this.getScholasticStandingRestrictions(
+      scholasticStandingData,
+      existingOffering.offeringIntensity,
+      application.student.id,
+      auditUserId,
+      application.id,
+    );
+    let createdRestrictions: StudentRestriction[];
+    if (studentRestrictions.length) {
+      // Used later to send the notification at the end of the process.
+      createdRestrictions = await transactionalEntityManager
+        .getRepository(StudentRestriction)
+        .save(studentRestrictions);
+    }
+
+    // Create StudentScholasticStanding.
+    const scholasticStanding = new StudentScholasticStanding();
+    scholasticStanding.changeType =
+      scholasticStandingData.scholasticStandingChangeType;
+    scholasticStanding.application = { id: application.id } as Application;
+    scholasticStanding.submittedData = scholasticStandingData;
+    scholasticStanding.submittedDate = now;
+    scholasticStanding.submittedBy = auditUser;
+    scholasticStanding.creator = auditUser;
+    scholasticStanding.createdAt = now;
+
+    // Reference offering id.
+    scholasticStanding.referenceOffering = existingOffering;
+
+    if (
+      scholasticStandingData.scholasticStandingChangeType !==
+      StudentScholasticStandingChangeType.StudentDidNotCompleteProgram
+    ) {
+      // If not unsuccessful weeks, then clone new offering and create re-assessment.
+      const offering: EducationProgramOffering = { ...existingOffering };
+
+      // Assigning id and audit fields as undefined, so that when its saved its considered as a new EducationProgramOffering object.
+      offering.id = undefined;
+      offering.modifier = undefined;
+      offering.updatedAt = undefined;
+      offering.creator = auditUser;
+      offering.createdAt = now;
+      offering.submittedBy = auditUser;
+
+      const newStudyEndDate =
+        scholasticStandingData.dateOfChange ??
+        scholasticStandingData.dateOfCompletion ??
+        scholasticStandingData.dateOfWithdrawal;
+
+      offering.studyEndDate = newStudyEndDate;
+
+      offering.actualTuitionCosts =
+        scholasticStandingData.tuition ?? existingOffering.actualTuitionCosts;
+      offering.programRelatedCosts =
+        scholasticStandingData.booksAndSupplies ??
+        existingOffering.programRelatedCosts;
+      offering.mandatoryFees =
+        scholasticStandingData.mandatoryFees ?? existingOffering.mandatoryFees;
+      offering.exceptionalExpenses =
+        scholasticStandingData.exceptionalCosts ??
+        existingOffering.exceptionalExpenses;
+
+      offering.offeringType = OfferingTypes.ScholasticStanding;
+      if (offering.studyBreaks?.studyBreaks) {
+        // Study Breaks calculation.
+        const adjustedStudyBreak =
+          EducationProgramOfferingService.adjustStudyBreaks(
+            offering.studyBreaks.studyBreaks,
+            offering.studyEndDate,
+          );
+        // Assigning newly adjusted study breaks to the offering.
+        offering.studyBreaks = {
+          ...offering.studyBreaks,
+          studyBreaks: adjustedStudyBreak,
+        };
+      }
+      const calculatedBreaks =
+        EducationProgramOfferingService.getCalculatedStudyBreaksAndWeeks({
+          studyEndDate: offering.studyEndDate,
+          studyStartDate: offering.studyStartDate,
+          studyBreaks: offering.studyBreaks.studyBreaks,
+        });
+      offering.studyBreaks =
+        EducationProgramOfferingService.assignStudyBreaks(calculatedBreaks);
+      // Save new offering.
+      const savedOffering = await transactionalEntityManager
         .getRepository(EducationProgramOffering)
-        .createQueryBuilder("offering")
-        .select([
-          "offering",
-          "educationProgram.id",
-          "institutionLocation.id",
-          "parentOffering.id",
-        ])
-        .where("offering.id = :offeringId", {
-          offeringId: application.currentAssessment.offering.id,
-        })
-        .innerJoin("offering.educationProgram", "educationProgram")
-        .innerJoin("offering.institutionLocation", "institutionLocation")
-        .innerJoin("offering.parentOffering", "parentOffering")
-        .getOne();
+        .save(offering);
 
-      // Check for restrictions and apply if any.
-      const studentRestrictions = await this.getScholasticStandingRestrictions(
-        scholasticStandingData,
-        existingOffering.offeringIntensity,
+      // Create the new assessment to be processed.
+      scholasticStanding.studentAssessment = {
+        application: { id: application.id } as Application,
+        triggerType: AssessmentTriggerType.ScholasticStandingChange,
+        creator: auditUser,
+        createdAt: now,
+        submittedBy: auditUser,
+        submittedDate: now,
+        offering: { id: savedOffering.id } as EducationProgramOffering,
+      } as StudentAssessment;
+      // Update the student appeal record for the student assessment if it exists.
+      if (application.currentAssessment.studentAppeal) {
+        scholasticStanding.studentAssessment.studentAppeal = {
+          id: application.currentAssessment.studentAppeal.id,
+        } as StudentAppeal;
+      }
+      // Update the form submission record for the student assessment if it exists.
+      if (application.currentAssessment.formSubmission) {
+        scholasticStanding.studentAssessment.formSubmission = {
+          id: application.currentAssessment.formSubmission.id,
+        } as FormSubmission;
+      }
+    } else {
+      // If unsuccessful weeks, then add to the column.
+      // * No cloning of offering and re-assessment is required in this scenario.
+      scholasticStanding.unsuccessfulWeeks =
+        scholasticStandingData.numberOfUnsuccessfulWeeks;
+    }
+
+    const studentScholasticStanding = await transactionalEntityManager
+      .getRepository(StudentScholasticStanding)
+      .save(scholasticStanding);
+
+    // Update the application audit fields and, when a reassessment was created,
+    // set the new current assessment and archive the application.
+    await transactionalEntityManager.getRepository(Application).update(
+      { id: application.id },
+      scholasticStanding.studentAssessment
+        ? {
+            modifier: auditUser,
+            updatedAt: now,
+            currentAssessment: {
+              id: scholasticStanding.studentAssessment.id,
+            } as StudentAssessment,
+            // Set archive to true only when the scholastic standing change type is not 'Student did not complete program'.
+            isArchived: true,
+          }
+        : { modifier: auditUser, updatedAt: now },
+    );
+
+    if (options?.note) {
+      // Create the student note with the reason for the change.
+      await this.noteSharedService.createStudentNote(
         application.student.id,
-        auditUserId,
-        application.id,
-      );
-      let createdRestrictions: StudentRestriction[];
-      if (studentRestrictions.length) {
-        // Used later to send the notification at the end of the process.
-        createdRestrictions = await transactionalEntityManager
-          .getRepository(StudentRestriction)
-          .save(studentRestrictions);
-      }
-
-      // Create StudentScholasticStanding.
-      const scholasticStanding = new StudentScholasticStanding();
-      scholasticStanding.changeType =
-        scholasticStandingData.scholasticStandingChangeType;
-      scholasticStanding.application = { id: application.id } as Application;
-      scholasticStanding.submittedData = scholasticStandingData;
-      scholasticStanding.submittedDate = now;
-      scholasticStanding.submittedBy = auditUser;
-      scholasticStanding.creator = auditUser;
-      scholasticStanding.createdAt = now;
-
-      // Reference offering id.
-      scholasticStanding.referenceOffering = existingOffering;
-
-      if (
-        scholasticStandingData.scholasticStandingChangeType !==
-        StudentScholasticStandingChangeType.StudentDidNotCompleteProgram
-      ) {
-        // If not unsuccessful weeks, then clone new offering and create re-assessment.
-        const offering: EducationProgramOffering = { ...existingOffering };
-
-        // Assigning id and audit fields as undefined, so that when its saved its considered as a new EducationProgramOffering object.
-        offering.id = undefined;
-        offering.modifier = undefined;
-        offering.updatedAt = undefined;
-        offering.creator = auditUser;
-        offering.createdAt = now;
-        offering.submittedBy = auditUser;
-
-        const newStudyEndDate =
-          scholasticStandingData.dateOfChange ??
-          scholasticStandingData.dateOfCompletion ??
-          scholasticStandingData.dateOfWithdrawal;
-
-        offering.studyEndDate = newStudyEndDate;
-
-        offering.actualTuitionCosts =
-          scholasticStandingData.tuition ?? existingOffering.actualTuitionCosts;
-        offering.programRelatedCosts =
-          scholasticStandingData.booksAndSupplies ??
-          existingOffering.programRelatedCosts;
-        offering.mandatoryFees =
-          scholasticStandingData.mandatoryFees ??
-          existingOffering.mandatoryFees;
-        offering.exceptionalExpenses =
-          scholasticStandingData.exceptionalCosts ??
-          existingOffering.exceptionalExpenses;
-
-        offering.offeringType = OfferingTypes.ScholasticStanding;
-        if (offering.studyBreaks?.studyBreaks) {
-          // Study Breaks calculation.
-          const adjustedStudyBreak =
-            EducationProgramOfferingService.adjustStudyBreaks(
-              offering.studyBreaks.studyBreaks,
-              offering.studyEndDate,
-            );
-          // Assigning newly adjusted study breaks to the offering.
-          offering.studyBreaks = {
-            ...offering.studyBreaks,
-            studyBreaks: adjustedStudyBreak,
-          };
-        }
-        const calculatedBreaks =
-          EducationProgramOfferingService.getCalculatedStudyBreaksAndWeeks({
-            studyEndDate: offering.studyEndDate,
-            studyStartDate: offering.studyStartDate,
-            studyBreaks: offering.studyBreaks.studyBreaks,
-          });
-        offering.studyBreaks =
-          EducationProgramOfferingService.assignStudyBreaks(calculatedBreaks);
-        // Save new offering.
-        const savedOffering = await transactionalEntityManager
-          .getRepository(EducationProgramOffering)
-          .save(offering);
-
-        // Create the new assessment to be processed.
-        scholasticStanding.studentAssessment = {
-          application: { id: application.id } as Application,
-          triggerType: AssessmentTriggerType.ScholasticStandingChange,
-          creator: auditUser,
-          createdAt: now,
-          submittedBy: auditUser,
-          submittedDate: now,
-          offering: { id: savedOffering.id } as EducationProgramOffering,
-        } as StudentAssessment;
-        // Update the student appeal record for the student assessment if it exists.
-        if (application.currentAssessment.studentAppeal) {
-          scholasticStanding.studentAssessment.studentAppeal = {
-            id: application.currentAssessment.studentAppeal.id,
-          } as StudentAppeal;
-        }
-        // Update the form submission record for the student assessment if it exists.
-        if (application.currentAssessment.formSubmission) {
-          scholasticStanding.studentAssessment.formSubmission = {
-            id: application.currentAssessment.formSubmission.id,
-          } as FormSubmission;
-        }
-        // Set archive to true only when the scholastic standing change type is not 'Student did not complete program'.
-        application.isArchived = true;
-      } else {
-        // If unsuccessful weeks, then add to the column.
-        // * No cloning of offering and re-assessment is required in this scenario.
-        scholasticStanding.unsuccessfulWeeks =
-          scholasticStandingData.numberOfUnsuccessfulWeeks;
-      }
-
-      const studentScholasticStanding = await transactionalEntityManager
-        .getRepository(StudentScholasticStanding)
-        .save(scholasticStanding);
-
-      if (scholasticStanding.studentAssessment) {
-        // Save current assessment to application, if any.
-        application.currentAssessment = {
-          id: scholasticStanding.studentAssessment.id,
-        } as StudentAssessment;
-      }
-
-      // Save current application.
-      await transactionalEntityManager
-        .getRepository(Application)
-        .save(application);
-
-      if (options?.note) {
-        // Create the student note with the reason for the change.
-        await this.noteSharedService.createStudentNote(
-          application.student.id,
-          NoteType.Application,
-          options.note,
-          auditUserId,
-          transactionalEntityManager,
-        );
-      }
-
-      // Case a restriction was created, send a notification to the student.
-      // Left as the last step to ensure that everything else was processed with
-      // success and the notification will not be generated otherwise.
-      if (createdRestrictions?.length) {
-        const restrictionIds = createdRestrictions.map(
-          (createdRestriction) => createdRestriction.id,
-        );
-        await this.studentRestrictionSharedService.createNotifications(
-          restrictionIds,
-          auditUserId,
-          transactionalEntityManager,
-        );
-      }
-
-      // Create a student notification when institution reports a change.
-      await this.notificationActionsService.saveInstitutionReportChangeNotification(
-        {
-          givenNames: application.student.user.firstName,
-          lastName: application.student.user.lastName,
-          toAddress: application.student.user.email,
-          userId: application.student.user.id,
-        },
+        NoteType.Application,
+        options.note,
         auditUserId,
         transactionalEntityManager,
       );
+    }
 
-      return studentScholasticStanding;
-    });
+    // Case a restriction was created, send a notification to the student.
+    // Left as the last step to ensure that everything else was processed with
+    // success and the notification will not be generated otherwise.
+    if (createdRestrictions?.length) {
+      const restrictionIds = createdRestrictions.map(
+        (createdRestriction) => createdRestriction.id,
+      );
+      await this.studentRestrictionSharedService.createNotifications(
+        restrictionIds,
+        auditUserId,
+        transactionalEntityManager,
+      );
+    }
+
+    // Create a student notification when institution reports a change.
+    await this.notificationActionsService.saveInstitutionReportChangeNotification(
+      {
+        givenNames: application.student.user.firstName,
+        lastName: application.student.user.lastName,
+        toAddress: application.student.user.email,
+        userId: application.student.user.id,
+      },
+      auditUserId,
+      transactionalEntityManager,
+    );
+
+    return studentScholasticStanding;
   }
 
   /**

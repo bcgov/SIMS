@@ -1817,14 +1817,18 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * @param options query options.
    * - `locationId` when provided, restricts the application to the given location,
    * which is required for institution users that have access to specific locations only.
+   * - `entityManager` entity manager to be used for the query. Useful when
+   * it needs to be executed in a transaction.
    * @returns active application details.
    */
   async getActiveApplication(
     applicationId: number,
-    options?: { locationId?: number },
+    options?: { locationId?: number; entityManager?: EntityManager },
   ): Promise<Application> {
     // TODO: there are two similar methods to get one and many records for the same list/details getActiveApplication and getActiveApplications. Can we use only one?
-    const query = this.repo
+    const applicationRepo =
+      options?.entityManager?.getRepository(Application) ?? this.repo;
+    const query = applicationRepo
       .createQueryBuilder("application")
       .select([
         "application.id",

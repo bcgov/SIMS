@@ -326,6 +326,12 @@ export const SCHOLASTIC_STANDING_REVERSAL_NOT_UPDATED =
   "SCHOLASTIC_STANDING_REVERSAL_NOT_UPDATED";
 
 /**
+ * Scholastic standing submitted data is not valid.
+ */
+export const SCHOLASTIC_STANDING_INVALID_SUBMISSION =
+  "SCHOLASTIC_STANDING_INVALID_SUBMISSION";
+
+/**
  * Restriction is not active.
  */
 export const RESTRICTION_NOT_ACTIVE = "RESTRICTION_NOT_ACTIVE";
