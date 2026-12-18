@@ -4433,6 +4433,9 @@
                         "onlyAvailableItems": true
                       },
                       "key": "declaredOnTaxes",
+                      "customConditional": "/**\n * The disability exception is only applicable if the dependant is 12 or older.\n * Reference date is the selected offering study start date when available,\n * otherwise (PIR path) the program year end date.\n * Hidden until a valid date of birth is provided.\n */\nconst referenceDate = data.selectedOfferingDate || data.programYearEndDate;\nshow = utils.custom.hasReachedAgeOnDate(row.dateOfBirth, 12, referenceDate);",
+                      "clearOnHide": true,
+                      "refreshOn": "dependants.dateOfBirth",
                       "attributes": {
                         "data-cy": "declaredOnTaxes"
                       },
