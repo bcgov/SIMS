@@ -1,6 +1,7 @@
 import {
   ApplicationExceptionStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   ProgramInfoStatus,
   SuccessWaitingStatus,
   COEStatus,
@@ -155,6 +156,7 @@ export interface ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPI
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
+  isEligibleForMinistryCancellation?: boolean;
 }
 
 /**
@@ -173,6 +175,7 @@ export interface ApplicationSummaryDTO {
 export interface ApplicationProgressDetailsAPIOutDTO {
   applicationStatus: ApplicationStatus;
   applicationStatusUpdatedOn: Date;
+  cancellationReason?: ApplicationCancellationReason;
   pirStatus?: ProgramInfoStatus;
   firstCOEStatus?: COEStatus;
   secondCOEStatus?: COEStatus;

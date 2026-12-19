@@ -10,6 +10,7 @@ import {
 import {
   ApplicationExceptionStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   ProgramInfoStatus,
   AssessmentStatus,
   COEStatus,
@@ -209,6 +210,10 @@ export class ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPIOutD
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
+  /**
+   * Whether the ministry may cancel the completed application.
+   */
+  isEligibleForMinistryCancellation?: boolean;
 }
 
 export class ApplicationWithProgramYearAPIOutDTO {
@@ -257,6 +262,10 @@ export class InProgressApplicationDetailsAPIOutDTO extends IntersectionType(
 export class ApplicationProgressDetailsAPIOutDTO {
   applicationStatus: ApplicationStatus;
   applicationStatusUpdatedOn: Date;
+  /**
+   * Cancellation reason, defaulting to student cancellation when unknown.
+   */
+  cancellationReason?: ApplicationCancellationReason;
   pirStatus?: ProgramInfoStatus;
   firstCOEStatus?: COEStatus;
   secondCOEStatus?: COEStatus;

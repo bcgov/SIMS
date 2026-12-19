@@ -14,6 +14,7 @@ import {
   StudentAssessment,
   Application,
   ApplicationStatus,
+  ApplicationCancellationReason,
   AssessmentTriggerType,
   StudyBreak,
   ProgramYear,
@@ -1341,6 +1342,8 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
       } else {
         // Prepare the application for cancellation.
         applicationToSave.applicationStatus = ApplicationStatus.Cancelled;
+        applicationToSave.cancellationReason =
+          ApplicationCancellationReason.MassOfferingChange;
         applicationToSave.applicationStatusUpdatedOn = currentDate;
         currentAssessment.studentAssessmentStatus =
           StudentAssessmentStatus.CancellationRequested;

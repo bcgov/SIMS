@@ -65,6 +65,7 @@ import {
   RestrictionActionType,
   ApplicationOfferingChangeRequestStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   StudentAppealStatus,
   ApplicationEditStatusInProgress,
   APPLICATION_EDIT_STATUS_IN_PROGRESS_VALUES,
@@ -233,6 +234,11 @@ export class ApplicationControllerService {
     return {
       applicationStatus: application.applicationStatus,
       applicationStatusUpdatedOn: application.applicationStatusUpdatedOn,
+      cancellationReason:
+        application.applicationStatus === ApplicationStatus.Cancelled
+          ? (application.cancellationReason ??
+            ApplicationCancellationReason.StudentCancelled)
+          : undefined,
       pirStatus: application.pirStatus,
       firstCOEStatus: firstDisbursement?.coeStatus,
       secondCOEStatus: secondDisbursement?.coeStatus,

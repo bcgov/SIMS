@@ -15,6 +15,7 @@ import {
   EducationProgramOffering,
   ProgramInfoStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   Student,
   StudentFile,
   ProgramYear,
@@ -1691,6 +1692,9 @@ export class ApplicationService extends RecordDataModelService<Application> {
       // Updates the application status to cancelled.
       const auditUser = { id: auditUserId } as User;
       application.applicationStatus = ApplicationStatus.Cancelled;
+      application.cancellationReason = options?.studentId
+        ? ApplicationCancellationReason.StudentCancelled
+        : ApplicationCancellationReason.MinistryCancelled;
       application.applicationStatusUpdatedOn = now;
       application.modifier = auditUser;
       application.updatedAt = now;
@@ -1724,7 +1728,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * @param studentId Optional student id for validating student-owned cancellations.
    * @returns true if the application can be cancelled, false otherwise.
    */
-  private async isApplicationEligibleForCancellation(
+  async isApplicationEligibleForCancellation(
     applicationId: number,
     studentId?: number,
   ): Promise<boolean> {
@@ -1770,6 +1774,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         currentAssessment: {
           disbursementSchedules: {
             disbursementDate: "ASC",
+            id: "ASC",
           },
         },
       },
@@ -1779,7 +1784,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
       return false;
     }
     const firstDisbursement =
-      application.currentAssessment.disbursementSchedules?.[0];
+      application.currentAssessment?.disbursementSchedules?.[0];
     return firstDisbursement?.dateSent === null;
   }
 
@@ -2154,6 +2159,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
       select: {
         id: true,
         applicationStatus: true,
+        cancellationReason: true,
         applicationNumber: true,
         student: {
           id: true,

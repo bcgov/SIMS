@@ -102,10 +102,17 @@ export class ApplicationAESTController extends BaseController {
       ]);
       application.data = currentReadOnlyData;
     }
-    return this.applicationControllerService.transformToApplicationDTO(
-      application,
-      { previousData: previousReadOnlyData },
-    );
+    return {
+      ...this.applicationControllerService.transformToApplicationDTO(
+        application,
+        { previousData: previousReadOnlyData },
+      ),
+      isEligibleForMinistryCancellation:
+        application.applicationStatus === ApplicationStatus.Completed &&
+        (await this.applicationService.isApplicationEligibleForCancellation(
+          application.id,
+        )),
+    };
   }
 
   /**

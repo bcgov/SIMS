@@ -8,15 +8,15 @@
           params: { studentId },
         }"
         sub-title="Financial Aid Application"
-        ><template
-          #buttons
-          v-if="
-            applicationDetail.applicationEditStatus ===
-              ApplicationEditStatus.ChangePendingApproval &&
-            showApplicationChangeAssessButtons
-          "
-        >
-          <check-permission-role :role="Role.StudentApproveDeclineAppeals">
+        ><template #buttons>
+          <check-permission-role
+            v-if="
+              applicationDetail.applicationEditStatus ===
+                ApplicationEditStatus.ChangePendingApproval &&
+              showApplicationChangeAssessButtons
+            "
+            :role="Role.StudentApproveDeclineAppeals"
+          >
             <template #="{ notAllowed }">
               <v-btn
                 color="primary"
@@ -42,6 +42,43 @@
               >
             </template>
           </check-permission-role>
+          <v-menu>
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                class="ml-2"
+                color="primary"
+                prepend-icon="fa:fa fa-chevron-circle-down"
+                append-icon="mdi-menu-down"
+                >Actions</v-btn
+              >
+            </template>
+            <v-list
+              active-class="active-list-item"
+              density="compact"
+              bg-color="default"
+              color="primary"
+            >
+              <check-permission-role
+                v-if="
+                  !versionApplicationId &&
+                  applicationDetail.isEligibleForMinistryCancellation
+                "
+                :role="Role.AESTCancelApplication"
+              >
+                <template #="{ notAllowed }">
+                  <v-list-item
+                    :disabled="notAllowed"
+                    @click="confirmCancelApplication"
+                  >
+                    <v-list-item-title>
+                      <span class="label-bold">Cancel application</span>
+                    </v-list-item-title>
+                  </v-list-item>
+                </template>
+              </check-permission-role>
+            </v-list>
+          </v-menu>
         </template>
       </header-navigator>
       <application-header-title :application-id="applicationId" />
@@ -59,6 +96,7 @@
     <assess-application-change-request-modal
       ref="assessApplicationChangeRequestModal"
     />
+    <cancel-application ref="cancelApplicationModal" ministry />
   </full-page-container>
 </template>
 <script lang="ts">
@@ -77,6 +115,7 @@ import { ModalDialog, useFormioUtils, useSnackBar } from "@/composables";
 import {
   ApiProcessError,
   ApplicationEditStatus,
+  ApplicationStatus,
   ChangeTypes,
   FormIOComponent,
   FormIOForm,
@@ -89,6 +128,7 @@ import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import useEmitterEvents from "@/composables/useEmitterEvents";
 import { INVALID_APPLICATION_EDIT_STATUS } from "@/constants";
 import ApplicationHeaderTitle from "@/components/aest/students/ApplicationHeaderTitle.vue";
+import CancelApplication from "@/components/students/modals/CancelApplication.vue";
 
 export default defineComponent({
   components: {
@@ -96,6 +136,7 @@ export default defineComponent({
     AssessApplicationChangeRequestModal,
     CheckPermissionRole,
     ApplicationHeaderTitle,
+    CancelApplication,
   },
   props: {
     studentId: {
@@ -122,11 +163,19 @@ export default defineComponent({
     const assessApplicationChangeRequestModal = ref(
       {} as ModalDialog<ApplicationChangeRequestAPIInDTO>,
     );
+    const cancelApplicationModal = ref({} as ModalDialog<boolean>);
     const snackBar = useSnackBar();
     // Event emitter for application sidebar refresh.
     const { refreshApplicationSidebar } = useEmitterEvents();
     const showApplicationChangeAssessButtons = ref(true);
     const isDataReady = ref(false);
+
+    const confirmCancelApplication = async () => {
+      if (await cancelApplicationModal.value.showModal(props.applicationId)) {
+        applicationDetail.value.isEligibleForMinistryCancellation = false;
+        applicationDetail.value.applicationStatus = ApplicationStatus.Cancelled;
+      }
+    };
 
     /**
      * Happens when all the form components are rendered, including lists.
@@ -342,6 +391,8 @@ export default defineComponent({
       assessApplicationChangeRequestModal,
       showApplicationChangeAssessButtons,
       isDataReady,
+      cancelApplicationModal,
+      confirmCancelApplication,
     };
   },
 });

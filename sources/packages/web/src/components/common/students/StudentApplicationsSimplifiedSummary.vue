@@ -49,32 +49,12 @@
             <status-chip-application :status="item.status" />
           </template>
           <template #[`item.actions`]="{ item }">
-            <div class="d-flex ga-2" :class="{ 'flex-column': isMobile }">
-              <v-btn
-                color="primary"
-                variant="outlined"
-                @click="$emit('goToApplication', item.id)"
-                >View</v-btn
-              >
-              <check-permission-role
-                v-if="
-                  allowCancellation &&
-                  item.status === ApplicationStatus.Completed &&
-                  item.firstDisbursementDateSent === null
-                "
-                :role="Role.AESTCancelApplication"
-              >
-                <template #="{ isAllowed }">
-                  <v-btn
-                    v-if="isAllowed"
-                    color="primary"
-                    variant="outlined"
-                    @click="emitCancel(item.id)"
-                    >Cancel</v-btn
-                  >
-                </template>
-              </check-permission-role>
-            </div>
+            <v-btn
+              color="primary"
+              variant="outlined"
+              @click="$emit('goToApplication', item.id)"
+              >View</v-btn
+            >
           </template>
         </v-data-table-server>
       </toggle-content>
@@ -85,9 +65,7 @@
 <script lang="ts">
 import { onMounted, ref, defineComponent } from "vue";
 import {
-  ApplicationStatus,
   DEFAULT_PAGE_LIMIT,
-  Role,
   StudentApplicationFields,
   StudentApplicationsSimplifiedSummaryHeaders,
   ITEMS_PER_PAGE,
@@ -99,7 +77,6 @@ import {
 import { ApplicationService } from "@/services/ApplicationService";
 import { useFormatters, useOffering } from "@/composables";
 import StatusChipApplication from "@/components/generic/StatusChipApplication.vue";
-import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import {
   ApplicationSummaryAPIOutDTO,
   PaginatedResultsAPIOutDTO,
@@ -107,15 +84,11 @@ import {
 import { useDisplay } from "vuetify";
 
 export default defineComponent({
-  components: { StatusChipApplication, CheckPermissionRole },
+  components: { StatusChipApplication },
   emits: {
     goToApplication: (applicationId: number) => {
       return !!applicationId && applicationId > 0;
     },
-    openConfirmCancel: (
-      applicationId: number,
-      reloadApplications: () => Promise<void>,
-    ) => !!applicationId && typeof reloadApplications === "function",
   },
   props: {
     studentId: {
@@ -123,12 +96,8 @@ export default defineComponent({
       required: false,
       default: undefined,
     },
-    allowCancellation: {
-      type: Boolean,
-      default: false,
-    },
   },
-  setup(props, { emit }) {
+  setup(props) {
     const loading = ref(false);
     const { mobile: isMobile } = useDisplay();
     const { mapOfferingIntensity } = useOffering();
@@ -163,10 +132,6 @@ export default defineComponent({
 
     onMounted(getStudentApplications);
 
-    const emitCancel = (applicationId: number) => {
-      emit("openConfirmCancel", applicationId, getStudentApplications);
-    };
-
     /**
      * Page/Sort event handler.
      * @param event The data table page/sort event.
@@ -199,9 +164,6 @@ export default defineComponent({
       isMobile,
       paginationAndSortEvent,
       mapOfferingIntensity,
-      Role,
-      ApplicationStatus,
-      emitCancel,
     };
   },
 });

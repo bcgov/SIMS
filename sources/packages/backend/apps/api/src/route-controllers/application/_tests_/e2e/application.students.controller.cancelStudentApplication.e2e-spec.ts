@@ -20,6 +20,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  ApplicationCancellationReason,
   FormCategory,
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
@@ -89,6 +90,7 @@ describe("ApplicationStudentsController(e2e)-cancelStudentApplication", () => {
         select: {
           id: true,
           applicationStatus: true,
+          cancellationReason: true,
           applicationStatusUpdatedOn: true,
           modifier: { id: true },
           updatedAt: true,
@@ -112,6 +114,7 @@ describe("ApplicationStudentsController(e2e)-cancelStudentApplication", () => {
       expect(cancelledApplication).toEqual({
         id: application.id,
         applicationStatus: ApplicationStatus.Cancelled,
+        cancellationReason: ApplicationCancellationReason.StudentCancelled,
         applicationStatusUpdatedOn: now,
         modifier: auditUser,
         updatedAt: now,

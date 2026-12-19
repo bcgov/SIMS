@@ -26,7 +26,7 @@
       <template #footer>
         <footer-buttons
           primary-label="Cancel application now"
-          secondary-label="No"
+          secondary-label="Cancel"
           :processing="processing"
           @primary-click="cancelApplication"
           @secondary-click="dialogClosed"
@@ -88,7 +88,8 @@ export default defineComponent({
       processing.value = true;
       try {
         if (props.ministry) {
-          const validationResult = await cancelApplicationForm.value!.validate();
+          const validationResult =
+            await cancelApplicationForm.value!.validate();
           if (!validationResult.valid) {
             return;
           }

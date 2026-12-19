@@ -11,6 +11,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  ApplicationCancellationReason,
   FormCategory,
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
@@ -75,11 +76,14 @@ describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
       .expect(HttpStatus.OK);
 
     const cancelledApplication = await db.application.findOne({
-      select: { applicationStatus: true },
+      select: { id: true, applicationStatus: true, cancellationReason: true },
       where: { id: application.id },
     });
     expect(cancelledApplication.applicationStatus).toBe(
       ApplicationStatus.Cancelled,
+    );
+    expect(cancelledApplication.cancellationReason).toBe(
+      ApplicationCancellationReason.MinistryCancelled,
     );
 
     const updatedStudent = await db.student.findOne({
@@ -151,11 +155,14 @@ describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
       .expect(HttpStatus.OK);
 
     const cancelledApplication = await db.application.findOne({
-      select: { applicationStatus: true },
+      select: { id: true, applicationStatus: true, cancellationReason: true },
       where: { id: application.id },
     });
     expect(cancelledApplication.applicationStatus).toBe(
       ApplicationStatus.Cancelled,
+    );
+    expect(cancelledApplication.cancellationReason).toBe(
+      ApplicationCancellationReason.MinistryCancelled,
     );
 
     const updatedStudent = await db.student.findOne({
