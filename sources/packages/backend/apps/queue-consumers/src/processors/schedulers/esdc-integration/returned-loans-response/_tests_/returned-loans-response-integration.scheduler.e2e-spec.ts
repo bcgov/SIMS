@@ -21,23 +21,24 @@ import {
   E2EDataSources,
   saveFakeReturnedLoanEvent,
 } from "@sims/test-utils";
-import { In } from "typeorm";
-import { ReturnedLoanEvent } from "@sims/sims-db";
-
-const OTH_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.OTH.D2026222.001";
-const PDD_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.PDD.D2026222.001";
-const OTH_RECORD_1_SIN = "621604933";
-const OTH_RECORD_2_SIN = "376584983";
-const PDD_RECORD_1_SIN = "741136915";
-const ALL_TEST_SINS = [OTH_RECORD_1_SIN, OTH_RECORD_2_SIN, PDD_RECORD_1_SIN];
-const PDD_RECORD_1_UNIQUE_INFO: Partial<ReturnedLoanEvent> = {
-  sin: PDD_RECORD_1_SIN,
-  fileCreationDate: "2025-12-22",
-  fileSequenceNumber: 571,
-  loanIdentificationDivisionCode: "9",
-  loanIdentificationLoanNumber: 917480,
-  contractNumber: 2,
-};
+import { Any, In } from "typeorm";
+import {
+  RETURNED_LOAN_COUNTRY_CANADA,
+  RETURNED_LOAN_COUNTRY_OTHER,
+  ReturnedLoanEvent,
+  ReturnedLoanEventStatus,
+} from "@sims/sims-db";
+import { SystemUsersService } from "@sims/services";
+import MockDate from "mockdate";
+import {
+  ALL_TEST_SINS,
+  OTH_RETURNED_LOANS_RESPONSE_FILE,
+  OTH_RECORD_1_SIN,
+  OTH_RECORD_1,
+  OTH_RECORD_2,
+  PDD_RETURNED_LOANS_RESPONSE_FILE,
+  PDD_RECORD_1_UNIQUE_INFO,
+} from "./returned-loans-response-files/returned-loan-file-helpers";
 
 describe(
   describeQueueProcessorRootTest(QueueNames.ReturnedLoansResponseIntegration),
@@ -46,6 +47,7 @@ describe(
     let processor: ReturnedLoansResponseIntegrationScheduler;
     let sftpClientMock: DeepMocked<Client>;
     let db: E2EDataSources;
+    let systemUsersService: SystemUsersService;
 
     beforeAll(async () => {
       // Set the ESDC response folder to the mock folder.
@@ -61,10 +63,12 @@ describe(
       db = createE2EDataSources(dataSource);
       // Processor under test.
       processor = app.get(ReturnedLoansResponseIntegrationScheduler);
+      systemUsersService = app.get(SystemUsersService);
     });
 
     beforeEach(async () => {
       await db.returnedLoanEvent.delete({ sin: In(ALL_TEST_SINS) });
+      MockDate.reset();
       jest.clearAllMocks();
     });
 
@@ -305,6 +309,11 @@ describe(
       // Queued job.
       const mockedJob = mockBullMQJob<void>();
 
+      const auditUserId = systemUsersService.systemUser.id;
+      // Set the audit date for the test.
+      const auditDate = new Date();
+      MockDate.set(auditDate);
+
       // Act
       const result = await processor.process(mockedJob.job);
 
@@ -334,6 +343,14 @@ describe(
           "Defaulted student loans file generation completed.",
         ]),
       ).toBe(true);
+      // Assert that the returned loan events are created in the database.
+      await assertCreatedReturnedLoanEvent(
+        db,
+        ReturnedLoanEventStatus.Pending,
+        [OTH_RECORD_1, OTH_RECORD_2],
+        auditUserId,
+        auditDate,
+      );
       // Assert that the file is archived on SFTP.
       expect(sftpClientMock.rename).toHaveBeenCalled();
     });
@@ -417,3 +434,125 @@ describe(
     });
   },
 );
+
+/**
+ * Asserts that the returned loan event(s) have been created in the database with the expected status and data.
+ * @param db The database connection to use for querying the returned loan event.
+ * @param expectedEventStatus The expected status of the returned loan event.
+ * @param expectedEventData The expected data of the returned loan event.
+ * @param auditUser The user who performed the audit.
+ * @param auditDate The date when the audit was performed.
+ */
+async function assertCreatedReturnedLoanEvent(
+  db: E2EDataSources,
+  expectedEventStatus: ReturnedLoanEventStatus,
+  expectedCreatedEvents: Partial<ReturnedLoanEvent>[],
+  auditUserId: number,
+  auditDate: Date,
+): Promise<void> {
+  const createdEvents = await db.returnedLoanEvent.find({
+    select: {
+      id: true,
+      lastName: true,
+      firstName: true,
+      dateOfBirth: true,
+      gender: true,
+      country: true,
+      otherCountry: true,
+      provinceCode: true,
+      addressLine1: true,
+      addressLine2: true,
+      city: true,
+      postalZipCode: true,
+      homePhone: true,
+      otherPhone: true,
+      addressEffectiveDate: true,
+      loanType: true,
+      loanAgreementType: true,
+      issuingProvince: true,
+      educationInstitutionCode: true,
+      studyEndMonth: true,
+      loanClass: true,
+      consolidationDate: true,
+      interestRateType: true,
+      fixedInterestRate: true,
+      variableInterestSpread: true,
+      totalPrincipalOutstanding: true,
+      interestOwingFromDate: true,
+      accruedInterest: true,
+      interestOwingToDate: true,
+      returnReason: true,
+      eventDate: true,
+      acknowledgmentDate: true,
+      eventStatus: true,
+      eventStatusUpdatedBy: true,
+      eventStatusUpdatedOn: true,
+      creator: { id: true },
+      createdAt: true,
+    },
+    relations: {
+      eventStatusUpdatedBy: true,
+      creator: true,
+    },
+    where: {
+      sin: Any(expectedCreatedEvents.map((event) => event.sin)),
+    },
+    order: { id: "ASC" },
+    loadEagerRelations: false,
+  });
+  const auditUser = { id: auditUserId };
+  expect(createdEvents).toEqual(
+    expectedCreatedEvents.map((expectedEventData) => ({
+      id: expect.any(Number),
+      lastName: expectedEventData.lastName,
+      firstName: expectedEventData.firstName || null,
+      dateOfBirth: expectedEventData.dateOfBirth,
+      gender: expectedEventData.gender,
+      country:
+        expectedEventData.country === RETURNED_LOAN_COUNTRY_CANADA
+          ? RETURNED_LOAN_COUNTRY_CANADA
+          : RETURNED_LOAN_COUNTRY_OTHER,
+      otherCountry:
+        expectedEventData.country !== RETURNED_LOAN_COUNTRY_CANADA
+          ? expectedEventData.otherCountry
+          : null,
+      provinceCode: expectedEventData.provinceCode || null,
+      addressLine1: expectedEventData.addressLine1 || null,
+      addressLine2: expectedEventData.addressLine2 || null,
+      city: expectedEventData.city || null,
+      postalZipCode: expectedEventData.postalZipCode || null,
+      homePhone: expectedEventData.homePhone || null,
+      otherPhone: expectedEventData.otherPhone || null,
+      addressEffectiveDate: expectedEventData.addressEffectiveDate || null,
+      loanType: expectedEventData.loanType || null,
+      loanAgreementType: expectedEventData.loanAgreementType || null,
+      issuingProvince: expectedEventData.issuingProvince || null,
+      educationInstitutionCode:
+        expectedEventData.educationInstitutionCode || null,
+      studyEndMonth: expectedEventData.studyEndMonth || null,
+      loanClass: expectedEventData.loanClass || null,
+      consolidationDate: expectedEventData.consolidationDate || null,
+      interestRateType: expectedEventData.interestRateType || null,
+      fixedInterestRate: expectedEventData.fixedInterestRate ?? null,
+      variableInterestSpread: expectedEventData.variableInterestSpread ?? null,
+      totalPrincipalOutstanding: expectedEventData.totalPrincipalOutstanding,
+      interestOwingFromDate: expectedEventData.interestOwingFromDate || null,
+      accruedInterest: expectedEventData.accruedInterest,
+      interestOwingToDate: expectedEventData.interestOwingToDate || null,
+      returnReason: expectedEventData.returnReason,
+      eventDate: expectedEventData.eventDate,
+      acknowledgmentDate: expectedEventData.acknowledgmentDate || null,
+      eventStatus: expectedEventStatus,
+      eventStatusUpdatedBy:
+        expectedEventStatus === ReturnedLoanEventStatus.Completed
+          ? auditUser
+          : null,
+      eventStatusUpdatedOn:
+        expectedEventStatus === ReturnedLoanEventStatus.Completed
+          ? auditDate
+          : null,
+      creator: auditUser,
+      createdAt: auditDate,
+    })),
+  );
+}
