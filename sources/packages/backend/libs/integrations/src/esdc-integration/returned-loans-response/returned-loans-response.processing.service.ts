@@ -29,6 +29,7 @@ import { DefaultedStudentLoansProcessingService } from "../../finance";
 import { FeatureTogglesService, SystemUsersService } from "@sims/services";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 import {
+  FINANCE_REVIEW_RETURN_REASONS,
   RETURNED_LOAN_COUNTRY_CANADA,
   RETURNED_LOAN_COUNTRY_OTHER,
   ReturnedLoanEvent,
@@ -365,7 +366,6 @@ export class ReturnedLoansResponseProcessingService {
     const fileCreationDate = getISODateOnlyString(
       headerRecord.fileCreationDate,
     );
-    returnedLoanEvent.eventStatus = ReturnedLoanEventStatus.Pending;
     returnedLoanEvent.sin = addressDetailRecord.sin;
     returnedLoanEvent.lastName = addressDetailRecord.lastName;
     returnedLoanEvent.firstName = addressDetailRecord.firstName;
@@ -455,6 +455,12 @@ export class ReturnedLoansResponseProcessingService {
     );
     returnedLoanEvent.creator = auditUser;
     returnedLoanEvent.createdAt = auditDate;
+    this.setEventStatusByReturnReason(
+      returnedLoanDetailRecord.returnReason,
+      returnedLoanEvent,
+      auditUser,
+      auditDate,
+    );
     await this.dataSource.transaction(async (entityManager) => {
       const returnedLoanEventRepo =
         entityManager.getRepository(ReturnedLoanEvent);
@@ -617,6 +623,28 @@ export class ReturnedLoansResponseProcessingService {
         returnedLoanRecord.loanIdentificationLoanNumber,
       contractNumber: returnedLoanRecord.contractNumber,
     };
+  }
+
+  /**
+   * Sets the event status of the returned loan event based on the return reason.
+   * @param returnReason The return reason of the returned loan event.
+   * @param returnedLoanEvent The returned loan event to set the status for.
+   * @param auditUser The user who performed the audit.
+   * @param auditDate The date when the audit was performed.
+   */
+  private setEventStatusByReturnReason(
+    returnReason: string,
+    returnedLoanEvent: ReturnedLoanEvent,
+    auditUser: User,
+    auditDate: Date,
+  ): void {
+    if (FINANCE_REVIEW_RETURN_REASONS.has(returnReason)) {
+      returnedLoanEvent.eventStatus = ReturnedLoanEventStatus.Pending;
+    } else {
+      returnedLoanEvent.eventStatus = ReturnedLoanEventStatus.Completed;
+      returnedLoanEvent.eventStatusUpdatedBy = auditUser;
+      returnedLoanEvent.eventStatusUpdatedOn = auditDate;
+    }
   }
 
   /**

@@ -1,10 +1,16 @@
-import { ReturnedLoanEvent, ReturnedLoanInterestRateType } from "@sims/sims-db";
+import {
+  RETURN_REASON_A270,
+  RETURN_REASON_S90,
+  ReturnedLoanEvent,
+  ReturnedLoanInterestRateType,
+} from "@sims/sims-db";
 
 export const OTH_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.OTH.D2026222.001";
 export const PDD_RETURNED_LOANS_RESPONSE_FILE = "EDU.PBC.RTG.PDD.D2026222.001";
 export const OTH_RECORD_1_SIN = "621604933";
 export const OTH_RECORD_2_SIN = "376584983";
 export const PDD_RECORD_1_SIN = "741136915";
+export const PDD_RECORD_1_RETURN_REASON = "DIR";
 export const ALL_TEST_SINS = [
   OTH_RECORD_1_SIN,
   OTH_RECORD_2_SIN,
@@ -48,7 +54,7 @@ export const OTH_RECORD_1: Partial<ReturnedLoanEvent> = {
   interestOwingFromDate: "2025-07-31",
   accruedInterest: 0,
   interestOwingToDate: "2025-12-18",
-  returnReason: "A270",
+  returnReason: RETURN_REASON_A270,
   eventDate: "2025-09-09",
   acknowledgmentDate: "2025-12-09",
   loanIdentificationDivisionCode: "9",
@@ -85,7 +91,7 @@ export const OTH_RECORD_2: Partial<ReturnedLoanEvent> = {
   interestOwingFromDate: "2025-06-30",
   accruedInterest: 0,
   interestOwingToDate: "2025-12-18",
-  returnReason: "S90",
+  returnReason: RETURN_REASON_S90,
   eventDate: "2025-07-14",
   acknowledgmentDate: "2025-12-17",
   loanIdentificationDivisionCode: "1",

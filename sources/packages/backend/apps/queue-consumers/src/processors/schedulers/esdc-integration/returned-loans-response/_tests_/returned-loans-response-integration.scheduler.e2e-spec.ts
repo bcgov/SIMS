@@ -38,6 +38,8 @@ import {
   OTH_RECORD_2,
   PDD_RETURNED_LOANS_RESPONSE_FILE,
   PDD_RECORD_1_UNIQUE_INFO,
+  PDD_RECORD_1_SIN,
+  PDD_RECORD_1_RETURN_REASON,
 } from "./returned-loans-response-files/returned-loan-file-helpers";
 
 describe(
@@ -361,6 +363,11 @@ describe(
       // Queued job.
       const mockedJob = mockBullMQJob<void>();
 
+      const auditUserId = systemUsersService.systemUser.id;
+      // Set the audit date for the test.
+      const auditDate = new Date();
+      MockDate.set(auditDate);
+
       // Act
       const result = await processor.process(mockedJob.job);
 
@@ -386,6 +393,30 @@ describe(
           "No eligible returned loans to process for defaulted student loans file generation.",
         ]),
       ).toBe(true);
+      // Assert that the returned loan event was created in expected status.
+      const createdEvent = await db.returnedLoanEvent.findOneOrFail({
+        select: {
+          id: true,
+          returnReason: true,
+          eventStatus: true,
+          eventStatusUpdatedBy: { id: true },
+          eventStatusUpdatedOn: true,
+        },
+        relations: {
+          eventStatusUpdatedBy: true,
+        },
+        where: {
+          sin: PDD_RECORD_1_SIN,
+        },
+      });
+      expect(createdEvent).toEqual({
+        id: expect.any(Number),
+        returnReason: PDD_RECORD_1_RETURN_REASON,
+        // When the return reason is not A270 or S90, the event should be imported as Completed.
+        eventStatus: ReturnedLoanEventStatus.Completed,
+        eventStatusUpdatedBy: { id: auditUserId },
+        eventStatusUpdatedOn: auditDate,
+      });
       // Assert that the file is archived on SFTP.
       expect(sftpClientMock.rename).toHaveBeenCalled();
     });

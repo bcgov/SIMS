@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import {
   NoteType,
+  RETURN_REASON_A270,
   RETURNED_LOAN_COUNTRY_CANADA,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
@@ -14,10 +15,6 @@ import dayjs from "dayjs";
 import { createFakeNote } from "@sims/test-utils/factories/note";
 
 const RETURNED_LOAN_GENDER_MALE = "M";
-/**
- * Valid return reason keys from the 'Returned loan reasons' system lookup.
- */
-const RETURNED_REASONS_A270 = "A270";
 
 /**
  * Creates a fake returned loan event ready to be saved to the database.
@@ -69,7 +66,7 @@ export function createFakeReturnedLoanEvent(
   returnedLoanEvent.postalZipCode = faker.location.zipCode().substring(0, 10);
   returnedLoanEvent.homePhone = faker.phone.number().substring(0, 10);
   returnedLoanEvent.returnReason =
-    options?.initialValues?.returnReason ?? RETURNED_REASONS_A270;
+    options?.initialValues?.returnReason ?? RETURN_REASON_A270;
   returnedLoanEvent.fileName = faker.string.alpha({ length: 10 });
   returnedLoanEvent.fileSequenceNumber =
     options?.initialValues?.fileSequenceNumber ??

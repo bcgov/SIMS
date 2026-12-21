@@ -9,16 +9,12 @@ import { IndividualReturnedLoan } from "../../esdc-integration";
 import { DefaultedStudentLoansIntegrationService } from "./defaulted-student-loans.integration.service";
 import { getFileNameAsExtendedCurrentTimestamp } from "@sims/utilities";
 import { FILE_SOURCE_ID } from "./models/defaulted-student-loans-integration.model";
+import { FINANCE_REVIEW_RETURN_REASONS } from "@sims/sims-db";
 
 /**
  * Sequence group name for defaulted student loans file sequence control.
  */
 const SEQUENCE_GROUP_NAME = "DEFAULTED_STUDENT_LOANS_FILE";
-
-/**
- * Eligible return reasons for processing defaulted student loans.
- */
-const ELIGIBLE_RETURN_REASONS = new Set(["A270", "S90"]);
 
 @Injectable()
 export class DefaultedStudentLoansProcessingService {
@@ -42,7 +38,7 @@ export class DefaultedStudentLoansProcessingService {
     processSummary: ProcessSummary,
   ): Promise<void> {
     const eligibleReturnedLoans = individualReturnedLoans.filter((loan) =>
-      ELIGIBLE_RETURN_REASONS.has(loan.returnedLoan.returnReason),
+      FINANCE_REVIEW_RETURN_REASONS.has(loan.returnedLoan.returnReason),
     );
     if (!eligibleReturnedLoans.length) {
       processSummary.info(

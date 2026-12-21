@@ -21,6 +21,21 @@ export const RETURNED_LOAN_COUNTRY_CANADA = "CANADA";
  * Value for returned loan event country other.
  */
 export const RETURNED_LOAN_COUNTRY_OTHER = "OTHER";
+/**
+ * Return reason 270 days in arrears.
+ */
+export const RETURN_REASON_A270 = "A270";
+/**
+ * Return reason 90 days no contact.
+ */
+export const RETURN_REASON_S90 = "S90";
+/**
+ * Return reasons that require finance review.
+ */
+export const FINANCE_REVIEW_RETURN_REASONS = new Set([
+  RETURN_REASON_A270,
+  RETURN_REASON_S90,
+]);
 
 /**
  * Returned loan events.
