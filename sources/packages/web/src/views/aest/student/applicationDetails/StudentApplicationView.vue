@@ -60,6 +60,21 @@
               color="primary"
             >
               <check-permission-role
+                v-if="showActionsMenu"
+                :role="Role.StudentReportAChange"
+              >
+                <template #="{ notAllowed }">
+                  <v-list-item
+                    :disabled="notAllowed"
+                    @click="goToReportAChange"
+                  >
+                    <v-list-item-title>
+                      <span class="label-bold">Report a change</span>
+                    </v-list-item-title>
+                  </v-list-item>
+                </template>
+              </check-permission-role>
+              <check-permission-role
                 v-if="
                   !versionApplicationId &&
                   applicationDetail.isEligibleForMinistryCancellation
@@ -100,7 +115,7 @@
   </full-page-container>
 </template>
 <script lang="ts">
-import { onMounted, ref, defineComponent } from "vue";
+import { onMounted, ref, computed, defineComponent } from "vue";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import {
   ApplicationDataChangeAPIOutDTO,
@@ -175,6 +190,32 @@ export default defineComponent({
         applicationDetail.value.isEligibleForMinistryCancellation = false;
         applicationDetail.value.applicationStatus = ApplicationStatus.Cancelled;
       }
+    };
+
+    /**
+     * Allow the Ministry to report a change (scholastic standing) only when
+     * the enrolment was already confirmed and the application is not archived.
+     * The actions menu is not displayed while viewing a past application version.
+     */
+    const showActionsMenu = computed(
+      () =>
+        !props.versionApplicationId &&
+        applicationDetail.value.applicationStatus ===
+          ApplicationStatus.Completed &&
+        !applicationDetail.value.isArchived,
+    );
+
+    /**
+     * Navigate to the standalone page to report a change for the application.
+     */
+    const goToReportAChange = () => {
+      router.push({
+        name: AESTRoutesConst.APPLICATION_REPORT_A_CHANGE,
+        params: {
+          studentId: props.studentId,
+          applicationId: props.applicationId,
+        },
+      });
     };
 
     /**
@@ -390,6 +431,8 @@ export default defineComponent({
       assessApplicationChangeRequest,
       assessApplicationChangeRequestModal,
       showApplicationChangeAssessButtons,
+      showActionsMenu,
+      goToReportAChange,
       isDataReady,
       cancelApplicationModal,
       confirmCancelApplication,

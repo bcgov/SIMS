@@ -176,6 +176,10 @@ export enum RestrictionCode {
    */
   IUR = "IUR",
   /**
+   * Institution location under review restriction.
+   */
+  ILUR = "ILUR",
+  /**
    * Institution activity suspended restriction.
    */
   ISR = "ISR",

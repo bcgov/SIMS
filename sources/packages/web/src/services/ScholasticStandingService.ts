@@ -1,9 +1,11 @@
 import { DATE_ONLY_ISO_FORMAT, useFormatters } from "@/composables";
 import ApiClient from "@/services/http/ApiClient";
 import {
+  ActiveApplicationDataAPIOutDTO,
+  AESTScholasticStandingAPIInDTO,
   ApplicationBulkWithdrawalValidationResultAPIOutDTO,
   ReverseScholasticStandingAPIInDTO,
-  ScholasticStandingDataAPIInDTO,
+  ScholasticStandingAPIInDTO,
   ScholasticStandingDetailsAPIOutDTO,
   ScholasticStandingSubmittedDetailsAPIOutDTO,
   ScholasticStandingSummaryDetailsAPIOutDTO,
@@ -86,20 +88,57 @@ export class ScholasticStandingService {
   }
 
   /**
+   * Get the active application details required to report a change (scholastic standing).
+   * @param applicationId application id.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
+   * @returns active application data with formatted dates to be displayed in the UI.
+   */
+  async getActiveApplication(
+    applicationId: number,
+    options?: { locationId?: number },
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    const { dateOnlyLongString } = useFormatters();
+    const applicationDetails =
+      await ApiClient.ScholasticStandingApi.getActiveApplication(
+        applicationId,
+        options,
+      );
+    return {
+      ...applicationDetails,
+      applicationOfferingStartDate: dateOnlyLongString(
+        applicationDetails.applicationOfferingStartDate,
+      ),
+      applicationOfferingEndDate: dateOnlyLongString(
+        applicationDetails.applicationOfferingEndDate,
+      ),
+      studyStartDate: applicationDetails.applicationOfferingStartDate,
+      studyEndDate: applicationDetails.applicationOfferingEndDate,
+      applicationOfferingStudyBreak:
+        applicationDetails.applicationOfferingStudyBreak?.map((studyBreak) => ({
+          breakStartDate: dateOnlyLongString(studyBreak.breakStartDate),
+          breakEndDate: dateOnlyLongString(studyBreak.breakEndDate),
+        })),
+    };
+  }
+
+  /**
    * Save scholastic standing and create new assessment.
    * @param applicationId application id.
-   * @param locationId location id.
-   * @param payload scholasticStanding payload.
+   * @param payload scholastic standing payload. For the Ministry, it also
+   * includes the note with the reason for the change.
+   * @param options request options.
+   * - `locationId` location id, required for institution users.
    */
   async saveScholasticStanding(
     applicationId: number,
-    locationId: number,
-    payload: ScholasticStandingDataAPIInDTO,
+    payload: ScholasticStandingAPIInDTO | AESTScholasticStandingAPIInDTO,
+    options?: { locationId?: number },
   ): Promise<void> {
     await ApiClient.ScholasticStandingApi.saveScholasticStanding(
       applicationId,
-      locationId,
       payload,
+      options,
     );
   }
 

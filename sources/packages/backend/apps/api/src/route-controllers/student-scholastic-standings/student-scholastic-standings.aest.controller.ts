@@ -6,9 +6,11 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Post,
   UnprocessableEntityException,
 } from "@nestjs/common";
 import {
+  ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
@@ -24,6 +26,7 @@ import {
 import BaseController from "../BaseController";
 import { ClientTypeBaseRoute } from "../../types";
 import {
+  AESTScholasticStandingAPIInDTO,
   ReverseScholasticStandingAPIInDTO,
   ScholasticStandingDetailsAPIOutDTO,
   ScholasticStandingSubmittedDetailsAPIOutDTO,
@@ -43,6 +46,8 @@ import {
   SCHOLASTIC_STANDING_REVERSAL_NOT_UPDATED,
 } from "../../constants";
 import { SCHOLASTIC_STANDING_REVERSAL_ALLOWED_TRIGGER_TYPES } from "../../utilities";
+import { ActiveApplicationDataAPIOutDTO } from "../institution-locations/models/application.dto";
+import { PrimaryIdentifierAPIOutDTO } from "../models/primary.identifier.dto";
 
 /**
  * Scholastic standing controller for AEST Client.
@@ -75,6 +80,53 @@ export class ScholasticStandingAESTController extends BaseController {
   ): Promise<ScholasticStandingSubmittedDetailsAPIOutDTO> {
     return this.scholasticStandingControllerService.getScholasticStanding(
       scholasticStandingId,
+    );
+  }
+
+  /**
+   * Get the active application details required for the Ministry
+   * to report a scholastic standing change on behalf of an institution.
+   * @param applicationId application id.
+   * @returns active application details.
+   */
+  @Roles(Role.StudentReportAChange)
+  @Get("application/:applicationId")
+  @ApiNotFoundResponse({ description: "Application not found." })
+  async getActiveApplication(
+    @Param("applicationId", ParseIntPipe) applicationId: number,
+  ): Promise<ActiveApplicationDataAPIOutDTO> {
+    return this.scholasticStandingControllerService.getActiveApplication(
+      applicationId,
+    );
+  }
+
+  /**
+   * Save a scholastic standing change reported by the Ministry on behalf of an institution,
+   * creating a new assessment when applicable and a student note with the reason for the change.
+   * @param applicationId application id.
+   * @param payload scholastic standing data and the note for the change.
+   * @param userToken user token.
+   * @returns created scholastic standing id.
+   */
+  @Roles(Role.StudentReportAChange)
+  @Post("application/:applicationId")
+  @ApiBadRequestResponse({ description: "Invalid form data." })
+  @ApiUnprocessableEntityResponse({
+    description:
+      "Application not found or invalid current assessment or offering or application status," +
+      " or application is archived and no longer eligible to request changes," +
+      " or number of unsuccessful weeks cannot exceed the number of offering weeks.",
+  })
+  async saveScholasticStanding(
+    @Param("applicationId", ParseIntPipe) applicationId: number,
+    @Body() payload: AESTScholasticStandingAPIInDTO,
+    @UserToken() userToken: IUserToken,
+  ): Promise<PrimaryIdentifierAPIOutDTO> {
+    return this.scholasticStandingControllerService.saveScholasticStanding(
+      applicationId,
+      payload.data,
+      userToken.userId,
+      { note: payload.note },
     );
   }
 

@@ -1,5 +1,9 @@
 import HttpBaseClient from "@/services/http/common/HttpBaseClient";
-import { NoteAPIInDTO } from "@/services/http/dto";
+import {
+  BCLoanForgivenessNoteAPIInDTO,
+  BCLoanForgivenessNoteAPIOutDTO,
+  NoteAPIInDTO,
+} from "@/services/http/dto";
 import { NoteItemModel, NoteType } from "@/types";
 
 /**
@@ -52,5 +56,33 @@ export class NoteApi extends HttpBaseClient {
       url += `?noteTypes=${noteTypes.join(",")}`;
     }
     return this.getCall<NoteItemModel[]>(this.addClientRoot(url));
+  }
+
+  /**
+   * Gets the BC Loan Forgiveness notes of a student, most recent first.
+   * @param studentId ID of the student.
+   * @returns BC Loan Forgiveness notes.
+   */
+  async getBCLoanForgivenessNotes(
+    studentId: number,
+  ): Promise<BCLoanForgivenessNoteAPIOutDTO[]> {
+    return this.getCall(
+      this.addClientRoot(`note/student/${studentId}/bc-loan-forgiveness`),
+    );
+  }
+
+  /**
+   * Adds a BC Loan Forgiveness note to a student.
+   * @param studentId ID of the student.
+   * @param payload note to be created.
+   */
+  async addBCLoanForgivenessNote(
+    studentId: number,
+    payload: BCLoanForgivenessNoteAPIInDTO,
+  ): Promise<void> {
+    await this.postCall(
+      this.addClientRoot(`note/student/${studentId}/bc-loan-forgiveness`),
+      payload,
+    );
   }
 }

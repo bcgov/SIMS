@@ -232,7 +232,7 @@ export class ECertFullTimeFileRecord extends ECertFileRecord {
         const award = this.grantAwards.shift();
         if (award) {
           record.appendWithEndFiller(award.valueCode, 4, SPACE_FILLER);
-          record.appendWithStartFiller(award.valueAmount, 6, NUMBER_FILLER);
+          record.appendWithStartFiller(award.effectiveAmount, 6, NUMBER_FILLER);
         } else {
           record.repeatAppend(SPACE_FILLER, 10); // Empty data for code(length=4)+amount(length=6) = 10 empty spaces.
         }

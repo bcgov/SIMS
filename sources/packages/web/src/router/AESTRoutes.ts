@@ -55,9 +55,11 @@ import StudentApplicationAppealRequestsApproval from "@/views/aest/student/appli
 import NoticeOfAssessment from "@/views/aest/student/applicationDetails/NoticeOfAssessment.vue";
 import ApplicationExceptionsApproval from "@/views/aest/student/applicationDetails/ApplicationExceptionsApproval.vue";
 import ViewScholasticStanding from "@/views/aest/student/applicationDetails/ViewScholasticStanding.vue";
+import ApplicationReportAChange from "@/views/aest/student/applicationDetails/ApplicationReportAChange.vue";
 import SINManagement from "@/views/aest/student/SINManagement.vue";
 import CASSupplierInformation from "@/views/aest/student/CASSupplierInformation.vue";
 import Balances from "@/views/aest/student/Balances.vue";
+import BCLoanForgiveness from "@/views/aest/student/BCLoanForgiveness.vue";
 import StudentMSFAAActivity from "@/views/aest/student/StudentMSFAAActivity.vue";
 import StudentApplicationExceptions from "@/views/aest/student/StudentApplicationExceptions.vue";
 import OfferingChangeRequests from "@/views/aest/institution/OfferingChangeRequests.vue";
@@ -229,6 +231,17 @@ export const aestRoutes: Array<RouteRecordRaw> = [
             },
           },
           {
+            path: AppRoutes.BCLoanForgiveness,
+            name: AESTRoutesConst.STUDENT_BC_LOAN_FORGIVENESS,
+            props: (route) => ({
+              studentId: Number.parseInt(route.params.studentId as string),
+            }),
+            component: BCLoanForgiveness,
+            meta: {
+              clientType: ClientIdType.AEST,
+            },
+          },
+          {
             path: AppRoutes.MSFAAActivity,
             name: AESTRoutesConst.STUDENT_MSFAA,
             props: (route) => ({
@@ -323,6 +336,20 @@ export const aestRoutes: Array<RouteRecordRaw> = [
             name: AESTRoutesConst.APPLICATION_DETAILS,
             props: true,
             component: StudentApplicationView,
+            meta: {
+              clientType: ClientIdType.AEST,
+            },
+          },
+          {
+            path: AppRoutes.ApplicationReportAChange,
+            name: AESTRoutesConst.APPLICATION_REPORT_A_CHANGE,
+            props: (route) => ({
+              studentId: Number.parseInt(route.params.studentId as string),
+              applicationId: Number.parseInt(
+                route.params.applicationId as string,
+              ),
+            }),
+            component: ApplicationReportAChange,
             meta: {
               clientType: ClientIdType.AEST,
             },
@@ -519,6 +546,29 @@ export const aestRoutes: Array<RouteRecordRaw> = [
                 },
               }
             : undefined,
+        }),
+        component: StudentFormSubmissionApproval,
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
+        path: AppRoutes.StudentFormSubmissionApproval,
+        name: AESTRoutesConst.FORM_SUBMISSION_APPROVAL_FROM_BC_LOAN_FORGIVENESS,
+        props: (route) => ({
+          formSubmissionId: Number.parseInt(
+            route.params.formSubmissionId as string,
+          ),
+          readOnly: false,
+          backTarget: {
+            name: "BC Loan Forgiveness Profile",
+            to: {
+              name: AESTRoutesConst.STUDENT_BC_LOAN_FORGIVENESS,
+              params: {
+                studentId: route.query.studentId,
+              },
+            },
+          },
         }),
         component: StudentFormSubmissionApproval,
         meta: {

@@ -242,7 +242,7 @@ export class ApplicationStudentsController extends BaseController {
   @ApiForbiddenResponse({
     description:
       "You have a restriction on your account, or " +
-      "the application cannot be submitted at this time because the institution associated with your application is currently restricted.",
+      "the application cannot be submitted at this time because the institution or institution location associated with your application is currently restricted.",
   })
   async submitApplication(
     @Body() payload: SaveApplicationAPIInDTO,

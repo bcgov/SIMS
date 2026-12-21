@@ -87,6 +87,33 @@ export class FormSubmissionsAPIOutDTO {
 }
 
 /**
+ * Filters to retrieve the form submission items of a student.
+ */
+export interface FormSubmissionItemsFilterAPIInDTO {
+  formType?: string;
+}
+
+/**
+ * Summary of a form submission item, including the
+ * details of the form submission it belongs to.
+ */
+export interface FormSubmissionItemSummaryAPIOutDTO {
+  formSubmissionId: number;
+  formSubmissionItemId: number;
+  formType: string;
+  decisionStatus: FormSubmissionDecisionStatus | null;
+  assessedDate?: Date;
+  canViewFormSubmittedData: boolean;
+}
+
+/**
+ * List of form submission items of a student.
+ */
+export interface FormSubmissionItemSummariesAPIOutDTO {
+  items: FormSubmissionItemSummaryAPIOutDTO[];
+}
+
+/**
  * Current decision associated with a form submission item.
  */
 export interface FormSubmissionItemDecisionAPIOutDTO {

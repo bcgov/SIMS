@@ -58,6 +58,27 @@ export class FullTimeCertRecordParser extends ECertRecordParser {
   }
 
   /**
+   * Total dollar amount of all funding types (loans and grants).
+   */
+  get disbursementAmount(): number {
+    return +this.record.substring(63, 69).trim();
+  }
+
+  /**
+   * Amount to be sent to the student, in cents (decimal places combined).
+   */
+  get studentAmount(): number {
+    return +this.record.substring(69, 77).trim();
+  }
+
+  /**
+   * Amount to be sent to the school (tuition remittance), in cents (decimal places combined).
+   */
+  get schoolAmount(): number {
+    return +this.record.substring(77, 85).trim();
+  }
+
+  /**
    * Federal CSLF amount (loan).
    */
   get cslfAmount(): number {
@@ -69,6 +90,13 @@ export class FullTimeCertRecordParser extends ECertRecordParser {
    */
   get bcslAmount(): number {
     return +this.record.substring(91, 97).trim();
+  }
+
+  /**
+   * Total of all grant awards (federal grants and provincial total grants).
+   */
+  get totalGrantAmount(): number {
+    return +this.record.substring(609, 615).trim();
   }
 
   /**

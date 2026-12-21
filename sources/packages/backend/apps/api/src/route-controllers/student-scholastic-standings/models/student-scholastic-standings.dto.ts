@@ -38,6 +38,16 @@ export class ScholasticStandingAPIInDTO {
 }
 
 /**
+ * Scholastic standing change reported by the Ministry on behalf of an institution.
+ * Besides the dynamic data, a note is required to justify the change.
+ */
+export class AESTScholasticStandingAPIInDTO extends ScholasticStandingAPIInDTO {
+  @IsNotEmpty()
+  @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
+  note: string;
+}
+
+/**
  * Represents the scholastic standing submitted details.
  */
 export class ScholasticStandingSubmittedDetailsAPIOutDTO extends IntersectionType(

@@ -941,3 +941,13 @@ export const DisabilityProfileArchivedHeaders = [
   { title: "Disabilities", sortable: false, key: "disabilities" },
   { title: "Actions", sortable: false, key: "actions", width: "100px" },
 ];
+
+/**
+ * Form submission item history headers.
+ */
+export const FormSubmissionItemHistoryHeaders = [
+  { title: "Form name", sortable: false, key: "formType" },
+  { title: "Decision status", sortable: false, key: "decisionStatus" },
+  { title: "Decision date", sortable: false, key: "assessedDate" },
+  { title: "Actions", sortable: false, key: "actions" },
+];

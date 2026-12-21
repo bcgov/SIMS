@@ -2,6 +2,7 @@ export * from "./auth/token-cache.service";
 export * from "./application-restriction-bypass/application-restriction-bypass.models";
 export * from "./application-restriction-bypass/application-restriction-bypass.service";
 export * from "./student/student.service";
+export * from "./bc-loan-forgiveness/bc-loan-forgiveness.service";
 export * from "./user/user.service";
 export * from "./bceid/bceid.service";
 export * from "./bceid/bceid.service.provider";
@@ -36,6 +37,7 @@ export * from "./form-submission/form-submission-actions/form-submission-update-
 export * from "./form-submission/form-submission-actions/form-submission-update-non-punitive-withdrawal-action";
 export * from "./form-submission/form-submission-actions/form-submission-update-disability-on-submission-action";
 export * from "./form-submission/form-submission-actions/form-submission-update-disability-on-decision-action";
+export * from "./form-submission/form-submission-actions/form-submission-update-bc-loan-forgiveness-on-decision-action";
 export * from "./form-submission/form-submission-actions/form-submission-update-disability-on-cancel-action";
 export * from "./education-program-offering/education-program-offering.service";
 export * from "./education-program/education-program.service";

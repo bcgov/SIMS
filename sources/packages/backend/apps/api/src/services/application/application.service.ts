@@ -449,14 +449,16 @@ export class ApplicationService extends RecordDataModelService<Application> {
         locationId,
         {
           actionTypes: [stopApplicationEligibilityAction],
-          limitOne: true,
         },
       );
     if (institutionRestriction.length) {
-      throw new CustomNamedError(
-        "The application cannot be submitted at this time because the institution associated with your application is currently restricted.",
-        ACTIVE_INSTITUTION_RESTRICTION,
+      const isLocationScoped = institutionRestriction.some(
+        (restriction) => !!restriction.location,
       );
+      const message = isLocationScoped
+        ? "The application cannot be submitted at this time because the institution location associated with your application is currently restricted."
+        : "The application cannot be submitted at this time because the institution associated with your application is currently restricted.";
+      throw new CustomNamedError(message, ACTIVE_INSTITUTION_RESTRICTION);
     }
   }
 
@@ -1910,15 +1912,21 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * Gets active application - Active application are applications
    * with coe status completed and application status completed.
    * @param applicationId application id.
-   * @param locationId location id.
+   * @param options query options.
+   * - `locationId` when provided, restricts the application to the given location,
+   * which is required for institution users that have access to specific locations only.
+   * - `entityManager` entity manager to be used for the query. Useful when
+   * it needs to be executed in a transaction.
    * @returns active application details.
    */
   async getActiveApplication(
     applicationId: number,
-    locationId: number,
+    options?: { locationId?: number; entityManager?: EntityManager },
   ): Promise<Application> {
     // TODO: there are two similar methods to get one and many records for the same list/details getActiveApplication and getActiveApplications. Can we use only one?
-    return this.repo
+    const applicationRepo =
+      options?.entityManager?.getRepository(Application) ?? this.repo;
+    const query = applicationRepo
       .createQueryBuilder("application")
       .select([
         "application.id",
@@ -1960,11 +1968,15 @@ export class ApplicationService extends RecordDataModelService<Application> {
       .innerJoin("application.student", "student")
       .innerJoin("student.user", "user")
       .where("application.id = :applicationId", { applicationId })
-      .andWhere("location.id = :locationId", { locationId })
       .andWhere("application.applicationStatus = :applicationStatus", {
         applicationStatus: ApplicationStatus.Completed,
-      })
-      .getOne();
+      });
+    if (options?.locationId !== undefined) {
+      query.andWhere("location.id = :locationId", {
+        locationId: options.locationId,
+      });
+    }
+    return query.getOne();
   }
 
   /**
