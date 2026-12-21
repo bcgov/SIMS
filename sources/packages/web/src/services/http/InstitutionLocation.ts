@@ -3,7 +3,6 @@ import HttpBaseClient from "./common/HttpBaseClient";
 import {
   InstitutionLocationFormAPIInDTO,
   InstitutionLocationFormAPIOutDTO,
-  ActiveApplicationDataAPIOutDTO,
   OptionItemAPIOutDTO,
   InstitutionLocationPrimaryContactAPIInDTO,
   InstitutionLocationAPIInDTO,
@@ -50,17 +49,6 @@ export class InstitutionLocationApi extends HttpBaseClient {
       url = `${url}?offeringIntensity=${offeringIntensity}`;
     }
     return this.getCall<OptionItemAPIOutDTO[]>(this.addClientRoot(url));
-  }
-
-  public async getActiveApplication(
-    applicationId: number,
-    locationId: number,
-  ): Promise<ActiveApplicationDataAPIOutDTO> {
-    return this.getCall<ActiveApplicationDataAPIOutDTO>(
-      this.addClientRoot(
-        `location/${locationId}/active-application/${applicationId}`,
-      ),
-    );
   }
 
   /**

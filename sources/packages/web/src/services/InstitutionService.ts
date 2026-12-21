@@ -8,7 +8,6 @@ import {
   InstitutionLocationFormAPIInDTO,
   InstitutionLocationFormAPIOutDTO,
   InstitutionLocationAPIOutDTO,
-  ActiveApplicationDataAPIOutDTO,
   ActiveApplicationSummaryAPIOutDTO,
   InstitutionDetailAPIOutDTO,
   InstitutionContactAPIInDTO,
@@ -127,16 +126,6 @@ export class InstitutionService {
       locationId,
       paginationOptions,
       archived,
-    );
-  }
-
-  async getActiveApplication(
-    applicationId: number,
-    locationId: number,
-  ): Promise<ActiveApplicationDataAPIOutDTO> {
-    return ApiClient.InstitutionLocation.getActiveApplication(
-      applicationId,
-      locationId,
     );
   }
 
