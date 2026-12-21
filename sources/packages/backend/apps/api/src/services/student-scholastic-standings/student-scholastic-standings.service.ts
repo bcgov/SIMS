@@ -97,7 +97,7 @@ export class StudentScholasticStandingsService extends RecordDataModelService<St
    * with the reason for the change (e.g., when the change is reported by the Ministry).
    * @returns Student scholastic standing.
    */
-  async saveScholasticStanding(
+  saveScholasticStanding(
     applicationId: number,
     scholasticStandingData: ScholasticStanding,
     auditUserId: number,

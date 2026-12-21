@@ -82,6 +82,8 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
         select: {
           id: true,
           isArchived: true,
+          modifier: { id: true },
+          updatedAt: true,
           currentAssessment: {
             id: true,
             triggerType: true,
@@ -100,6 +102,7 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
           },
         },
         relations: {
+          modifier: true,
           currentAssessment: {
             submittedBy: true,
             creator: true,
@@ -111,6 +114,8 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
       expect(updatedApplication).toEqual({
         id: application.id,
         isArchived: true,
+        modifier: { id: ministryUser.id },
+        updatedAt: now,
         currentAssessment: {
           id: expect.any(Number),
           triggerType: AssessmentTriggerType.ScholasticStandingChange,
@@ -216,6 +221,8 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
           application: {
             id: true,
             isArchived: true,
+            modifier: { id: true },
+            updatedAt: true,
             currentAssessment: { id: true },
           },
         },
@@ -223,7 +230,7 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
           submittedBy: true,
           creator: true,
           studentAssessment: true,
-          application: { currentAssessment: true },
+          application: { modifier: true, currentAssessment: true },
         },
         where: { id: createdScholasticStandingId },
       });
@@ -240,6 +247,8 @@ describe("ScholasticStandingAESTController(e2e)-saveScholasticStanding", () => {
         application: {
           id: application.id,
           isArchived: false,
+          modifier: { id: ministryUser.id },
+          updatedAt: now,
           currentAssessment: { id: application.currentAssessment.id },
         },
       });

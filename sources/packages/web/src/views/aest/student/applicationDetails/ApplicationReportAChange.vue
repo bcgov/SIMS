@@ -56,22 +56,7 @@ const snackBar = useSnackBar();
 const initialData = ref({} as ActiveApplicationDataAPIOutDTO);
 const processing = ref(false);
 const isDataReady = ref(false);
-const reportAChangeModal = ref(
-  {} as ModalDialog<UserNoteModal<unknown> | false>,
-);
-
-// Reload the application data when the application changes.
-watchEffect(async () => {
-  if (!props.applicationId) {
-    return;
-  }
-  isDataReady.value = false;
-  initialData.value =
-    await ScholasticStandingService.shared.getActiveApplication(
-      props.applicationId,
-    );
-  isDataReady.value = true;
-});
+const reportAChangeModal = ref({} as ModalDialog<UserNoteModal<undefined>>);
 
 const goBackRouteParams = computed(
   () =>
@@ -87,6 +72,26 @@ const goBackRouteParams = computed(
 const goBack = () => {
   router.push(goBackRouteParams.value);
 };
+
+// Reload the application data when the application changes.
+watchEffect(async () => {
+  if (!props.applicationId) {
+    return;
+  }
+  isDataReady.value = false;
+  try {
+    initialData.value =
+      await ScholasticStandingService.shared.getActiveApplication(
+        props.applicationId,
+      );
+    isDataReady.value = true;
+  } catch {
+    snackBar.error(
+      "Unexpected error while loading the application to report a change.",
+    );
+    goBack();
+  }
+});
 
 /**
  * Submit the scholastic standing change reported by the Ministry.
@@ -126,8 +131,10 @@ const processReportAChange = async (
  * @param data scholastic standing data submitted in the form.
  */
 const submit = async (data: ScholasticStandingDataAPIInDTO) => {
-  await reportAChangeModal.value.showModal(undefined, (modalResult) =>
-    processReportAChange(data, (modalResult as UserNoteModal<unknown>).note),
+  await reportAChangeModal.value.showModal(
+    undefined,
+    (modalResult: UserNoteModal<undefined>) =>
+      processReportAChange(data, modalResult.note),
   );
 };
 </script>
