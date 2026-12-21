@@ -85,6 +85,7 @@ import {
   ApplicationEditedTooManyTimesNotification,
   NotificationActionsService,
   NotificationService,
+  StudentApplicationCancelledByMinistryNotification,
   StudentSubmittedChangeRequestNotification,
 } from "@sims/services/notifications";
 import { InstitutionLocationService } from "../institution-location/institution-location.service";
@@ -1676,14 +1677,23 @@ export class ApplicationService extends RecordDataModelService<Application> {
       const application = await applicationRepo.findOne({
         select: {
           id: true,
-          student: { id: true },
+          applicationNumber: true,
+          student: {
+            id: true,
+            user: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
           currentAssessment: {
             id: true,
             assessmentWorkflowId: true,
           },
         },
         relations: {
-          student: true,
+          student: { user: true },
           currentAssessment: true,
         },
         where: {
@@ -1710,6 +1720,26 @@ export class ApplicationService extends RecordDataModelService<Application> {
         application.currentAssessment.updatedAt = now;
       }
       await applicationRepo.save(application);
+
+      if (
+        application.cancellationReason ===
+        ApplicationCancellationReason.MinistryCancelled
+      ) {
+        const student = application.student;
+        const cancellationNotification: StudentApplicationCancelledByMinistryNotification =
+          {
+            givenNames: student.user.firstName ?? "",
+            lastName: student.user.lastName,
+            toAddress: student.user.email,
+            userId: student.user.id,
+            applicationNumber: application.applicationNumber,
+          };
+        await this.notificationActionsService.saveStudentApplicationCancelledByMinistryNotification(
+          cancellationNotification,
+          auditUserId,
+          entityManager,
+        );
+      }
 
       // Creates an application note when application is cancelled by the ministry user.
       if (options?.noteDescription) {

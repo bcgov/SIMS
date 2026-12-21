@@ -25,6 +25,7 @@ import {
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
   FormSubmissionStatus,
+  NotificationMessageType,
   StudentAssessmentStatus,
   User,
 } from "@sims/sims-db";
@@ -127,6 +128,17 @@ describe("ApplicationStudentsController(e2e)-cancelStudentApplication", () => {
           updatedAt: now,
         },
       });
+
+      const cancellationNotification = await db.notification.findOne({
+        select: { id: true },
+        where: {
+          notificationMessage: {
+            id: NotificationMessageType.StudentApplicationCancelledByMinistry,
+          },
+          user: { id: student.user.id },
+        },
+      });
+      expect(cancellationNotification).toBeNull();
     },
   );
 

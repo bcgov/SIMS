@@ -50,10 +50,11 @@
                 color="primary"
                 prepend-icon="fa:fa fa-chevron-circle-down"
                 append-icon="mdi-menu-down"
-                >Actions</v-btn
+                >Application actions</v-btn
               >
             </template>
             <v-list
+              class="action-list"
               active-class="active-list-item"
               density="compact"
               bg-color="default"
@@ -65,15 +66,26 @@
               >
                 <template #="{ notAllowed }">
                   <v-list-item
+                    class="my-2"
                     :disabled="notAllowed"
                     @click="goToReportAChange"
                   >
+                    <template #prepend>
+                      <v-icon icon="fa:fas fa-hand-paper" />
+                    </template>
                     <v-list-item-title>
                       <span class="label-bold">Report a change</span>
                     </v-list-item-title>
                   </v-list-item>
                 </template>
               </check-permission-role>
+              <v-divider-inset-opaque
+                v-if="
+                  showActionsMenu &&
+                  !versionApplicationId &&
+                  applicationDetail.isEligibleForMinistryCancellation
+                "
+              />
               <check-permission-role
                 v-if="
                   !versionApplicationId &&
@@ -83,11 +95,17 @@
               >
                 <template #="{ notAllowed }">
                   <v-list-item
+                    class="my-2"
                     :disabled="notAllowed"
                     @click="confirmCancelApplication"
                   >
+                    <template #prepend>
+                      <v-icon icon="fa:fa fa-trash" color="error" />
+                    </template>
                     <v-list-item-title>
-                      <span class="label-bold">Cancel application</span>
+                      <span class="label-bold error-color">
+                        Cancel application
+                      </span>
                     </v-list-item-title>
                   </v-list-item>
                 </template>

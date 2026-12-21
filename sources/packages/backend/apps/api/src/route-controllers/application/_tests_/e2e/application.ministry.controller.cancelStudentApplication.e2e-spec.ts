@@ -16,6 +16,7 @@ import {
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
   FormSubmissionStatus,
+  NotificationMessageType,
   NoteType,
 } from "@sims/sims-db";
 import {
@@ -30,6 +31,10 @@ import {
   DynamicConfigurationTestData,
   createFakeFormConfigurations,
 } from "../../../form-submission/_tests_/e2e/form-submission-utils";
+import {
+  GC_NOTIFY_TEMPLATE_IDS,
+  NOTIFY_TEMPLATE_IDS,
+} from "@sims/test-utils/constants";
 
 describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
   let app: INestApplication;
@@ -85,6 +90,44 @@ describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
     expect(cancelledApplication.cancellationReason).toBe(
       ApplicationCancellationReason.MinistryCancelled,
     );
+
+    const cancellationNotification = await db.notification.findOne({
+      select: {
+        id: true,
+        messagePayload: true,
+        templateId: true,
+        recipients: true,
+        messageContent: true,
+      },
+      where: {
+        notificationMessage: {
+          id: NotificationMessageType.StudentApplicationCancelledByMinistry,
+        },
+        user: { id: application.student.user.id },
+      },
+    });
+    expect(cancellationNotification).toEqual({
+      id: expect.any(Number),
+      messagePayload: {
+        template_id:
+          GC_NOTIFY_TEMPLATE_IDS.StudentApplicationCancelledByMinistry,
+        email_address: application.student.user.email,
+        personalisation: {
+          givenNames: application.student.user.firstName ?? "",
+          lastName: application.student.user.lastName,
+          applicationNumber: application.applicationNumber,
+        },
+      },
+      templateId: NOTIFY_TEMPLATE_IDS.StudentApplicationCancelledByMinistry,
+      recipients: [application.student.user.email],
+      messageContent: {
+        params: {
+          givenNames: application.student.user.firstName ?? "",
+          lastName: application.student.user.lastName,
+          applicationNumber: application.applicationNumber,
+        },
+      },
+    });
 
     const updatedStudent = await db.student.findOne({
       select: {
