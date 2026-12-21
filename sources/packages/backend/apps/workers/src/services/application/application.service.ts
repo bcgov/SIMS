@@ -81,7 +81,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
         currentAssessment: {
           id: true,
-          offering: { id: true, studyEndDate: true },
+          offering: { id: true, studyStartDate: true, studyEndDate: true },
         },
       },
       relations: {

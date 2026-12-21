@@ -12,6 +12,8 @@ import { Controller, Logger } from "@nestjs/common";
 import { ZeebeWorker } from "../../zeebe";
 import {
   ApplicationDataException,
+  DEPENDANT_INCOME_TAX_EXCEPTION_KEY,
+  DEPENDANT_INCOME_TAX_EXCEPTION_MINIMUM_AGE,
   ApplicationExceptionHashService,
   ApplicationExceptionSearchService,
   ApplicationExceptionService,
@@ -58,7 +60,13 @@ import {
   MustReturnJobActionAcknowledgement,
   ZeebeJob,
 } from "@camunda8/sdk/dist/zeebe/types";
-import { CustomNamedError, isLessThanGivenWeeks } from "@sims/utilities";
+import {
+  CustomNamedError,
+  DATE_ONLY_ISO_FORMAT,
+  getDateOnlyFromFormat,
+  hasReachedAgeOnDate,
+  isLessThanGivenWeeks,
+} from "@sims/utilities";
 import { ConfigService } from "@sims/utilities/config";
 
 @Controller()
@@ -260,6 +268,19 @@ export class ApplicationController {
         jobLogger.error(message);
         return job.error(INVALID_OPERATION_IN_THE_CURRENT_STATE, message);
       }
+      // Remove the non-applicable exceptions.
+      const applicableExceptions = this.removeNonApplicableExceptions(
+        application,
+        exceptions,
+      );
+      const removedExceptionsCount =
+        exceptions.length - applicableExceptions.length;
+      if (removedExceptionsCount) {
+        jobLogger.log(
+          `Removed ${removedExceptionsCount} non-applicable application exception(s) for application ID ${application.id}.`,
+        );
+      }
+      exceptions = applicableExceptions;
       // Add funding after end date exception.
       this.addStudyEndDateIsPastApplicationException(application, exceptions);
 
@@ -413,6 +434,51 @@ export class ApplicationController {
         logger: jobLogger,
       });
     }
+  }
+
+  /**
+   * Removes the non-applicable exceptions found in the application dynamic data.
+   * The exceptions currently verified are:
+   * - Dependant income tax exceptions that require the age validation against the offering,
+   * when the dependant has not reached the minimum age on the offering study start date.
+   * Any other exception is not changed.
+   * The exceptions are kept when the information required to verify them is not available
+   * or it is not valid because it is not possible to determine that they are non-applicable.
+   * @param application application with the current assessment offering loaded.
+   * @param exceptions exceptions found in the application dynamic data.
+   * @returns exceptions that are still applicable.
+   */
+  private removeNonApplicableExceptions(
+    application: Application,
+    exceptions: ApplicationDataException[],
+  ): ApplicationDataException[] {
+    const studyStartDate =
+      application.currentAssessment.offering.studyStartDate;
+    if (!studyStartDate) {
+      // Without the study start date the age cannot be validated.
+      return exceptions;
+    }
+    return exceptions.filter((exception) => {
+      if (
+        exception.key !== DEPENDANT_INCOME_TAX_EXCEPTION_KEY ||
+        !exception.validateAgeAgainstOffering
+      ) {
+        return true;
+      }
+      const dateOfBirth = (exception.parentData as { dateOfBirth?: unknown })
+        ?.dateOfBirth;
+      if (
+        typeof dateOfBirth !== "string" ||
+        !getDateOnlyFromFormat(dateOfBirth, DATE_ONLY_ISO_FORMAT, true)
+      ) {
+        return true;
+      }
+      return hasReachedAgeOnDate(
+        dateOfBirth,
+        DEPENDANT_INCOME_TAX_EXCEPTION_MINIMUM_AGE,
+        studyStartDate,
+      );
+    });
   }
 
   /**

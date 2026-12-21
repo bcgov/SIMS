@@ -91,8 +91,7 @@ export default defineComponent({
   setup(props, context) {
     const { registerUtilsMethod, createCacheIdentifier, setFileSizeLimits } =
       useFormioUtils();
-    const { currencyFormatter, isLessThanGivenWeeks, hasReachedAgeOnDate } =
-      useFormatters();
+    const { currencyFormatter, isLessThanGivenWeeks } = useFormatters();
     const { mapOfferingIntensity } = useOffering();
     const { mapLivingCategory, mapStudentDependantStatus } = useAssessment();
     const { mapAward } = useAward();
@@ -103,7 +102,6 @@ export default defineComponent({
     registerUtilsMethod("mapLivingCategory", mapLivingCategory);
     registerUtilsMethod("mapStudentDependantStatus", mapStudentDependantStatus);
     registerUtilsMethod("isLessThanGivenWeeks", isLessThanGivenWeeks);
-    registerUtilsMethod("hasReachedAgeOnDate", hasReachedAgeOnDate);
     let formDefinition: FormIOComponent;
     const formioContainerRef = ref(null);
     // Indicates if the form definition is loaded.

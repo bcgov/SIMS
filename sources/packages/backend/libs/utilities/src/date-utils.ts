@@ -9,6 +9,7 @@ import dayOfYear from "dayjs/plugin/dayOfYear";
 import isBetween from "dayjs/plugin/isBetween";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
+import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 dayjs.extend(utc);
 dayjs.extend(localizedFormat);
 dayjs.extend(timezone);
@@ -16,6 +17,7 @@ dayjs.extend(dayOfYear);
 dayjs.extend(isBetween);
 dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrAfter);
+dayjs.extend(isSameOrBefore);
 
 export const DATE_ONLY_ISO_FORMAT = "YYYY-MM-DD";
 export const DATE_ONLY_FORMAT = "MMM DD YYYY";
@@ -466,5 +468,5 @@ export function hasReachedAgeOnDate(
   if (!birthDate.isValid()) {
     return false;
   }
-  return !birthDate.add(age, "year").isAfter(dayjs(referenceDate), "day");
+  return birthDate.add(age, "year").isSameOrBefore(dayjs(referenceDate), "day");
 }

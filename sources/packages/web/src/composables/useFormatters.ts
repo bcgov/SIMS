@@ -472,32 +472,6 @@ export function useFormatters() {
   };
 
   /**
-   * Checks if a person has reached the given age on a reference date,
-   * that is, if the birthday of the given age happens on or before the reference date.
-   * If the date of birth or the reference date is missing, or the date of birth
-   * is not a valid date only (YYYY-MM-DD), false is returned.
-   * @param dateOfBirth date of birth in the format YYYY-MM-DD.
-   * @param age age to be reached.
-   * @param referenceDate date to check the age against.
-   * @returns true if the person has reached the given age on the reference date,
-   * otherwise, false.
-   */
-  const hasReachedAgeOnDate = (
-    dateOfBirth: string,
-    age: number,
-    referenceDate: string | Date,
-  ): boolean => {
-    if (!dateOfBirth || !referenceDate) {
-      return false;
-    }
-    const birthDate = dayjs(dateOfBirth, DATE_ONLY_ISO_FORMAT, true);
-    if (!birthDate.isValid()) {
-      return false;
-    }
-    return !birthDate.add(age, "year").isAfter(dayjs(referenceDate), "day");
-  };
-
-  /**
    * Splits a list of application numbers separated by spaces,
    * line breaks, or commas.
    * @param value application numbers list.
@@ -545,7 +519,6 @@ export function useFormatters() {
     applicationDisabilityStatusToDisplay,
     currencyFormatter,
     isLessThanGivenWeeks,
-    hasReachedAgeOnDate,
     parseApplicationNumbers,
     getYearAndMonth,
     getISOLastDayOfMonth,

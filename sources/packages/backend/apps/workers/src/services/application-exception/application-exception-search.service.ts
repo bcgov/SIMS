@@ -4,6 +4,7 @@ import {
   ApplicationDataExceptionFile,
   EXCEPTION_DESCRIPTION_PROPERTY_KEY,
   APPLICATION_DATA_EXCEPTION_SUFFIX,
+  VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY,
 } from "./application-exception.models";
 
 /**
@@ -67,6 +68,7 @@ export class ApplicationExceptionSearchService {
         const exception = this.createApplicationDataException(
           propertyKey,
           propertyValue,
+          payload,
         );
         applicationExceptions.push(exception);
         continue;
@@ -86,21 +88,43 @@ export class ApplicationExceptionSearchService {
    * data that was identified as an application exception.
    * @param propertyKey key of the property that identified the exception.
    * @param exceptionDynamicData student application exception data.
+   * @param parentData object in the dynamic data that contains the exception property.
    * @returns the {@see ApplicationDataException} object created.
    */
   private createApplicationDataException(
     propertyKey: string,
     exceptionDynamicData: unknown,
+    parentData: unknown,
   ): ApplicationDataException {
     const files = this.extractFilesFromException(exceptionDynamicData);
     const description = exceptionDynamicData[
       EXCEPTION_DESCRIPTION_PROPERTY_KEY
     ] as string;
+    let hashableContent = exceptionDynamicData;
+    let validateAgeAgainstOffering = false;
+    if (
+      typeof exceptionDynamicData === "object" &&
+      !Array.isArray(exceptionDynamicData)
+    ) {
+      // The age validation flag only tells the worker to validate the age.
+      // It is not part of the exception content, hence it must not be part of
+      // the hashable content to avoid changing the hash of the exception.
+      const exceptionContent = { ...exceptionDynamicData } as Record<
+        string,
+        unknown
+      >;
+      validateAgeAgainstOffering =
+        exceptionContent[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY] === true;
+      delete exceptionContent[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY];
+      hashableContent = exceptionContent;
+    }
     return {
       key: propertyKey,
-      hashableContent: exceptionDynamicData,
+      hashableContent,
       description,
       files,
+      validateAgeAgainstOffering,
+      parentData,
     };
   }
 

@@ -8,6 +8,26 @@ export const APPLICATION_DATA_EXCEPTION_SUFFIX = "ApplicationException";
  * to provide a user-friendly description of the exception.
  */
 export const EXCEPTION_DESCRIPTION_PROPERTY_KEY = "exceptionDescription";
+/**
+ * Validation flag property key used in the dynamic data inside the exception container
+ * to indicate that the age of the person associated with the exception
+ * (for instance, a dependant) must be validated against the study start date
+ * of the offering. This property only tells the worker to validate the age,
+ * it is not part of the exception content and it is not considered part of
+ * the exception hashable content.
+ */
+export const VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY =
+  "validateAgeAgainstOffering";
+/**
+ * Key of the exception raised for a dependant declared on taxes due to a disability.
+ */
+export const DEPENDANT_INCOME_TAX_EXCEPTION_KEY =
+  "dependantsIncomeTaxApplicationException";
+/**
+ * Minimum age that a dependant must have reached on the offering study start date
+ * to be eligible to request the dependant's income tax (disability) exception.
+ */
+export const DEPENDANT_INCOME_TAX_EXCEPTION_MINIMUM_AGE = 12;
 
 /**
  * Application exception data structure extracted from the application dynamic data.
@@ -44,6 +64,20 @@ export interface ApplicationDataException {
    * to be considered as a change.
    */
   files: ApplicationDataExceptionFile[];
+  /**
+   * Indicates that the age of the dependant associated with the exception must be validated
+   * against the offering study start date, and the exception must be removed when
+   * the minimum age was not reached. The date of birth is expected in the
+   * {@link parentData}. Currently, it is only applied to the dependant income tax exception,
+   * see {@link DEPENDANT_INCOME_TAX_EXCEPTION_KEY}.
+   */
+  validateAgeAgainstOffering?: boolean;
+  /**
+   * Object in the application dynamic data that contains the exception property, for instance,
+   * the dependant data for an exception raised for a dependant.
+   * This is not part of the exception hashable content.
+   */
+  parentData?: unknown;
 }
 
 /**

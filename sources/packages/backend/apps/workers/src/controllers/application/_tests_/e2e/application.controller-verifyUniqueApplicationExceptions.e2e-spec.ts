@@ -44,6 +44,8 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
   let systemUsersService: SystemUsersService;
   // Offering with end date more than required weeks from now to apply within deadline.
   let sharedOffering: EducationProgramOffering;
+  // Offering with a fixed study start date used to validate the age of dependants.
+  let ageValidationOffering: EducationProgramOffering;
   let mostRecentProgramConfiguration: EducationProgramConfiguration;
   const APPLICATION_SUBMISSION_DEADLINE_WEEKS = "6";
 
@@ -70,6 +72,19 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
       },
     );
     await db.educationProgramOffering.save(sharedOffering);
+    ageValidationOffering = createFakeEducationProgramOffering(
+      {
+        auditUser: systemUsersService.systemUser,
+        programConfiguration: mostRecentProgramConfiguration,
+      },
+      {
+        initialValues: {
+          studyStartDate: "2026-12-01",
+          studyEndDate: getISODateOnlyString(addDays(365)),
+        },
+      },
+    );
+    await db.educationProgramOffering.save(ageValidationOffering);
   });
 
   beforeEach(async () => {
@@ -891,6 +906,427 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
       },
     });
     expect(updatedApplication.applicationException).toBeNull();
+  });
+
+  it("Should not create any application exception when the only dependant exception is for a dependant who has not reached the minimum age on the offering study start date.", async () => {
+    // Arrange
+    // Dependant turns 12 on 2026-12-02, one day after the offering study start date (2026-12-01).
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Younger Dependant",
+              dateOfBirth: "2014-12-02",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Younger Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Approved,
+      },
+    });
+    const updatedApplication = await db.application.findOne({
+      select: { id: true, applicationException: { id: true } },
+      relations: { applicationException: true },
+      where: { id: application.id },
+    });
+    expect(updatedApplication.applicationException).toBeNull();
+  });
+
+  it("Should create an application exception when the dependant reaches the minimum age exactly on the offering study start date.", async () => {
+    // Arrange
+    // Dependant turns 12 on 2026-12-01, the same day as the offering study start date.
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Eligible Dependant",
+              dateOfBirth: "2014-12-01",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Eligible Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+    const updatedApplication = await db.application.findOne({
+      select: {
+        id: true,
+        applicationException: {
+          id: true,
+          exceptionRequests: {
+            id: true,
+            exceptionName: true,
+            exceptionDescription: true,
+          },
+        },
+      },
+      relations: { applicationException: { exceptionRequests: true } },
+      where: { id: application.id },
+    });
+    expect(updatedApplication.applicationException.exceptionRequests).toEqual([
+      {
+        id: expect.any(Number),
+        exceptionName: "dependantsIncomeTaxApplicationException",
+        exceptionDescription: "Dependant's income tax - Eligible Dependant",
+      },
+    ]);
+  });
+
+  it("Should create the application exception only for the dependants who have reached the minimum age when there are multiple dependants.", async () => {
+    // Arrange
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Younger Dependant",
+              dateOfBirth: "2020-04-11",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Younger Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+            {
+              fullName: "Older Dependant",
+              dateOfBirth: "2014-09-06",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Older Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+    const updatedApplication = await db.application.findOne({
+      select: {
+        id: true,
+        applicationException: {
+          id: true,
+          exceptionRequests: { id: true, exceptionDescription: true },
+        },
+      },
+      relations: { applicationException: { exceptionRequests: true } },
+      where: { id: application.id },
+    });
+    expect(updatedApplication.applicationException.exceptionRequests).toEqual([
+      {
+        id: expect.any(Number),
+        exceptionDescription: "Dependant's income tax - Older Dependant",
+      },
+    ]);
+  });
+
+  it("Should still create the other application exceptions when the dependant exception is removed due to the minimum age.", async () => {
+    // Arrange
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Younger Dependant",
+              dateOfBirth: "2020-04-11",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Younger Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+          someOtherApplicationException: {
+            exceptionDescription: "Some Other Application Exception",
+          },
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+    const updatedApplication = await db.application.findOne({
+      select: {
+        id: true,
+        applicationException: {
+          id: true,
+          exceptionRequests: { id: true, exceptionName: true },
+        },
+      },
+      relations: { applicationException: { exceptionRequests: true } },
+      where: { id: application.id },
+    });
+    expect(updatedApplication.applicationException.exceptionRequests).toEqual([
+      {
+        id: expect.any(Number),
+        exceptionName: "someOtherApplicationException",
+      },
+    ]);
+  });
+
+  it("Should not apply the age validation to exceptions other than the dependant income tax exception.", async () => {
+    // Arrange
+    // Dependant is younger than the minimum age and the exception requests the age validation,
+    // but the age validation must only be applied to the dependant income tax exception.
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Younger Dependant",
+              dateOfBirth: "2020-04-11",
+              dependantsSharedCustodyApplicationException: {
+                exceptionDescription:
+                  "Dependant's shared custody - Younger Dependant",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+  });
+
+  it("Should create the dependant application exception when the age validation is not requested for the exception.", async () => {
+    // Arrange
+    // Dependant is younger than the minimum age but the exception does not request the age validation.
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Younger Dependant",
+              dateOfBirth: "2020-04-11",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Younger Dependant",
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+  });
+
+  it("Should create the dependant application exception when the age validation is requested but the dependant date of birth is not valid.", async () => {
+    // Arrange
+    const application = await saveFakeApplication(
+      db.dataSource,
+      { offering: ageValidationOffering },
+      {
+        applicationData: {
+          workflowName: "",
+          dependants: [
+            {
+              fullName: "Dependant Without Valid Date",
+              dateOfBirth: "2014-12",
+              dependantsIncomeTaxApplicationException: {
+                exceptionDescription:
+                  "Dependant's income tax - Dependant Without Valid Date",
+                validateAgeAgainstOffering: true,
+              },
+            },
+          ],
+        } as ApplicationData,
+      },
+    );
+    const verifyUniqueApplicationExceptionsPayload =
+      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
+
+    // Act
+    const result =
+      await applicationController.verifyUniqueApplicationExceptions(
+        verifyUniqueApplicationExceptionsPayload,
+      );
+
+    // Assert
+    expect(result).toEqual({
+      resultType: MockedZeebeJobResult.Complete,
+      outputVariables: {
+        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
+      },
+    });
+  });
+
+  it("Should generate the same exception hash with or without the age validation property.", async () => {
+    // Arrange
+    const student = await saveFakeStudent(db.dataSource);
+    const [applicationWithValidation, applicationWithoutValidation] =
+      await Promise.all(
+        [true, undefined].map((validateAgeAgainstOffering) =>
+          saveFakeApplication(
+            db.dataSource,
+            { student, offering: ageValidationOffering },
+            {
+              applicationData: {
+                workflowName: "",
+                dependants: [
+                  {
+                    fullName: "Eligible Dependant",
+                    dateOfBirth: "2014-09-06",
+                    dependantsIncomeTaxApplicationException: {
+                      exceptionDescription:
+                        "Dependant's income tax - Eligible Dependant",
+                      validateAgeAgainstOffering,
+                    },
+                  },
+                ],
+              } as ApplicationData,
+            },
+          ),
+        ),
+      );
+
+    // Act
+    await Promise.all(
+      [applicationWithValidation, applicationWithoutValidation].map(
+        (application) =>
+          applicationController.verifyUniqueApplicationExceptions(
+            createFakeVerifyUniqueApplicationExceptionsPayload(application.id),
+          ),
+      ),
+    );
+
+    // Assert
+    const [hashWithValidation, hashWithoutValidation] = await Promise.all(
+      [applicationWithValidation, applicationWithoutValidation].map(
+        async (application) => {
+          const updatedApplication = await db.application.findOne({
+            select: {
+              id: true,
+              applicationException: {
+                id: true,
+                exceptionRequests: { id: true, exceptionHash: true },
+              },
+            },
+            relations: { applicationException: { exceptionRequests: true } },
+            where: { id: application.id },
+          });
+          return updatedApplication.applicationException.exceptionRequests[0]
+            .exceptionHash;
+        },
+      ),
+    );
+    expect(hashWithValidation).toBeTruthy();
+    expect(hashWithValidation).toBe(hashWithoutValidation);
   });
 
   it("Should return error when it does not find the application.", async () => {
