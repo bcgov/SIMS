@@ -17,6 +17,8 @@ import {
   FormCategory,
   OfferingIntensity,
   ProgramStatus,
+  ReturnedLoanEventStatus,
+  ReturnedLoanFieldConstants,
 } from "@sims/sims-db";
 import { Transform } from "class-transformer";
 import { ToBoolean } from "../../utilities/class-transform";
@@ -27,7 +29,11 @@ import {
   BatchRestrictionStudentResult,
   PROGRAMS_MANAGEMENT_PROGRAM_NAME_SORT_FIELD,
 } from "../../services";
-import { AllowIf, IsDateAfter } from "../../utilities/class-validation";
+import {
+  AllowIf,
+  IsDateAfter,
+  IsValidSIN,
+} from "../../utilities/class-validation";
 /**
  * Common parameters used when an API result
  * must enable pagination and search options.
@@ -293,6 +299,24 @@ export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOption
   @IsOptional()
   @IsIn(["dateReceived"])
   sortField?: string;
+}
+
+export class ReturnedLoanSearchPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+  @IsOptional()
+  @IsIn(["statusUpdatedDate"])
+  sortField?: string;
+  @IsOptional()
+  @IsEnum(ReturnedLoanEventStatus, { each: true })
+  eventStatuses?: ReturnedLoanEventStatus[];
+  @IsOptional()
+  @IsValidSIN()
+  sin?: string;
+  @IsOptional()
+  @MaxLength(ReturnedLoanFieldConstants.lastNameMaxLength)
+  lastName?: string;
+  @IsOptional()
+  @IsDateString({ strict: true })
+  dateOfBirth?: string;
 }
 
 /**

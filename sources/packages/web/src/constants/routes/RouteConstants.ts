@@ -218,6 +218,7 @@ export const AESTRoutesConst = {
   PENDING_OFFERINGS: Symbol(),
   PENDING_PROGRAMS: Symbol(),
   PENDING_RETURNED_LOAN_EVENTS: Symbol(),
+  VIEW_RETURNED_LOAN_EVENTS: Symbol(),
   VIEW_RETURNED_LOAN_EVENT: Symbol(),
 };
 

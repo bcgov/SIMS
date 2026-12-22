@@ -1,3 +1,4 @@
+import { getPaginationPayloadOptions } from "@/helpers";
 import ApiClient from "@/services/http/ApiClient";
 import {
   PaginatedResultsAPIOutDTO,
@@ -29,6 +30,19 @@ export class ReturnedLoanEventService {
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     return ApiClient.ReturnedLoanEvent.getPendingReturnedLoanEvents(
       paginationOptions,
+    );
+  }
+
+  /**
+   * Search returned loan events based on the provided criteria.
+   * @param paginationOptions search criteria and pagination options.
+   * @returns paginated search results for returned loan events.
+   */
+  async searchReturnedLoanEvents(
+    paginationOptions: PaginationOptions,
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
+    return ApiClient.ReturnedLoanEvent.searchReturnedLoanEvents(
+      getPaginationPayloadOptions(paginationOptions),
     );
   }
 

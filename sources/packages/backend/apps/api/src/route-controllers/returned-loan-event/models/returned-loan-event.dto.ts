@@ -43,6 +43,19 @@ export class ReturnedLoanEventSummaryAPIOutDTO {
 }
 
 /**
+ * Returned loan event search result.
+ */
+export class ReturnedLoanEventSearchAPIOutDTO {
+  id: number;
+  statusUpdatedDate?: Date;
+  firstName?: string;
+  lastName: string;
+  sin: string;
+  dateOfBirth: string;
+  returnReason: string;
+}
+
+/**
  * Returned loan event details.
  */
 export class ReturnedLoanEventAPIOutDTO {

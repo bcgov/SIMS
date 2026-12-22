@@ -7,12 +7,17 @@ import {
   ReturnedLoanEventSummaryAPIOutDTO,
   SaveReturnedLoanVersionAPIInDTO,
 } from "@/services/http/dto";
-import { PaginationOptions } from "@/types";
+import { PaginationOptions, PaginationPayloadOptions } from "@/types";
 
 /**
  * Http API client for Returned Loan Events.
  */
 export class ReturnedLoanEventApi extends HttpBaseClient {
+  /**
+   * Base URL for returned loan event API endpoints.
+   */
+  BASE_URL = "returned-loan-event";
+
   /**
    * Gets the pending returned loan events.
    * @param paginationOptions pagination, sort and search options.
@@ -21,8 +26,22 @@ export class ReturnedLoanEventApi extends HttpBaseClient {
   async getPendingReturnedLoanEvents(
     paginationOptions: PaginationOptions,
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
-    const url = `returned-loan-event/pending?${getPaginationQueryString(paginationOptions)}`;
+    const url = `${this.BASE_URL}/pending?${getPaginationQueryString(paginationOptions)}`;
     return this.getCall(this.addClientRoot(url));
+  }
+
+  /**
+   * Search returned loan events based on the provided criteria.
+   * @param paginationOptions search criteria and pagination options.
+   * @returns paginated search results for returned loan events.
+   */
+  async searchReturnedLoanEvents(
+    paginationOptions: PaginationPayloadOptions,
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
+    return this.postCall<
+      PaginationPayloadOptions,
+      PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>
+    >(this.addClientRoot(`${this.BASE_URL}/search`), paginationOptions);
   }
 
   /**
@@ -32,7 +51,7 @@ export class ReturnedLoanEventApi extends HttpBaseClient {
    */
   async getReturnedLoanEvent(id: number): Promise<ReturnedLoanEventAPIOutDTO> {
     return this.getCall<ReturnedLoanEventAPIOutDTO>(
-      this.addClientRoot(`returned-loan-event/${id}`),
+      this.addClientRoot(`${this.BASE_URL}/${id}`),
     );
   }
 

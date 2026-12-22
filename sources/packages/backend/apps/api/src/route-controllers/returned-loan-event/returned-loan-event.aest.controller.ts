@@ -30,9 +30,11 @@ import BaseController from "../BaseController";
 import {
   PaginatedResultsAPIOutDTO,
   ReturnedLoanEventPaginationOptionsAPIInDTO,
+  ReturnedLoanSearchPaginationOptionsAPIInDTO,
 } from "../models/pagination.dto";
 import {
   ReturnedLoanEventAPIOutDTO,
+  ReturnedLoanEventSearchAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
   SaveReturnedLoanVersionAPIInDTO,
 } from "./models/returned-loan-event.dto";
@@ -86,6 +88,46 @@ export class ReturnedLoanEventAESTController extends BaseController {
       results: returnedLoanEvents.results.map((returnedLoanEvent) => ({
         id: returnedLoanEvent.id,
         dateReceived: returnedLoanEvent.fileCreationDate,
+        firstName: returnedLoanEvent.firstName,
+        lastName: returnedLoanEvent.lastName,
+        sin: returnedLoanEvent.sin,
+        dateOfBirth: returnedLoanEvent.dateOfBirth,
+        returnReason:
+          this.returnedLoanEventControllerService.getReturnReasonLookupValue(
+            returnedLoanEvent.returnReason,
+          ),
+      })),
+    };
+  }
+
+  /**
+   * Search returned loan events based on the provided criteria.
+   * @param paginationOptions search criteria and pagination options.
+   * @returns paginated search results for returned loan events.
+   */
+  @Roles(Role.AESTFinance)
+  @Post("search")
+  async searchReturnedLoanEvents(
+    @Body() paginationOptions: ReturnedLoanSearchPaginationOptionsAPIInDTO,
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>> {
+    // if (
+    //   !!paginationOptions.sin ||
+    //   !!paginationOptions.lastName ||
+    //   !!paginationOptions.dateOfBirth
+    // ) {
+    //   throw new BadRequestException(
+    //     "At least one search criteria (SIN, last name, or date of birth) must be provided.",
+    //   );
+    // }
+    const returnedLoanEvents =
+      await this.returnedLoanEventService.searchReturnedLoanEvents(
+        paginationOptions,
+      );
+    return {
+      count: returnedLoanEvents.count,
+      results: returnedLoanEvents.results.map((returnedLoanEvent) => ({
+        id: returnedLoanEvent.id,
+        statusUpdatedDate: returnedLoanEvent.eventStatusUpdatedOn,
         firstName: returnedLoanEvent.firstName,
         lastName: returnedLoanEvent.lastName,
         sin: returnedLoanEvent.sin,

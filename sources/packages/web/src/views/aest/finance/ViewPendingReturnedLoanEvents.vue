@@ -5,6 +5,7 @@
     </template>
     <body-header-container
       title="Pending returned loans"
+      sub-title="Returned loan events that require ministry review."
       :records-count="returnedLoanEventsAndCount?.count"
     >
       <search-table

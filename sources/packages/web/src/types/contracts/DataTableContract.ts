@@ -116,17 +116,32 @@ export enum PaginationParams {
 }
 
 /**
+ * Base pagination options.
+ */
+export interface BasePaginationOptions {
+  sortField?: string;
+  page: number;
+  pageLimit: number;
+}
+
+type ExtendedSearchCriteria = string | string[] | boolean;
+
+export type PaginationPayloadOptions = BasePaginationOptions & {
+  sortOrder?: FieldSortOrder;
+  searchCriteria?: string;
+} & {
+  [key: string]: ExtendedSearchCriteria;
+};
+
+/**
  * Pagination Options.
  * @param searchCriteria search criteria can be a single criterion
  * or it can be an object with multiple search criteria (for eg. search of
  * programs on the basis of program name, location name, status etc.).
  */
-export interface PaginationOptions {
-  searchCriteria?: string | Record<string, string | string[] | boolean>;
-  sortField?: string;
+export interface PaginationOptions extends BasePaginationOptions {
   sortOrder?: DataTableSortByOrder;
-  page: number;
-  pageLimit: number;
+  searchCriteria?: string | Record<string, string | string[] | boolean>;
 }
 
 /**
@@ -890,6 +905,20 @@ export const PendingOfferingsHeaders = [
  */
 export const PendingReturnedLoanEventsHeaders = [
   { title: "Date received", sortable: true, key: "dateReceived" },
+  { title: "Given names", sortable: false, key: "firstName" },
+  { title: "Last name", sortable: false, key: "lastName" },
+  { title: "SIN", sortable: false, key: "sin" },
+  { title: "Date of birth", sortable: false, key: "dateOfBirth" },
+  { title: "Return reason", sortable: false, key: "returnReason" },
+  { title: "Action", sortable: false, key: "actions" },
+];
+
+/**
+ * Returned loan events headers.
+ * Only the date received is sortable, as it is the only sort field supported by the API.
+ */
+export const ReturnedLoanEventsHeaders = [
+  { title: "Date received", sortable: true, key: "statusUpdatedDate" },
   { title: "Given names", sortable: false, key: "firstName" },
   { title: "Last name", sortable: false, key: "lastName" },
   { title: "SIN", sortable: false, key: "sin" },

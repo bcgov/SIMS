@@ -256,9 +256,18 @@ export default defineComponent({
             {
               title: "Returned to government",
               props: {
-                prependIcon: "mdi-cash-refund",
+                prependIcon: "mdi-hand-coin-outline",
                 to: {
                   name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS,
+                },
+              },
+            },
+            {
+              title: "Event history",
+              props: {
+                prependIcon: "mdi-archive-clock-outline",
+                to: {
+                  name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENTS,
                 },
               },
             },

@@ -1,14 +1,21 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
+  combineWhereConditions,
+  EMPTY_WHERE,
   getUserFullNameLikeSearch,
   ReturnedLoanEvent,
   ReturnedLoanEventStatus,
 } from "@sims/sims-db";
 import { FieldSortOrder } from "@sims/utilities";
-import { Brackets, Repository } from "typeorm";
+import { Any, Brackets, FindOptionsWhere, ILike, Repository } from "typeorm";
 import { PaginatedResults, PaginationOptions } from "../../utilities";
-import { RETURNED_LOAN_EVENT_SORT_FIELDS } from "./returned-loan-event.models";
+import {
+  RETURNED_LOAN_EVENT_SORT_FIELDS,
+  RETURNED_LOAN_SEARCH_SORT_FIELDS,
+  ReturnedLoanSearchPaginationOptions,
+  ReturnedLoanSearchSortField,
+} from "./returned-loan-event.models";
 
 @Injectable()
 export class ReturnedLoanEventService {
@@ -158,5 +165,87 @@ export class ReturnedLoanEventService {
       },
       where: { id },
     });
+  }
+
+  async searchReturnedLoanEvents(
+    paginationOptions: ReturnedLoanSearchPaginationOptions,
+  ): Promise<PaginatedResults<ReturnedLoanEvent>> {
+    console.log(paginationOptions);
+    const sortField: ReturnedLoanSearchSortField =
+      RETURNED_LOAN_SEARCH_SORT_FIELDS[paginationOptions.sortField]?.(
+        "returnedLoanEvent",
+      ) || "returnedLoanEvent.eventStatusUpdatedOn";
+    const sortOrder = paginationOptions.sortOrder ?? FieldSortOrder.ASC;
+    const returnedLoanEventsQuery = this.returnedLoanEventRepo
+      .createQueryBuilder("returnedLoanEvent")
+      .setFindOptions({
+        select: {
+          id: true,
+          fileCreationDate: true,
+          firstName: true,
+          lastName: true,
+          sin: true,
+          dateOfBirth: true,
+          returnReason: true,
+          eventStatusUpdatedOn: true,
+        },
+        where: combineWhereConditions(
+          {},
+          this.getEventStatusWhereConditions(paginationOptions),
+          this.getEventSearchWhereConditions(paginationOptions),
+        ),
+      });
+
+    const [results, count] = await returnedLoanEventsQuery
+      .orderBy(sortField, sortOrder)
+      // Sort by ID as a secondary criteria to keep the results consistent.
+      .addOrderBy("returnedLoanEvent.id", FieldSortOrder.ASC)
+      .offset(paginationOptions.pageLimit * paginationOptions.page)
+      .limit(paginationOptions.pageLimit)
+      .getManyAndCount();
+    console.log(results);
+    return {
+      results,
+      count,
+    };
+  }
+
+  /**
+   * Generates the conditions for the event status provided in the pagination options.
+   * @param paginationOptions Pagination options containing the event statuses to filter by.
+   * @returns An array of search conditions for the event status.
+   */
+  private getEventStatusWhereConditions(
+    paginationOptions: ReturnedLoanSearchPaginationOptions,
+  ): FindOptionsWhere<ReturnedLoanEvent>[] {
+    if (!paginationOptions.eventStatuses?.length) {
+      return EMPTY_WHERE;
+    }
+    const conditions: FindOptionsWhere<ReturnedLoanEvent>[] = [];
+    if (paginationOptions.eventStatuses?.length) {
+      conditions.push({ eventStatus: Any(paginationOptions.eventStatuses) });
+    }
+    return conditions;
+  }
+
+  /**
+   * Generates the search conditions for the event based on the provided pagination options except for the event status.
+   * @param paginationOptions Pagination options containing the search criteria.
+   * @returns An array of search conditions for the event based on the provided pagination options.
+   */
+  private getEventSearchWhereConditions(
+    paginationOptions: ReturnedLoanSearchPaginationOptions,
+  ): FindOptionsWhere<ReturnedLoanEvent>[] {
+    const conditions: FindOptionsWhere<ReturnedLoanEvent>[] = [];
+    if (paginationOptions.sin) {
+      conditions.push({ sin: paginationOptions.sin });
+    }
+    if (paginationOptions.dateOfBirth) {
+      conditions.push({ dateOfBirth: paginationOptions.dateOfBirth });
+    }
+    if (paginationOptions.lastName) {
+      conditions.push({ lastName: ILike(`%${paginationOptions.lastName}%`) });
+    }
+    return conditions;
   }
 }
