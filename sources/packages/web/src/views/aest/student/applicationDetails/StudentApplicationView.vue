@@ -42,7 +42,7 @@
               >
             </template>
           </check-permission-role>
-          <v-menu>
+          <v-menu v-if="showReportAChange || showCancelApplication">
             <template #activator="{ props: menuProps }">
               <v-btn
                 v-bind="menuProps"
@@ -61,7 +61,7 @@
               color="primary"
             >
               <check-permission-role
-                v-if="showActionsMenu"
+                v-if="showReportAChange"
                 :role="Role.StudentReportAChange"
               >
                 <template #="{ notAllowed }">
@@ -80,17 +80,10 @@
                 </template>
               </check-permission-role>
               <v-divider-inset-opaque
-                v-if="
-                  showActionsMenu &&
-                  !versionApplicationId &&
-                  applicationDetail.isEligibleForMinistryCancellation
-                "
+                v-if="showReportAChange && showCancelApplication"
               />
               <check-permission-role
-                v-if="
-                  !versionApplicationId &&
-                  applicationDetail.isEligibleForMinistryCancellation
-                "
+                v-if="showCancelApplication"
                 :role="Role.AESTCancelApplication"
               >
                 <template #="{ notAllowed }">
@@ -213,14 +206,20 @@ export default defineComponent({
     /**
      * Allow the Ministry to report a change (scholastic standing) only when
      * the enrolment was already confirmed and the application is not archived.
-     * The actions menu is not displayed while viewing a past application version.
+     * The action is not displayed while viewing a past application version.
      */
-    const showActionsMenu = computed(
+    const showReportAChange = computed(
       () =>
         !props.versionApplicationId &&
         applicationDetail.value.applicationStatus ===
           ApplicationStatus.Completed &&
         !applicationDetail.value.isArchived,
+    );
+
+    const showCancelApplication = computed(
+      () =>
+        !props.versionApplicationId &&
+        applicationDetail.value.isEligibleForMinistryCancellation,
     );
 
     /**
@@ -449,7 +448,8 @@ export default defineComponent({
       assessApplicationChangeRequest,
       assessApplicationChangeRequestModal,
       showApplicationChangeAssessButtons,
-      showActionsMenu,
+      showReportAChange,
+      showCancelApplication,
       goToReportAChange,
       isDataReady,
       cancelApplicationModal,

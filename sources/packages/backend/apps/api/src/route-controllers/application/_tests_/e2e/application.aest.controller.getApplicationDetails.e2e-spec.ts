@@ -85,6 +85,7 @@ describe("ApplicationAESTController(e2e)-getApplicationDetails", () => {
         applicationInstitutionName:
           application.location.institution.legalOperatingName,
         isChangeRequestAllowedForPY: false,
+        isEligibleForMinistryCancellation: false,
       });
   });
 
@@ -131,6 +132,7 @@ describe("ApplicationAESTController(e2e)-getApplicationDetails", () => {
         applicationInstitutionName:
           application.location.institution.legalOperatingName,
         isChangeRequestAllowedForPY: false,
+        isEligibleForMinistryCancellation: false,
       });
   });
 
@@ -174,6 +176,7 @@ describe("ApplicationAESTController(e2e)-getApplicationDetails", () => {
           applicationInstitutionName:
             application.location.institution.legalOperatingName,
           isChangeRequestAllowedForPY: false,
+          isEligibleForMinistryCancellation: false,
         });
     },
   );
