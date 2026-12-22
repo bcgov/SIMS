@@ -141,6 +141,76 @@ describe("ApplicationRestrictionBypassAESTController(e2e)-bypassRestriction", ()
     });
   });
 
+  it("Should be able to create a bypass when the same student restriction already has an active bypass on another application of the same student.", async () => {
+    // Arrange
+    const previousApplication = await saveFakeApplication(
+      db.dataSource,
+      undefined,
+      { offeringIntensity: OfferingIntensity.partTime },
+    );
+    const student = previousApplication.student;
+    const studentRestriction = await saveFakeStudentRestriction(db.dataSource, {
+      student,
+      restriction: ptssrRestriction,
+      resolutionNote: null,
+      creator: sharedMinistryUser,
+    });
+    // Student restriction actively bypassed on the previous application.
+    await saveFakeApplicationRestrictionBypass(db, {
+      application: previousApplication,
+      studentRestriction,
+      bypassCreatedBy: sharedMinistryUser,
+      creator: sharedMinistryUser,
+    });
+    // New application for the same student blocked by the same student restriction.
+    const newApplication = await saveFakeApplication(
+      db.dataSource,
+      { student },
+      { offeringIntensity: OfferingIntensity.partTime },
+    );
+    const payload = {
+      applicationId: newApplication.id,
+      restrictionId: studentRestriction.id,
+      restrictedParty: RestrictedParty.Student,
+      bypassBehavior: RestrictionBypassBehaviors.NextDisbursementOnly,
+      note: "test note",
+    };
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    let applicationRestrictionBypassId: number;
+    await request(app.getHttpServer())
+      .post(endpoint)
+      .send(payload)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.CREATED)
+      .then((response) => {
+        expect(response.body.id).toBeGreaterThan(0);
+        applicationRestrictionBypassId = response.body.id;
+      });
+
+    const applicationRestrictionBypass =
+      await db.applicationRestrictionBypass.findOne({
+        select: {
+          id: true,
+          application: { id: true },
+          studentRestriction: { id: true },
+          isActive: true,
+        },
+        relations: {
+          application: true,
+          studentRestriction: true,
+        },
+        where: { id: applicationRestrictionBypassId },
+      });
+    expect(applicationRestrictionBypass).toEqual({
+      id: applicationRestrictionBypassId,
+      application: { id: newApplication.id },
+      studentRestriction: { id: studentRestriction.id },
+      isActive: true,
+    });
+  });
+
   it("Should be able to create a bypass when there is not an active bypass for the same institution restriction.", async () => {
     // Arrange
     const application = await saveFakeApplication(db.dataSource, undefined, {
