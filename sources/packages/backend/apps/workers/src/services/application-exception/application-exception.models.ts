@@ -12,9 +12,7 @@ export const EXCEPTION_DESCRIPTION_PROPERTY_KEY = "exceptionDescription";
  * Validation flag property key used in the dynamic data inside the exception container
  * to indicate that the age of the person associated with the exception
  * (for instance, a dependant) must be validated against the study start date
- * of the offering. This property only tells the worker to validate the age,
- * it is not part of the exception content and it is not considered part of
- * the exception hashable content.
+ * of the offering.
  */
 export const VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY =
   "validateAgeAgainstOffering";

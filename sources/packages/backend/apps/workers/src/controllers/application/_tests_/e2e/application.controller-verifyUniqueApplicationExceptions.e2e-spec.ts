@@ -1266,69 +1266,6 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
     });
   });
 
-  it("Should generate the same exception hash with or without the age validation property.", async () => {
-    // Arrange
-    const student = await saveFakeStudent(db.dataSource);
-    const [applicationWithValidation, applicationWithoutValidation] =
-      await Promise.all(
-        [true, undefined].map((validateAgeAgainstOffering) =>
-          saveFakeApplication(
-            db.dataSource,
-            { student, offering: ageValidationOffering },
-            {
-              applicationData: {
-                workflowName: "",
-                dependants: [
-                  {
-                    fullName: "Eligible Dependant",
-                    dateOfBirth: "2014-09-06",
-                    dependantsIncomeTaxApplicationException: {
-                      exceptionDescription:
-                        "Dependant's income tax - Eligible Dependant",
-                      validateAgeAgainstOffering,
-                    },
-                  },
-                ],
-              } as ApplicationData,
-            },
-          ),
-        ),
-      );
-
-    // Act
-    await Promise.all(
-      [applicationWithValidation, applicationWithoutValidation].map(
-        (application) =>
-          applicationController.verifyUniqueApplicationExceptions(
-            createFakeVerifyUniqueApplicationExceptionsPayload(application.id),
-          ),
-      ),
-    );
-
-    // Assert
-    const [hashWithValidation, hashWithoutValidation] = await Promise.all(
-      [applicationWithValidation, applicationWithoutValidation].map(
-        async (application) => {
-          const updatedApplication = await db.application.findOne({
-            select: {
-              id: true,
-              applicationException: {
-                id: true,
-                exceptionRequests: { id: true, exceptionHash: true },
-              },
-            },
-            relations: { applicationException: { exceptionRequests: true } },
-            where: { id: application.id },
-          });
-          return updatedApplication.applicationException.exceptionRequests[0]
-            .exceptionHash;
-        },
-      ),
-    );
-    expect(hashWithValidation).toBeTruthy();
-    expect(hashWithValidation).toBe(hashWithoutValidation);
-  });
-
   it("Should return error when it does not find the application.", async () => {
     // Arrange
     const verifyUniqueApplicationExceptionsPayload =

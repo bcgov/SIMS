@@ -100,27 +100,11 @@ export class ApplicationExceptionSearchService {
     const description = exceptionDynamicData[
       EXCEPTION_DESCRIPTION_PROPERTY_KEY
     ] as string;
-    let hashableContent = exceptionDynamicData;
-    let validateAgeAgainstOffering = false;
-    if (
-      typeof exceptionDynamicData === "object" &&
-      !Array.isArray(exceptionDynamicData)
-    ) {
-      // The age validation flag only tells the worker to validate the age.
-      // It is not part of the exception content, hence it must not be part of
-      // the hashable content to avoid changing the hash of the exception.
-      const exceptionContent = { ...exceptionDynamicData } as Record<
-        string,
-        unknown
-      >;
-      validateAgeAgainstOffering =
-        exceptionContent[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY] === true;
-      delete exceptionContent[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY];
-      hashableContent = exceptionContent;
-    }
+    const validateAgeAgainstOffering =
+      exceptionDynamicData[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY] === true;
     return {
       key: propertyKey,
-      hashableContent,
+      hashableContent: exceptionDynamicData,
       description,
       files,
       validateAgeAgainstOffering,
