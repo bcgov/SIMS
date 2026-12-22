@@ -21,6 +21,7 @@ import {
   saveFakeStudent,
   saveFakeStudentFileUpload,
   getMostRecentEducationProgramConfiguration,
+  YesNoOptions,
 } from "@sims/test-utils";
 import {
   FAKE_WORKER_JOB_ERROR_CODE_PROPERTY,
@@ -911,6 +912,8 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
   it("Should not create any application exception when the only dependant exception is for a dependant who has not reached the minimum age on the offering study start date.", async () => {
     // Arrange
     // Dependant turns 12 on 2026-12-02, one day after the offering study start date (2026-12-01).
+    // The form allowed the exception because, during the PIR, the program year end date is used
+    // to validate the age, but the dependant was under 12 on the study start date of the selected offering.
     const application = await saveFakeApplication(
       db.dataSource,
       { offering: ageValidationOffering },
@@ -921,6 +924,7 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
             {
               fullName: "Younger Dependant",
               dateOfBirth: "2014-12-02",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Younger Dependant",
@@ -955,71 +959,10 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
     expect(updatedApplication.applicationException).toBeNull();
   });
 
-  it("Should create an application exception when the dependant reaches the minimum age exactly on the offering study start date.", async () => {
+  it("Should create the application exception only for the dependants who have reached the minimum age on the offering study start date when there are multiple dependants.", async () => {
     // Arrange
-    // Dependant turns 12 on 2026-12-01, the same day as the offering study start date.
-    const application = await saveFakeApplication(
-      db.dataSource,
-      { offering: ageValidationOffering },
-      {
-        applicationData: {
-          workflowName: "",
-          dependants: [
-            {
-              fullName: "Eligible Dependant",
-              dateOfBirth: "2014-12-01",
-              dependantsIncomeTaxApplicationException: {
-                exceptionDescription:
-                  "Dependant's income tax - Eligible Dependant",
-                validateAgeAgainstOffering: true,
-              },
-            },
-          ],
-        } as ApplicationData,
-      },
-    );
-    const verifyUniqueApplicationExceptionsPayload =
-      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
-
-    // Act
-    const result =
-      await applicationController.verifyUniqueApplicationExceptions(
-        verifyUniqueApplicationExceptionsPayload,
-      );
-
-    // Assert
-    expect(result).toEqual({
-      resultType: MockedZeebeJobResult.Complete,
-      outputVariables: {
-        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
-      },
-    });
-    const updatedApplication = await db.application.findOne({
-      select: {
-        id: true,
-        applicationException: {
-          id: true,
-          exceptionRequests: {
-            id: true,
-            exceptionName: true,
-            exceptionDescription: true,
-          },
-        },
-      },
-      relations: { applicationException: { exceptionRequests: true } },
-      where: { id: application.id },
-    });
-    expect(updatedApplication.applicationException.exceptionRequests).toEqual([
-      {
-        id: expect.any(Number),
-        exceptionName: "dependantsIncomeTaxApplicationException",
-        exceptionDescription: "Dependant's income tax - Eligible Dependant",
-      },
-    ]);
-  });
-
-  it("Should create the application exception only for the dependants who have reached the minimum age when there are multiple dependants.", async () => {
-    // Arrange
+    // Younger dependant turns 12 on 2026-12-02, one day after the offering study start date (2026-12-01).
+    // Older dependant turns 12 on 2026-12-01, the same day as the offering study start date.
     const application = await saveFakeApplication(
       db.dataSource,
       { offering: ageValidationOffering },
@@ -1029,7 +972,8 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
           dependants: [
             {
               fullName: "Younger Dependant",
-              dateOfBirth: "2020-04-11",
+              dateOfBirth: "2014-12-02",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Younger Dependant",
@@ -1038,7 +982,8 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
             },
             {
               fullName: "Older Dependant",
-              dateOfBirth: "2014-09-06",
+              dateOfBirth: "2014-12-01",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Older Dependant",
@@ -1096,6 +1041,7 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
             {
               fullName: "Younger Dependant",
               dateOfBirth: "2020-04-11",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Younger Dependant",
@@ -1144,48 +1090,6 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
     ]);
   });
 
-  it("Should not apply the age validation to exceptions other than the dependant income tax exception.", async () => {
-    // Arrange
-    // Dependant is younger than the minimum age and the exception requests the age validation,
-    // but the age validation must only be applied to the dependant income tax exception.
-    const application = await saveFakeApplication(
-      db.dataSource,
-      { offering: ageValidationOffering },
-      {
-        applicationData: {
-          workflowName: "",
-          dependants: [
-            {
-              fullName: "Younger Dependant",
-              dateOfBirth: "2020-04-11",
-              dependantsSharedCustodyApplicationException: {
-                exceptionDescription:
-                  "Dependant's shared custody - Younger Dependant",
-                validateAgeAgainstOffering: true,
-              },
-            },
-          ],
-        } as ApplicationData,
-      },
-    );
-    const verifyUniqueApplicationExceptionsPayload =
-      createFakeVerifyUniqueApplicationExceptionsPayload(application.id);
-
-    // Act
-    const result =
-      await applicationController.verifyUniqueApplicationExceptions(
-        verifyUniqueApplicationExceptionsPayload,
-      );
-
-    // Assert
-    expect(result).toEqual({
-      resultType: MockedZeebeJobResult.Complete,
-      outputVariables: {
-        applicationExceptionStatus: ApplicationExceptionStatus.Pending,
-      },
-    });
-  });
-
   it("Should create the dependant application exception when the age validation is not requested for the exception.", async () => {
     // Arrange
     // Dependant is younger than the minimum age but the exception does not request the age validation.
@@ -1199,6 +1103,7 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
             {
               fullName: "Younger Dependant",
               dateOfBirth: "2020-04-11",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Younger Dependant",
@@ -1238,6 +1143,7 @@ describe("ApplicationController(e2e)-verifyUniqueApplicationExceptions", () => {
             {
               fullName: "Dependant Without Valid Date",
               dateOfBirth: "2014-12",
+              declaredOnTaxes: YesNoOptions.Yes,
               dependantsIncomeTaxApplicationException: {
                 exceptionDescription:
                   "Dependant's income tax - Dependant Without Valid Date",

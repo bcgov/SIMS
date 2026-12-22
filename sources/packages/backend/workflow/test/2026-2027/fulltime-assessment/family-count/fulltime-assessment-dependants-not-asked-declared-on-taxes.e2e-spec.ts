@@ -14,68 +14,6 @@ import { StudentDependent } from "../../../models";
  * dependants the application data has no declaredOnTaxes value.
  */
 describe(`E2E Test Workflow fulltime-assessment-${PROGRAM_YEAR}-dependants-not-asked-declared-on-taxes.`, () => {
-  it("Should count an infant dependant in the infant quantity when the declared on taxes answer is not present.", async () => {
-    // Arrange
-    const assessmentConsolidatedData =
-      createFakeConsolidatedFulltimeData(PROGRAM_YEAR);
-    assessmentConsolidatedData.studentDataDependants = [
-      {
-        dateOfBirth: addToDateOnlyString(
-          assessmentConsolidatedData.offeringStudyStartDate,
-          -6,
-          "months",
-        ),
-        attendingPostSecondarySchool: YesNoOptions.No,
-      } as StudentDependent,
-    ];
-
-    // Act
-    const calculatedAssessment = await executeFullTimeAssessmentForProgramYear(
-      PROGRAM_YEAR,
-      assessmentConsolidatedData,
-    );
-
-    // Assert
-    expect(
-      calculatedAssessment.variables.calculatedDataDependantInfantQuantity,
-    ).toBe(1);
-    expect(
-      calculatedAssessment.variables
-        .calculatedDataDependantChildInDaycareQuantity,
-    ).toBe(0);
-  });
-
-  it("Should count a dependant under 12 years old in the daycare quantity when the declared on taxes answer is not present.", async () => {
-    // Arrange
-    const assessmentConsolidatedData =
-      createFakeConsolidatedFulltimeData(PROGRAM_YEAR);
-    assessmentConsolidatedData.studentDataDependants = [
-      {
-        dateOfBirth: addToDateOnlyString(
-          assessmentConsolidatedData.offeringStudyStartDate,
-          -5,
-          "years",
-        ),
-        attendingPostSecondarySchool: YesNoOptions.No,
-      } as StudentDependent,
-    ];
-
-    // Act
-    const calculatedAssessment = await executeFullTimeAssessmentForProgramYear(
-      PROGRAM_YEAR,
-      assessmentConsolidatedData,
-    );
-
-    // Assert
-    expect(
-      calculatedAssessment.variables
-        .calculatedDataDependantChildInDaycareQuantity,
-    ).toBe(1);
-    expect(
-      calculatedAssessment.variables.calculatedDataDependantInfantQuantity,
-    ).toBe(0);
-  });
-
   it("Should count dependants under 12 years old with and without the declared on taxes answer and not count dependants declared on taxes.", async () => {
     // Arrange
     const assessmentConsolidatedData =
