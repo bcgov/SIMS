@@ -50,7 +50,7 @@
     "jiti": "^2.7.0",
     "prettier": "^3.10.3",
     "reflect-metadata": "^0.2.2",
-    "sass": "^1.109.0",
+    "sass": "^2.2.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.3",
     "vite-plugin-vuetify": "^2.1.3"
