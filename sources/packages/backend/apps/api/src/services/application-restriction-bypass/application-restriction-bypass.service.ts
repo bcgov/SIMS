@@ -222,6 +222,7 @@ export class ApplicationRestrictionBypassService {
             },
             applicationRestrictionBypasses: {
               id: true,
+              application: { id: true },
               studentRestriction: { id: true },
               isActive: true,
             },
@@ -241,6 +242,7 @@ export class ApplicationRestrictionBypassService {
           studentRestrictions: {
             restriction: true,
             applicationRestrictionBypasses: {
+              application: true,
               studentRestriction: true,
             },
           },
@@ -277,7 +279,10 @@ export class ApplicationRestrictionBypassService {
           (studentRestriction) =>
             studentRestriction.applicationRestrictionBypasses,
         )
-        .filter((bypass) => bypass.isActive)
+        .filter(
+          (bypass) =>
+            bypass.isActive && bypass.application.id === applicationId,
+        )
         .map((bypass) => bypass.studentRestriction.id),
     );
     const studentRestrictionsThatAreNotBypassed =

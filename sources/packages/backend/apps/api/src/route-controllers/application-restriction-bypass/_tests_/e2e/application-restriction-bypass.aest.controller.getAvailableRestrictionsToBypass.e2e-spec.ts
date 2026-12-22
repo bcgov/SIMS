@@ -447,6 +447,59 @@ describe("ApplicationRestrictionBypassAESTController(e2e)-getAvailableRestrictio
       });
   });
 
+  it("Should list a student restriction as available to be bypassed when the same student restriction already has an active bypass on another application of the same student.", async () => {
+    // Arrange
+    const previousApplication = await saveFakeApplication(
+      db.dataSource,
+      undefined,
+      { offeringIntensity: OfferingIntensity.partTime },
+    );
+    const student = previousApplication.student;
+    // Student restriction actively bypassed on the previous application.
+    const previousApplicationBypass =
+      await saveFakeApplicationRestrictionBypass(
+        db,
+        {
+          application: previousApplication,
+          bypassCreatedBy: sharedMinistryUser,
+          creator: sharedMinistryUser,
+        },
+        {
+          restrictionCode: RestrictionCode.B6A,
+        },
+      );
+    const bypassedStudentRestriction =
+      previousApplicationBypass.studentRestriction;
+    // New application for the same student blocked by the same student restriction.
+    const newApplication = await saveFakeApplication(
+      db.dataSource,
+      { student },
+      { offeringIntensity: OfferingIntensity.partTime },
+    );
+
+    const endpoint = `/aest/application-restriction-bypass/application/${newApplication.id}/options-list`;
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(endpoint)
+      .auth(token, BEARER_AUTH_TYPE)
+      .expect(HttpStatus.OK)
+      .expect({
+        availableRestrictionsToBypass: [
+          {
+            restrictionId: bypassedStudentRestriction.id,
+            restrictionCode:
+              bypassedStudentRestriction.restriction.restrictionCode,
+            restrictionCreatedAt:
+              bypassedStudentRestriction.createdAt.toISOString(),
+            restrictedParty: RestrictedParty.Student,
+            actionTypes: bypassedStudentRestriction.restriction.actionType,
+          },
+        ],
+      });
+  });
+
   afterAll(async () => {
     await app?.close();
   });
