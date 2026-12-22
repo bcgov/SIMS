@@ -67,7 +67,11 @@ const goToNoticeOfAssessment = () => {
 };
 
 const fundingTitle = computed(() => {
-  const prefix = props.assessmentAwardData?.applicationStatus === ApplicationStatus.Assessment ? "Estimated " : "";
-  return `${prefix}Funding summary`;
+  const prefix =
+    props.assessmentAwardData?.applicationStatus ===
+    ApplicationStatus.Assessment
+      ? "Estimated "
+      : "";
+  return `${prefix}Funding Summary`;
 });
 </script>
