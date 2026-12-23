@@ -4,7 +4,6 @@ import {
   ApplicationDataExceptionFile,
   EXCEPTION_DESCRIPTION_PROPERTY_KEY,
   APPLICATION_DATA_EXCEPTION_SUFFIX,
-  VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY,
 } from "./application-exception.models";
 
 /**
@@ -68,7 +67,6 @@ export class ApplicationExceptionSearchService {
         const exception = this.createApplicationDataException(
           propertyKey,
           propertyValue,
-          payload,
         );
         applicationExceptions.push(exception);
         continue;
@@ -88,27 +86,21 @@ export class ApplicationExceptionSearchService {
    * data that was identified as an application exception.
    * @param propertyKey key of the property that identified the exception.
    * @param exceptionDynamicData student application exception data.
-   * @param parentData object in the dynamic data that contains the exception property.
    * @returns the {@see ApplicationDataException} object created.
    */
   private createApplicationDataException(
     propertyKey: string,
     exceptionDynamicData: unknown,
-    parentData: unknown,
   ): ApplicationDataException {
     const files = this.extractFilesFromException(exceptionDynamicData);
     const description = exceptionDynamicData[
       EXCEPTION_DESCRIPTION_PROPERTY_KEY
     ] as string;
-    const validateAgeAgainstOffering =
-      exceptionDynamicData[VALIDATE_AGE_AGAINST_OFFERING_PROPERTY_KEY] === true;
     return {
       key: propertyKey,
       hashableContent: exceptionDynamicData,
       description,
       files,
-      validateAgeAgainstOffering,
-      parentData,
     };
   }
 

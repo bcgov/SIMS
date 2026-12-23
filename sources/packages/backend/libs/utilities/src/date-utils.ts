@@ -9,7 +9,6 @@ import dayOfYear from "dayjs/plugin/dayOfYear";
 import isBetween from "dayjs/plugin/isBetween";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
-import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 dayjs.extend(utc);
 dayjs.extend(localizedFormat);
 dayjs.extend(timezone);
@@ -17,7 +16,6 @@ dayjs.extend(dayOfYear);
 dayjs.extend(isBetween);
 dayjs.extend(customParseFormat);
 dayjs.extend(isSameOrAfter);
-dayjs.extend(isSameOrBefore);
 
 export const DATE_ONLY_ISO_FORMAT = "YYYY-MM-DD";
 export const DATE_ONLY_FORMAT = "MMM DD YYYY";
@@ -443,30 +441,4 @@ export function isLessThanGivenWeeks(
 ): boolean {
   const referenceDate = options?.referenceDate ?? new Date();
   return dayjs(date).isBefore(dayjs(referenceDate).add(weeks, "week"));
-}
-
-/**
- * Checks if a person has reached the given age on a reference date,
- * that is, if the birthday of the given age happens on or before the reference date.
- * If the date of birth or the reference date is missing, or the date of birth
- * is not a valid date only (YYYY-MM-DD), false is returned.
- * @param dateOfBirth date of birth in the format YYYY-MM-DD.
- * @param age age to be reached.
- * @param referenceDate date to check the age against.
- * @returns true if the person has reached the given age on the reference date,
- * otherwise, false.
- */
-export function hasReachedAgeOnDate(
-  dateOfBirth: string,
-  age: number,
-  referenceDate: string | Date,
-): boolean {
-  if (!dateOfBirth || !referenceDate) {
-    return false;
-  }
-  const birthDate = dayjs(dateOfBirth, DATE_ONLY_ISO_FORMAT, true);
-  if (!birthDate.isValid()) {
-    return false;
-  }
-  return birthDate.add(age, "year").isSameOrBefore(dayjs(referenceDate), "day");
 }

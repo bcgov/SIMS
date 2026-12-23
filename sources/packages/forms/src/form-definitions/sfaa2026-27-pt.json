@@ -4028,15 +4028,6 @@
                               "tableView": false
                             },
                             {
-                              "label": "Validate Age Against Offering",
-                              "calculateValue": "value = true;",
-                              "calculateServer": true,
-                              "key": "validateAgeAgainstOffering",
-                              "type": "hidden",
-                              "input": true,
-                              "tableView": false
-                            },
-                            {
                               "label": "HTML",
                               "tag": "h3",
                               "className": "category-header-medium primary-color",
