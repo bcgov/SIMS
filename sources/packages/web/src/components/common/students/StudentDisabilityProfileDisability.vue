@@ -96,13 +96,14 @@
                   label="Disability details notes"
                   variant="outlined"
                   :rows="readOnly ? 1 : undefined"
+                  :max-rows="NOTES_MAX_ROWS"
                   auto-grow
                   hide-details="auto"
                   :rules="[
                     (v) =>
                       checkLengthRule(
                         v,
-                        REGULAR_NOTE_MAX_LENGTH,
+                        NOTES_MAX_LENGTH,
                         'Disability details notes',
                         selectedDisabilityCategory === OTHER_CATEGORY_KEY,
                       ),
@@ -133,13 +134,14 @@
                   label="Diagnosis notes"
                   variant="outlined"
                   :rows="readOnly ? 1 : undefined"
+                  :max-rows="NOTES_MAX_ROWS"
                   auto-grow
                   hide-details="auto"
                   :rules="[
                     (v) =>
                       checkLengthRule(
                         v,
-                        REGULAR_NOTE_MAX_LENGTH,
+                        NOTES_MAX_LENGTH,
                         'Diagnosis notes',
                         false,
                       ),
@@ -193,13 +195,14 @@
                   label="Impairments notes"
                   variant="outlined"
                   :rows="readOnly ? 1 : undefined"
+                  :max-rows="NOTES_MAX_ROWS"
                   auto-grow
                   hide-details="auto"
                   :rules="[
                     (v) =>
                       checkLengthRule(
                         v,
-                        REGULAR_NOTE_MAX_LENGTH,
+                        NOTES_MAX_LENGTH,
                         'Impairments notes',
                         selectedImpairments.includes(OTHER_CATEGORY_KEY),
                       ),
@@ -220,13 +223,14 @@
             label="Notes"
             variant="outlined"
             :rows="readOnly ? 1 : undefined"
+            :max-rows="NOTES_MAX_ROWS"
             auto-grow
             hide-details="auto"
             :rules="[
               (v) =>
                 checkLengthRule(
                   v,
-                  FINAL_NOTES_MAX_LENGTH,
+                  NOTES_MAX_LENGTH,
                   'Final notes',
                   false,
                 ),
@@ -251,8 +255,14 @@ import {
 import StudentDisabilityProfileDiagnosis from "@/components/common/students/StudentDisabilityProfileDiagnosis.vue";
 
 const OTHER_CATEGORY_KEY = "OTHER";
-const REGULAR_NOTE_MAX_LENGTH = 500;
-const FINAL_NOTES_MAX_LENGTH = 1000;
+/**
+ * Maximum characters allowed for each notes field.
+ */
+const NOTES_MAX_LENGTH = 5000;
+/**
+ * Maximum rows a notes field can grow to before displaying a scroll bar.
+ */
+const NOTES_MAX_ROWS = 20;
 
 interface Props {
   maxDisabilityPriority: number;

@@ -11,10 +11,10 @@ import { RecordDataModel } from ".";
 import { StudentDisabilityProfile } from "./student-disability-profile.model";
 
 export const DIAGNOSIS_MAX_LENGTH = 250;
-export const DISABILITY_NOTES_MAX_LENGTH = 500;
-export const DIAGNOSIS_NOTES_MAX_LENGTH = 500;
-export const IMPAIRMENTS_NOTES_MAX_LENGTH = 500;
-export const FINAL_NOTES_MAX_LENGTH = 1000;
+export const DISABILITY_NOTES_MAX_LENGTH = 5000;
+export const DIAGNOSIS_NOTES_MAX_LENGTH = 5000;
+export const IMPAIRMENTS_NOTES_MAX_LENGTH = 5000;
+export const FINAL_NOTES_MAX_LENGTH = 5000;
 
 /**
  * Individual disability entries associated with a student disability profile.
