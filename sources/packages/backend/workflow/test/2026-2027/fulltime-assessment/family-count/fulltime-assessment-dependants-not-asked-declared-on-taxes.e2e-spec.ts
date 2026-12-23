@@ -12,20 +12,22 @@ import { StudentDependent } from "../../../models";
  * The form does not ask the "Declared on taxes due to a disability" question for
  * dependants who are under 12 years old on the offering study start date. For these
  * dependants the application data has no declaredOnTaxes value.
+ * On the PIR path the question is asked based on the program year end date, so a
+ * dependant who turns 12 after the study start date may still be declared on taxes.
  */
 describe(`E2E Test Workflow fulltime-assessment-${PROGRAM_YEAR}-dependants-not-asked-declared-on-taxes.`, () => {
-  it("Should count dependants under 12 years old with and without the declared on taxes answer and not count dependants declared on taxes.", async () => {
+  it("Should count dependants under 12 years old who were not asked or answered no to the declared on taxes question and not count dependants under 12 years old declared on taxes.", async () => {
     // Arrange
     const assessmentConsolidatedData =
       createFakeConsolidatedFulltimeData(PROGRAM_YEAR);
     const studyStartDate = assessmentConsolidatedData.offeringStudyStartDate;
     assessmentConsolidatedData.studentDataDependants = [
-      // Infant without the declared on taxes answer.
+      // Infant not asked the declared on taxes question.
       {
         dateOfBirth: addToDateOnlyString(studyStartDate, -6, "months"),
         attendingPostSecondarySchool: YesNoOptions.No,
       } as StudentDependent,
-      // Child under 12 years old without the declared on taxes answer.
+      // Child under 12 years old not asked the declared on taxes question.
       {
         dateOfBirth: addToDateOnlyString(studyStartDate, -5, "years"),
         attendingPostSecondarySchool: YesNoOptions.No,
@@ -36,9 +38,10 @@ describe(`E2E Test Workflow fulltime-assessment-${PROGRAM_YEAR}-dependants-not-a
         attendingPostSecondarySchool: YesNoOptions.No,
         declaredOnTaxes: YesNoOptions.No,
       },
-      // Child 12 years old declared on taxes due to a disability.
+      // Child under 12 years old on the study start date declared on taxes due to a
+      // disability, which is possible when the question was answered during the PIR.
       {
-        dateOfBirth: addToDateOnlyString(studyStartDate, -12, "years"),
+        dateOfBirth: addToDateOnlyString(studyStartDate, -11, "years"),
         attendingPostSecondarySchool: YesNoOptions.No,
         declaredOnTaxes: YesNoOptions.Yes,
       },
