@@ -60,18 +60,29 @@ describe("DisabilityProfileAESTController(e2e)-saveActiveProfile", () => {
     const student = await saveFakeStudent(db.dataSource);
     const endpoint = `/aest/disability-profile/student/${student.id}/active`;
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    // Notes at the maximum allowed length to ensure they can be fully persisted.
+    const disabilityNotes = faker.string.alphanumeric(
+      DISABILITY_NOTES_MAX_LENGTH,
+    );
+    const diagnosisNotes = faker.string.alphanumeric(
+      DIAGNOSIS_NOTES_MAX_LENGTH,
+    );
+    const impairmentsNotes = faker.string.alphanumeric(
+      IMPAIRMENTS_NOTES_MAX_LENGTH,
+    );
+    const finalNotes = faker.string.alphanumeric(FINAL_NOTES_MAX_LENGTH);
     const payload = {
       disabilities: [
         {
           disabilityPriority: 1,
           disabilityCategory: DisabilityCategories.Other,
           disabilityType: DisabilityTypes.Permanent,
-          disabilityNotes: "Category other note.",
+          disabilityNotes,
           diagnosis: [DiagnosisSamples.SampleA],
-          diagnosisNotes: "Diagnosis note.",
+          diagnosisNotes,
           impairments: [DisabilityImpairments.Other],
-          impairmentsNotes: "Impairment other note.",
-          finalNotes: "Final note.",
+          impairmentsNotes,
+          finalNotes,
         },
       ],
     };
@@ -132,12 +143,12 @@ describe("DisabilityProfileAESTController(e2e)-saveActiveProfile", () => {
           disabilityPriority: 1,
           disabilityCategory: DisabilityCategories.Other,
           disabilityType: DisabilityTypes.Permanent,
-          disabilityNotes: "Category other note.",
+          disabilityNotes,
           diagnosis: [DiagnosisSamples.SampleA],
-          diagnosisNotes: "Diagnosis note.",
+          diagnosisNotes,
           impairments: [DisabilityImpairments.Other],
-          impairmentsNotes: "Impairment other note.",
-          finalNotes: "Final note.",
+          impairmentsNotes,
+          finalNotes,
           createdAt: now,
           creator: { id: ministryUser.id },
         },
