@@ -60,8 +60,8 @@
           "value": ""
         }
       ],
-      "content": "Notice of Assessment",
-      "refreshOnChange": false,
+      "content": "{{ data.applicationStatus === 'Assessment' ? 'Estimated ' : '' }}Notice of Assessment",
+      "refreshOnChange": true,
       "key": "noticeOfAssessment",
       "type": "htmlelement",
       "input": false,

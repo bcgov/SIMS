@@ -6,7 +6,7 @@
     <body-header-container>
       <template #header>
         <body-header
-          title="Funding summary"
+          :title="fundingTitle"
           sub-title="Below is the summary from your assessment. To view your Notice of Assessment, click on view assessment."
         >
           <template #actions>
@@ -36,58 +36,43 @@
     </body-header-container>
   </toggle-content>
 </template>
-<script lang="ts">
-import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
+
+<script setup lang="ts">
 import { RouteLocationRaw, useRouter } from "vue-router";
-import { defineComponent, PropType } from "vue";
+import { computed } from "vue";
 import { AwardDetailsAPIOutDTO } from "@/services/http/dto";
+import { ApplicationStatus } from "@/types";
 import AssessmentAwardDetails from "@/components/common/AssessmentAwardDetails.vue";
 import AssessmentAwardLegend from "@/components/common/students/applicationDetails/AssessmentAwardLegend.vue";
 
-export default defineComponent({
-  emits: {
-    confirmEnrolment: (disbursementId: number) => {
-      return !!disbursementId;
-    },
-    disbursementCancelled: null,
-  },
-  components: { AssessmentAwardDetails, AssessmentAwardLegend },
-  props: {
-    assessmentAwardData: {
-      type: Object as PropType<AwardDetailsAPIOutDTO>,
-      required: true,
-      default: undefined,
-    },
-    noticeOfAssessmentRoute: {
-      type: Object as PropType<RouteLocationRaw>,
-      required: true,
-    },
-    allowConfirmEnrolment: {
-      type: Boolean,
-      required: false,
-      default: false,
-    },
-    allowDisbursementCancellation: {
-      type: Boolean,
-      required: false,
-      default: false,
-    },
-    allowFinalAwardExtendedInformation: {
-      type: Boolean,
-      required: false,
-      default: false,
-    },
-  },
-  setup(props) {
-    const router = useRouter();
-    const goToNoticeOfAssessment = () => {
-      return router.push(props.noticeOfAssessmentRoute);
-    };
+interface Props {
+  assessmentAwardData?: AwardDetailsAPIOutDTO;
+  noticeOfAssessmentRoute: RouteLocationRaw;
+  allowConfirmEnrolment?: boolean;
+  allowDisbursementCancellation?: boolean;
+  allowFinalAwardExtendedInformation?: boolean;
+}
 
-    return {
-      AESTRoutesConst,
-      goToNoticeOfAssessment,
-    };
-  },
-});
+const props = defineProps<Props>();
+
+defineEmits<{
+  confirmEnrolment: [disbursementId: number];
+  disbursementCancelled: [];
+}>();
+
+const router = useRouter();
+
+const goToNoticeOfAssessment = () => {
+  return router.push(props.noticeOfAssessmentRoute);
+};
+
+/**
+ * While the application is waiting for the student to accept the assessment,
+ * the awards are only estimates and there is no guarantee of funds.
+ */
+const fundingTitle = computed(() =>
+  props.assessmentAwardData?.applicationStatus === ApplicationStatus.Assessment
+    ? "Estimated funding summary"
+    : "Funding summary",
+);
 </script>
