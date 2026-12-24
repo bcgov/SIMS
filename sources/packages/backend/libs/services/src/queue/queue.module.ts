@@ -90,28 +90,26 @@ async function getConnectionFactory(
  * @returns BullMQ module options with all existing queues.
  */
 function getQueueModules(): RegisterQueueAsyncOptions[] {
-  return Object.values(QueueNames).map<RegisterQueueAsyncOptions>(
-    (queue) => ({
-      name: queue,
-      imports: [ConfigModule],
-      useFactory: async (
-        configService: ConfigService,
-        queueService: QueueService,
-      ): Promise<RegisterQueueOptions> => {
-        const queueConfiguration =
-          await queueService.queueConfigurationDetails(queue);
-        if (!queueConfiguration.queueConfiguration.defaultJobOptions) {
-          throw new Error(
-            `Default job options not found in queue configuration for queue ${queue}.`,
-          );
-        }
-        return {
-          prefix: configService.queuePrefix,
-          defaultJobOptions:
-            queueConfiguration.queueConfiguration.defaultJobOptions,
-        };
-      },
-      inject: [ConfigService, QueueService],
-    }),
-  );
+  return Object.values(QueueNames).map<RegisterQueueAsyncOptions>((queue) => ({
+    name: queue,
+    imports: [ConfigModule],
+    useFactory: async (
+      configService: ConfigService,
+      queueService: QueueService,
+    ): Promise<RegisterQueueOptions> => {
+      const queueConfiguration =
+        await queueService.queueConfigurationDetails(queue);
+      if (!queueConfiguration.queueConfiguration.defaultJobOptions) {
+        throw new Error(
+          `Default job options not found in queue configuration for queue ${queue}.`,
+        );
+      }
+      return {
+        prefix: configService.queuePrefix,
+        defaultJobOptions:
+          queueConfiguration.queueConfiguration.defaultJobOptions,
+      };
+    },
+    inject: [ConfigService, QueueService],
+  }));
 }

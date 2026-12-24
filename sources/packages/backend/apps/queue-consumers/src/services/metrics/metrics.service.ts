@@ -142,9 +142,7 @@ export class MetricsService {
    */
   private async initializeMonitoredQueues(): Promise<void> {
     const allQueues = await this.queueService.queueConfigurationModel();
-    const activeQueues = allQueues.filter(
-      (queueModel) => queueModel.isActive,
-    );
+    const activeQueues = allQueues.filter((queueModel) => queueModel.isActive);
     this.monitoredQueueProviders = activeQueues.map((queueModel) => {
       const provider = this.moduleRef.get<Queue>(
         getQueueToken(queueModel.name),

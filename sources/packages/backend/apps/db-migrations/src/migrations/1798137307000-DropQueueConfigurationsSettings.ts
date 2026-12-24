@@ -1,9 +1,7 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 import { getSQLFileData } from "../utilities/sqlLoader";
 
-export class DropQueueConfigurationsSettings1798137307000
-  implements MigrationInterface
-{
+export class DropQueueConfigurationsSettings1798137307000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
       getSQLFileData("Delete-legacy-bull-queues.sql", "Queue"),
