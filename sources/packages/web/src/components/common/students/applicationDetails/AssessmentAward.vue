@@ -46,7 +46,7 @@ import AssessmentAwardDetails from "@/components/common/AssessmentAwardDetails.v
 import AssessmentAwardLegend from "@/components/common/students/applicationDetails/AssessmentAwardLegend.vue";
 
 interface Props {
-  assessmentAwardData: AwardDetailsAPIOutDTO;
+  assessmentAwardData?: AwardDetailsAPIOutDTO;
   noticeOfAssessmentRoute: RouteLocationRaw;
   allowConfirmEnrolment?: boolean;
   allowDisbursementCancellation?: boolean;
@@ -66,12 +66,13 @@ const goToNoticeOfAssessment = () => {
   return router.push(props.noticeOfAssessmentRoute);
 };
 
-const fundingTitle = computed(() => {
-  const prefix =
-    props.assessmentAwardData?.applicationStatus ===
-    ApplicationStatus.Assessment
-      ? "Estimated "
-      : "";
-  return `${prefix}Funding Summary`;
-});
+/**
+ * While the application is waiting for the student to accept the assessment,
+ * the awards are only estimates and there is no guarantee of funds.
+ */
+const fundingTitle = computed(() =>
+  props.assessmentAwardData?.applicationStatus === ApplicationStatus.Assessment
+    ? "Estimated funding summary"
+    : "Funding summary",
+);
 </script>

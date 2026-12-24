@@ -109,6 +109,12 @@ export default defineComponent({
         : MSFAA_SUCCESS_CLASS;
     };
 
+    /**
+     * Loads the notice of assessment data and applies the MSFAA
+     * status adjustments consumed by the form.io definition.
+     * Also exposed to allow the parent to refresh the data, for instance,
+     * after the student accepts the assessment.
+     */
     const loadNOA = async () => {
       const assessment =
         await StudentAssessmentsService.shared.getAssessmentNOA(
@@ -156,6 +162,7 @@ export default defineComponent({
 
     return {
       initialData,
+      loadNOA,
     };
   },
 });

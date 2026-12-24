@@ -93,6 +93,7 @@
       </banner>
     </template>
     <notice-of-assessment-form-view
+      ref="noticeOfAssessmentFormView"
       :assessment-id="assessmentId"
       @assessment-data-loaded="assessmentDataLoaded"
     />
@@ -157,6 +158,8 @@ export default defineComponent({
   setup(props) {
     const router = useRouter();
     const cancelApplicationModal = ref({} as ModalDialog<boolean>);
+    const noticeOfAssessmentFormView =
+      ref<InstanceType<typeof NoticeOfAssessmentFormView>>();
     const assessment = ref<AssessmentNOAAPIOutDTO>();
     const snackBar = useSnackBar();
     const viewOnly = ref(true);
@@ -216,7 +219,11 @@ export default defineComponent({
           return;
         }
         snackBar.error("An error happened while confirming the assessment.");
+        return;
       }
+      // Reload the notice of assessment to reflect the accepted status,
+      // for instance, removing the "Estimated" prefix from the heading.
+      await noticeOfAssessmentFormView.value?.loadNOA();
     };
 
     const confirmCancelApplication = async () => {
@@ -295,6 +302,7 @@ export default defineComponent({
       currentAssessmentId,
       confirmCancelApplication,
       cancelApplicationModal,
+      noticeOfAssessmentFormView,
       assessmentDataLoaded,
       acceptValidation,
       canAcceptAssessment,
