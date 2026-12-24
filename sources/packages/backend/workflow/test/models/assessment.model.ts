@@ -406,6 +406,8 @@ export interface CalculatedAssessmentModel {
   calculatedDataDependants12YearsOverOnTaxes: number;
   calculatedDataTotalEligibleDependentsForChildCare: number;
   calculatedDataTotalChildcareDependants: number;
+  calculatedDataDependantInfantQuantity: number;
+  calculatedDataDependantChildInDaycareQuantity: number;
   calculatedDataTotalRoomAndBoardAmount: number;
   calculatedDataTotalEligibleParent1Dependants?: number;
   calculatedDataTotalEligibleParent2Dependants?: number;

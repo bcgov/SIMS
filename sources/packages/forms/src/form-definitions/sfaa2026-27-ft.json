@@ -4412,6 +4412,15 @@
                       "input": true
                     },
                     {
+                      "label": "Is dependant 12 years or above",
+                      "calculateValue": "/**\n * The disability exception is only applicable if the dependant is 12 or older.\n * Reference date is the selected offering study start date when available,\n * otherwise (PIR path) the program year end date.\n * False until a valid date of birth is provided.\n * Evaluated by the Form.io server during validation, hence it cannot depend on client-only functions.\n */\nconst referenceDate = data.selectedOfferingDate || data.programYearEndDate;\nconst twelfthBirthday = moment(row.dateOfBirth, \"YYYY-MM-DD\", true).add(12, \"years\");\nvalue = twelfthBirthday.isSameOrBefore(moment(referenceDate, \"YYYY-MM-DD\"));",
+                      "calculateServer": true,
+                      "key": "isDependant12YearsOrAbove",
+                      "type": "hidden",
+                      "input": true,
+                      "tableView": false
+                    },
+                    {
                       "label": "Declared on taxes due to a disability",
                       "optionsLabelPosition": "right",
                       "inline": false,
@@ -4433,6 +4442,9 @@
                         "onlyAvailableItems": true
                       },
                       "key": "declaredOnTaxes",
+                      "customConditional": "show = !!row.isDependant12YearsOrAbove;",
+                      "clearOnHide": true,
+                      "refreshOn": "dependants.dateOfBirth",
                       "attributes": {
                         "data-cy": "declaredOnTaxes"
                       },
@@ -4444,7 +4456,7 @@
                       "collapsible": false,
                       "hideLabel": true,
                       "key": "uploadPanel",
-                      "customConditional": "show = row.declaredOnTaxes === 'yes';",
+                      "customConditional": "show = row.declaredOnTaxes === 'yes' && !!row.isDependant12YearsOrAbove;",
                       "type": "panel",
                       "clearOnHide": true,
                       "label": "Upload panel",
