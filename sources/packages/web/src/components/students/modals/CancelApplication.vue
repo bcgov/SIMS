@@ -93,15 +93,13 @@ export default defineComponent({
           if (!validationResult.valid) {
             return;
           }
-          await ApplicationService.shared.cancelStudentApplicationByMinistry(
-            applicationId,
-            { noteDescription: noteDescription.value.trim() },
-          );
-        } else {
-          await ApplicationService.shared.cancelStudentApplication(
-            applicationId,
-          );
         }
+        await ApplicationService.shared.cancelStudentApplication(
+          applicationId,
+          props.ministry
+            ? { noteDescription: noteDescription.value.trim() }
+            : undefined,
+        );
         await resolvePromise(true);
         snackBar.success(
           props.ministry

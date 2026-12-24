@@ -28,20 +28,16 @@ export class ApplicationService {
     return this.instance || (this.instance = new this());
   }
 
-  async cancelStudentApplication(applicationId: number): Promise<void> {
-    await ApiClient.Application.cancelStudentApplication(applicationId);
-  }
-
   /**
-   * Cancels a completed application on behalf of the Ministry.
+   * Cancels a student application through the current client.
    * @param applicationId application ID to cancel.
-   * @param payload reason for the cancellation.
+   * @param payload cancellation note required for Ministry cancellations.
    */
-  async cancelStudentApplicationByMinistry(
+  async cancelStudentApplication(
     applicationId: number,
-    payload: CancelStudentApplicationAPIInDTO,
+    payload?: CancelStudentApplicationAPIInDTO,
   ): Promise<void> {
-    await ApiClient.Application.cancelStudentApplicationByMinistry(
+    await ApiClient.Application.cancelStudentApplication(
       applicationId,
       payload,
     );
