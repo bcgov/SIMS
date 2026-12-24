@@ -198,7 +198,7 @@ export default defineComponent({
 
     const confirmCancelApplication = async () => {
       if (await cancelApplicationModal.value.showModal(props.applicationId)) {
-        applicationDetail.value.isEligibleForMinistryCancellation = false;
+        applicationDetail.value.isEligibleForCancellation = false;
         applicationDetail.value.applicationStatus = ApplicationStatus.Cancelled;
       }
     };
@@ -219,7 +219,7 @@ export default defineComponent({
     const showCancelApplication = computed(
       () =>
         !props.versionApplicationId &&
-        applicationDetail.value.isEligibleForMinistryCancellation,
+        applicationDetail.value.isEligibleForCancellation,
     );
 
     /**

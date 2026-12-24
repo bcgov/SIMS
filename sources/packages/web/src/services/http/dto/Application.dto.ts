@@ -156,7 +156,7 @@ export interface ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPI
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
-  isEligibleForMinistryCancellation?: boolean;
+  isEligibleForCancellation?: boolean;
 }
 
 /**

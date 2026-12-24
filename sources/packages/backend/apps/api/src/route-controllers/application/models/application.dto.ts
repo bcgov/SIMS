@@ -213,7 +213,7 @@ export class ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPIOutD
   /**
    * Whether the ministry may cancel the completed application.
    */
-  isEligibleForMinistryCancellation?: boolean;
+  isEligibleForCancellation?: boolean;
 }
 
 export class ApplicationWithProgramYearAPIOutDTO {

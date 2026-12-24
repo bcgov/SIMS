@@ -155,7 +155,7 @@ export class ApplicationAESTController extends BaseController {
       ]);
       application.data = currentReadOnlyData;
     }
-    const isEligibleForMinistryCancellation =
+    const isEligibleForCancellation =
       await this.applicationService.isApplicationEligibleForCancellation(
         application.id,
         { cancelCompletedApplication: true },
@@ -165,7 +165,7 @@ export class ApplicationAESTController extends BaseController {
         application,
         { previousData: previousReadOnlyData },
       ),
-      isEligibleForMinistryCancellation,
+      isEligibleForCancellation,
     };
   }
 

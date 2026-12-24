@@ -1708,16 +1708,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
       });
 
-      // Updates the application status to cancelled.
       const auditUser = { id: auditUserId } as User;
-      application.applicationStatus = ApplicationStatus.Cancelled;
-      application.cancellationReason = options?.studentId
-        ? ApplicationCancellationReason.StudentCancelled
-        : ApplicationCancellationReason.MinistryCancelled;
-      application.applicationStatusUpdatedOn = now;
-      application.modifier = auditUser;
-      application.updatedAt = now;
-
       // Updates the current assessment status to cancellation requested if there is one. Applications with draft status do not have a current assessment.
       if (application.currentAssessment) {
         application.currentAssessment.studentAssessmentStatus =
@@ -1756,6 +1747,29 @@ export class ApplicationService extends RecordDataModelService<Application> {
           options.noteDescription,
           auditUserId,
           entityManager,
+        );
+      }
+
+      const updateResult = await applicationRepo.update(
+        {
+          id: application.id,
+          applicationStatus: Not(ApplicationStatus.Cancelled),
+        },
+        {
+          applicationStatus: ApplicationStatus.Cancelled,
+          cancellationReason: options?.cancelCompletedApplication
+            ? ApplicationCancellationReason.MinistryCancelled
+            : ApplicationCancellationReason.StudentCancelled,
+          applicationStatusUpdatedOn: now,
+          modifier: auditUser,
+          updatedAt: now,
+        },
+      );
+
+      if (updateResult.affected !== 1) {
+        throw new CustomNamedError(
+          "Application has already been cancelled.",
+          INVALID_OPERATION_IN_THE_CURRENT_STATUS,
         );
       }
     });
