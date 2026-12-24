@@ -6,6 +6,7 @@ import {
   Brackets,
   EntityManager,
   SelectQueryBuilder,
+  Any,
 } from "typeorm";
 import {
   RecordDataModelService,
@@ -37,6 +38,7 @@ import {
   NotificationMessageType,
   FormSubmissionCancellationReason,
   NoteType,
+  DisbursementScheduleStatus,
 } from "@sims/sims-db";
 import { StudentFileService } from "../student-file/student-file.service";
 import {
@@ -1644,19 +1646,24 @@ export class ApplicationService extends RecordDataModelService<Application> {
    * @param applicationId application id.
    * @param auditUserId user who is making the changes.
    * @param options Optional operation details.
-   * - `studentId` studentId student id for authorization purpose when student cancels the application.
+   * - `studentId` Student id to restrict the application to its owner.
+   * - `cancelCompletedApplication` Whether to use the completed application eligibility rules.
    * - `noteDescription` is the note to save when ministry cancels the application.
    */
   async cancelStudentApplication(
     applicationId: number,
     auditUserId: number,
-    options?: { studentId?: number; noteDescription?: string },
+    options?: {
+      studentId?: number;
+      cancelCompletedApplication?: boolean;
+      noteDescription?: string;
+    },
   ): Promise<void> {
     const isApplicationEligible =
-      await this.isApplicationEligibleForCancellation(
-        applicationId,
-        options?.studentId,
-      );
+      await this.isApplicationEligibleForCancellation(applicationId, {
+        studentId: options?.studentId,
+        cancelCompletedApplication: options?.cancelCompletedApplication,
+      });
     if (!isApplicationEligible) {
       throw new CustomNamedError(
         "Application not found or it is not in the correct state to be cancelled.",
@@ -1757,19 +1764,20 @@ export class ApplicationService extends RecordDataModelService<Application> {
   /**
    * Checks application cancellation eligibility based on student or ministry eligibility rules for application cancellation.
    * @param applicationId Application id to validate.
-   * @param studentId Optional student id for validating student-owned cancellations.
+   * @param options Eligibility and ownership options.
+   * - `studentId` Student id to restrict the application to its owner.
+   * - `cancelCompletedApplication` Whether to use the completed application eligibility rules.
    * @returns true if the application can be cancelled, false otherwise.
    */
   async isApplicationEligibleForCancellation(
     applicationId: number,
-    studentId?: number,
+    options?: { studentId?: number; cancelCompletedApplication?: boolean },
   ): Promise<boolean> {
-    // When the studentId is provided, check if the application is eligible for cancellation for that student.
-    if (studentId !== undefined) {
+    if (!options?.cancelCompletedApplication) {
       return this.repo.exists({
         where: {
           id: applicationId,
-          student: { id: studentId },
+          student: { id: options.studentId },
           applicationStatus: Not(
             In([
               ApplicationStatus.Completed,
@@ -1780,44 +1788,29 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
       });
     }
-    // When the studentId is not provided, check if the application is eligible for cancellation based on the application status and the first disbursement date.
-    const application = await this.repo.findOne({
-      select: {
-        id: true,
-        currentAssessment: {
-          id: true,
-          disbursementSchedules: {
-            id: true,
-            disbursementDate: true,
-            dateSent: true,
+    return !this.repo.exists({
+      where: [
+        {
+          id: applicationId,
+          parentApplication: {
+            versions: {
+              studentAssessments: {
+                disbursementSchedules: {
+                  disbursementScheduleStatus: Any([
+                    DisbursementScheduleStatus.Sent,
+                    DisbursementScheduleStatus.ReadyToSend,
+                  ]),
+                },
+              },
+            },
           },
         },
-      },
-      relations: {
-        currentAssessment: {
-          disbursementSchedules: true,
+        {
+          id: applicationId,
+          applicationStatus: Not(ApplicationStatus.Completed),
         },
-      },
-      where: {
-        id: applicationId,
-        applicationStatus: ApplicationStatus.Completed,
-      },
-      order: {
-        currentAssessment: {
-          disbursementSchedules: {
-            disbursementDate: "ASC",
-            id: "ASC",
-          },
-        },
-      },
+      ],
     });
-
-    if (!application) {
-      return false;
-    }
-    const firstDisbursement =
-      application.currentAssessment?.disbursementSchedules?.[0];
-    return firstDisbursement?.dateSent === null;
   }
 
   /**

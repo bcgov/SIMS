@@ -85,7 +85,10 @@ export class ApplicationAESTController extends BaseController {
       await this.applicationService.cancelStudentApplication(
         applicationId,
         userToken.userId,
-        { noteDescription: payload.noteDescription },
+        {
+          noteDescription: payload.noteDescription,
+          cancelCompletedApplication: true,
+        },
       );
     } catch (error: unknown) {
       if (
@@ -152,16 +155,17 @@ export class ApplicationAESTController extends BaseController {
       ]);
       application.data = currentReadOnlyData;
     }
+    const isEligibleForMinistryCancellation =
+      await this.applicationService.isApplicationEligibleForCancellation(
+        application.id,
+        { cancelCompletedApplication: true },
+      );
     return {
       ...this.applicationControllerService.transformToApplicationDTO(
         application,
         { previousData: previousReadOnlyData },
       ),
-      isEligibleForMinistryCancellation:
-        application.applicationStatus === ApplicationStatus.Completed &&
-        (await this.applicationService.isApplicationEligibleForCancellation(
-          application.id,
-        )),
+      isEligibleForMinistryCancellation,
     };
   }
 
