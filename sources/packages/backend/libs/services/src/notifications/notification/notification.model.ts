@@ -83,6 +83,17 @@ export interface StudentNotification {
 }
 
 /**
+ * Student notification details for an application cancelled by the Ministry.
+ */
+export interface StudentApplicationCancelledByMinistryNotification {
+  givenNames: string;
+  lastName: string;
+  toAddress: string;
+  userId: number;
+  applicationNumber: string;
+}
+
+/**
  * Recipient of a workflow-triggered email notification.
  */
 export enum EmailNotificationRecipient {

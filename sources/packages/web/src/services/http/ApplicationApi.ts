@@ -18,6 +18,7 @@ import {
   ApplicationOverallDetailsAPIOutDTO,
   CreateApplicationAPIInDTO,
   AppealApplicationDetailsAPIOutDTO,
+  CancelStudentApplicationAPIInDTO,
 } from "@/services/http/dto";
 
 export class ApplicationApi extends HttpBaseClient {
@@ -52,10 +53,18 @@ export class ApplicationApi extends HttpBaseClient {
     >(url);
   }
 
-  async cancelStudentApplication(applicationId: number): Promise<void> {
+  /**
+   * Cancels a student application through the current client.
+   * @param applicationId application ID to cancel.
+   * @param payload cancellation note required for Ministry cancellations.
+   */
+  async cancelStudentApplication(
+    applicationId: number,
+    payload?: CancelStudentApplicationAPIInDTO,
+  ): Promise<void> {
     await this.patchCall(
       this.addClientRoot(`application/${applicationId}/cancel`),
-      null,
+      payload ?? null,
     );
   }
 

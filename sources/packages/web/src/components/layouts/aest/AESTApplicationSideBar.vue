@@ -25,7 +25,7 @@ import {
   SupportingUserType,
 } from "@/types";
 import { ApplicationService } from "@/services/ApplicationService";
-import { useFormatters, useApplication } from "@/composables";
+import { useFormatters, useApplication, useSnackBar } from "@/composables";
 import {
   ApplicationSupportingUsersAPIOutDTO,
   ApplicationVersionAPIOutDTO,
@@ -63,6 +63,7 @@ export default defineComponent({
     const { getISODateHourMinuteString } = useFormatters();
     const { mapApplicationEditStatusForMinistryAndInstitution } =
       useApplication();
+    const snackBar = useSnackBar();
     const menuItems = ref<MenuItemModel[]>([]);
     // Event emitter for application sidebar refresh.
     const { refreshApplicationSidebarOn, refreshApplicationSidebarOff } =
@@ -87,8 +88,12 @@ export default defineComponent({
     });
 
     // Handler that references the current applicationId
-    const handleSideBarRefresh = () => {
-      return loadApplicationData();
+    const handleSideBarRefresh = async () => {
+      try {
+        await loadApplicationData();
+      } catch {
+        snackBar.error("Unable to refresh the application sidebar.");
+      }
     };
 
     onMounted(async () => {

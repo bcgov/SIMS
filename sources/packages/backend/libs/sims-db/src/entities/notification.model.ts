@@ -296,4 +296,8 @@ export enum NotificationMessageType {
    * answered with anything other than "no" (i.e. "yes" or "prefer not to answer").
    */
   FormerYouthInCareNotification = 43,
+  /**
+   * Student application was cancelled by the Ministry.
+   */
+  StudentApplicationCancelledByMinistry = 44,
 }

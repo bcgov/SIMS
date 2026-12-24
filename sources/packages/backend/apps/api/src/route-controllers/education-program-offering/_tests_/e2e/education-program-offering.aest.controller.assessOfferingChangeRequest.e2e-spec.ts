@@ -24,6 +24,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  ApplicationCancellationReason,
   AssessmentTriggerType,
   EducationProgramConfiguration,
   EducationProgramOffering,
@@ -319,6 +320,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     const queryApplications = await db.application.find({
       select: {
         id: true,
+        cancellationReason: true,
         currentAssessment: {
           triggerType: true,
           offering: { id: true },
@@ -333,6 +335,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       },
     });
     queryApplications.forEach((queryApplication) => {
+      expect(queryApplication.cancellationReason).toBeNull();
       expect(queryApplication.currentAssessment.triggerType).toBe(
         AssessmentTriggerType.OfferingChange,
       );
@@ -385,6 +388,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
       select: {
         id: true,
         applicationStatus: true,
+        cancellationReason: true,
         currentAssessment: {
           studentAssessmentStatus: true,
         },
@@ -399,6 +403,9 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
     queryApplications.forEach((queryApplication) => {
       expect(queryApplication.applicationStatus).toBe(
         ApplicationStatus.Cancelled,
+      );
+      expect(queryApplication.cancellationReason).toBe(
+        ApplicationCancellationReason.OfferingChange,
       );
       expect(queryApplication.currentAssessment.studentAssessmentStatus).toBe(
         StudentAssessmentStatus.CancellationRequested,

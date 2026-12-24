@@ -46,6 +46,7 @@ import {
   StudentAcceptAssessmentReminderNotification,
   EmailNotification,
   InstitutionRestrictionBlockingApplicationNotification,
+  StudentApplicationCancelledByMinistryNotification,
 } from "./notification.model";
 import { NotificationService } from "./notification.service";
 import { LoggerService } from "@sims/utilities/logger";
@@ -572,6 +573,44 @@ export class NotificationActionsService {
 
     await this.notificationService.saveNotifications(
       [institutionCompletePIRNotification],
+      auditUserId,
+      { entityManager },
+    );
+  }
+
+  /**
+   * Creates a student notification when the Ministry cancels an application.
+   * @param notification Notification details for the email.
+   * @param auditUserId Ministry user who cancelled the application.
+   * @param entityManager Entity manager to save the notification in the transaction.
+   */
+  async saveStudentApplicationCancelledByMinistryNotification(
+    notification: StudentApplicationCancelledByMinistryNotification,
+    auditUserId: number,
+    entityManager: EntityManager,
+  ): Promise<void> {
+    const { templateId, notifyTemplateId } =
+      await this.notificationMessageService.getNotificationMessageDetails(
+        NotificationMessageType.StudentApplicationCancelledByMinistry,
+        { entityManager },
+      );
+    const applicationCancelledNotification = {
+      userId: notification.userId,
+      notifyTemplateId,
+      messageType:
+        NotificationMessageType.StudentApplicationCancelledByMinistry,
+      messagePayload: {
+        email_address: notification.toAddress,
+        template_id: templateId,
+        personalisation: {
+          givenNames: notification.givenNames,
+          lastName: notification.lastName,
+          applicationNumber: notification.applicationNumber,
+        },
+      },
+    };
+    await this.notificationService.saveNotifications(
+      [applicationCancelledNotification],
       auditUserId,
       { entityManager },
     );

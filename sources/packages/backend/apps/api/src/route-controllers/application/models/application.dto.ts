@@ -1,8 +1,16 @@
 import { IntersectionType } from "@nestjs/swagger";
-import { IsEnum, IsObject, IsOptional, IsPositive } from "class-validator";
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsPositive,
+  MaxLength,
+} from "class-validator";
 import {
   ApplicationExceptionStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   ProgramInfoStatus,
   AssessmentStatus,
   COEStatus,
@@ -17,6 +25,7 @@ import {
   ApplicationEditStatus,
   ApplicationEditStatusInProgress,
   SupportingUserType,
+  NOTE_DESCRIPTION_MAX_LENGTH,
 } from "@sims/sims-db";
 import { JsonMaxSize } from "../../../utilities/class-validation";
 import { JSON_20KB } from "../../../constants";
@@ -68,6 +77,15 @@ export class SaveApplicationAPIInDTO {
    */
   @IsPositive()
   programYearId: number;
+}
+
+/**
+ * Details required for a ministry user to cancel a student application.
+ */
+export class CancelStudentApplicationAPIInDTO {
+  @IsNotEmpty()
+  @MaxLength(NOTE_DESCRIPTION_MAX_LENGTH)
+  noteDescription: string;
 }
 
 export interface ApplicationFormData extends ApplicationData {
@@ -192,6 +210,10 @@ export class ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPIOutD
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
+  /**
+   * Whether the ministry may cancel the completed application.
+   */
+  isEligibleForCancellation?: boolean;
 }
 
 export class ApplicationWithProgramYearAPIOutDTO {
@@ -240,6 +262,10 @@ export class InProgressApplicationDetailsAPIOutDTO extends IntersectionType(
 export class ApplicationProgressDetailsAPIOutDTO {
   applicationStatus: ApplicationStatus;
   applicationStatusUpdatedOn: Date;
+  /**
+   * Cancellation reason, defaulting to student cancellation when unknown.
+   */
+  cancellationReason?: ApplicationCancellationReason;
   pirStatus?: ProgramInfoStatus;
   firstCOEStatus?: COEStatus;
   secondCOEStatus?: COEStatus;
