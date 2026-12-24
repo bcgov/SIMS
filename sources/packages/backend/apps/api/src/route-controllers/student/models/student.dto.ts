@@ -264,10 +264,6 @@ export class ApplicationSummaryAPIOutDTO {
    */
   lastSubmittedDate?: Date;
   /**
-   * Date the first disbursement was sent.
-   */
-  firstDisbursementDateSent?: Date;
-  /**
    * Indicates if the application is able to use the
    * change request feature. Other conditions may apply.
    */
