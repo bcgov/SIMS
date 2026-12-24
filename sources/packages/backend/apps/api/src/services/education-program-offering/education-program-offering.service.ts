@@ -1343,7 +1343,7 @@ export class EducationProgramOfferingService extends RecordDataModelService<Educ
         // Prepare the application for cancellation.
         applicationToSave.applicationStatus = ApplicationStatus.Cancelled;
         applicationToSave.cancellationReason =
-          ApplicationCancellationReason.MassOfferingChange;
+          ApplicationCancellationReason.OfferingChange;
         applicationToSave.applicationStatusUpdatedOn = currentDate;
         currentAssessment.studentAssessmentStatus =
           StudentAssessmentStatus.CancellationRequested;

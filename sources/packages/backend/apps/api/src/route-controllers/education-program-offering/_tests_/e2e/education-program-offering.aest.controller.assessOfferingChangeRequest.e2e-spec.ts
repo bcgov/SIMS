@@ -405,7 +405,7 @@ describe("EducationProgramOfferingAESTController(e2e)-assessOfferingChangeReques
         ApplicationStatus.Cancelled,
       );
       expect(queryApplication.cancellationReason).toBe(
-        ApplicationCancellationReason.MassOfferingChange,
+        ApplicationCancellationReason.OfferingChange,
       );
       expect(queryApplication.currentAssessment.studentAssessmentStatus).toBe(
         StudentAssessmentStatus.CancellationRequested,

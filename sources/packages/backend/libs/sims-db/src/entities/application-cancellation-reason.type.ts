@@ -13,5 +13,5 @@ export enum ApplicationCancellationReason {
   /**
    * The application was cancelled during an offering change.
    */
-  MassOfferingChange = "Mass offering change",
+  OfferingChange = "Offering change",
 }
