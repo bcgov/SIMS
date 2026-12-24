@@ -12,7 +12,6 @@ import {
   RecordDataModelService,
   Application,
   ApplicationStudentFile,
-  DisbursementSchedule,
   EducationProgramOffering,
   ProgramInfoStatus,
   ApplicationStatus,
@@ -1173,14 +1172,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
     pagination: PaginationOptions,
     institutionId?: number,
   ): Promise<[Application[], number]> {
-    const firstDisbursementQuery = this.dataSource
-      .getRepository(DisbursementSchedule)
-      .createQueryBuilder("firstDisbursement")
-      .select("firstDisbursement.id")
-      .where("firstDisbursement.studentAssessment.id = currentAssessment.id")
-      .orderBy("firstDisbursement.disbursementDate", "ASC")
-      .limit(1)
-      .getQuery();
     const applicationQuery = this.repo
       .createQueryBuilder("application")
       .select([
@@ -1192,8 +1183,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
         "parentApplication.id",
         "parentApplication.submittedDate",
         "currentAssessment.id",
-        "disbursementSchedule.id",
-        "disbursementSchedule.dateSent",
         "offering.studyStartDate",
         "offering.studyEndDate",
         "application.applicationStatus",
@@ -1203,11 +1192,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
       .innerJoin("application.programYear", "programYear")
       .leftJoin("application.currentAssessment", "currentAssessment")
       .leftJoin("currentAssessment.offering", "offering")
-      .leftJoin(
-        "currentAssessment.disbursementSchedules",
-        "disbursementSchedule",
-        `disbursementSchedule.id = (${firstDisbursementQuery})`,
-      )
       .where("application.student.id = :studentId", { studentId })
       .andWhere("application.applicationStatus != :editedStatus", {
         editedStatus: ApplicationStatus.Edited,
