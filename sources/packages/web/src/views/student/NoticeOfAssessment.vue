@@ -115,20 +115,16 @@
   </student-page-container>
 </template>
 
-<script lang="ts">
+<script setup lang="ts">
 import NoticeOfAssessmentFormView from "@/components/common/NoticeOfAssessmentFormView.vue";
 import { ModalDialog, useSnackBar } from "@/composables";
 import { StudentAssessmentsService } from "@/services/StudentAssessmentsService";
 import { StudentRoutesConst } from "@/constants/routes/RouteConstants";
-import {
-  AcceptAssessmentRestrictionAPIOutDTO,
-  AssessmentNOAAPIOutDTO,
-} from "@/services/http/dto";
-import { computed, defineComponent, onMounted, ref } from "vue";
+import { AcceptAssessmentRestrictionAPIOutDTO } from "@/services/http/dto";
+import { computed, onMounted, ref } from "vue";
 import {
   ApplicationStatus,
   AssessmentStatus,
-  ClientIdType,
   BannerTypes,
   ECertFailedValidation,
   ApiProcessError,
@@ -140,175 +136,142 @@ import { ASSESSMENT_CANNOT_BE_ACCEPTED_DUE_TO_INSTITUTION_RESTRICTION } from "@/
 const INSTITUTION_RESTRICTED_DEFAULT_MESSAGE =
   "Your assessment cannot be accepted at this time because your institution is currently restricted.";
 
-export default defineComponent({
-  components: {
-    NoticeOfAssessmentFormView,
-    CancelApplication,
-  },
-  props: {
-    applicationId: {
-      type: Number,
-      required: true,
-    },
-    assessmentId: {
-      type: Number,
-      required: true,
-    },
-  },
-  setup(props) {
-    const router = useRouter();
-    const cancelApplicationModal = ref({} as ModalDialog<boolean>);
-    const noticeOfAssessmentFormView =
-      ref<InstanceType<typeof NoticeOfAssessmentFormView>>();
-    const assessment = ref<AssessmentNOAAPIOutDTO>();
-    const snackBar = useSnackBar();
-    const viewOnly = ref(true);
-    const currentAssessmentId = ref(0);
-    const canAcceptAssessment = ref(false);
-    const acceptValidation = ref({
-      disabilityStatusNotConfirmed: false,
-      modifiedIndependentStatusNotApproved: false,
-      msfaaInvalid: false,
-      hasStopDisbursementRestriction: false,
-      noEstimatedAwardAmounts: false,
-      hasEffectiveAviationRestriction: false,
-      institutionRestrictionMessages: [] as string[],
+interface Props {
+  applicationId: number;
+  assessmentId: number;
+}
+
+const props = defineProps<Props>();
+
+const router = useRouter();
+const cancelApplicationModal = ref({} as ModalDialog<boolean>);
+const noticeOfAssessmentFormView =
+  ref<InstanceType<typeof NoticeOfAssessmentFormView>>();
+const snackBar = useSnackBar();
+const viewOnly = ref(true);
+const currentAssessmentId = ref(0);
+const canAcceptAssessment = ref(false);
+const acceptValidation = ref({
+  disabilityStatusNotConfirmed: false,
+  modifiedIndependentStatusNotApproved: false,
+  msfaaInvalid: false,
+  hasStopDisbursementRestriction: false,
+  noEstimatedAwardAmounts: false,
+  hasEffectiveAviationRestriction: false,
+  institutionRestrictionMessages: [] as string[],
+});
+
+/**
+ * Checks if the conditions to display the 'Accept assessment' button were
+ * satisfied but the button will be disabled due to some e-Cert warning.
+ */
+const showAcceptAssessmentWarnings = computed(() => {
+  return (
+    // Is the current assessment.
+    props.assessmentId === currentAssessmentId.value &&
+    // Should display the 'Accept assessment' button.
+    !viewOnly.value &&
+    // Has some e-Cert warning preventing to accept the assessment.
+    !canAcceptAssessment.value
+  );
+});
+
+const assessmentDataLoaded = (
+  applicationStatus: ApplicationStatus,
+  noaApprovalStatus: AssessmentStatus,
+  applicationCurrentAssessmentId: number,
+) => {
+  viewOnly.value = !(
+    applicationStatus === ApplicationStatus.Assessment &&
+    noaApprovalStatus === AssessmentStatus.required
+  );
+  currentAssessmentId.value = applicationCurrentAssessmentId;
+};
+
+const confirmAssessment = async () => {
+  try {
+    await StudentAssessmentsService.shared.confirmAssessmentNOA(
+      props.assessmentId,
+    );
+    viewOnly.value = true;
+    snackBar.success("Confirmation of Assessment completed successfully!");
+  } catch (error: unknown) {
+    if (
+      error instanceof ApiProcessError &&
+      error.errorType ===
+        ASSESSMENT_CANNOT_BE_ACCEPTED_DUE_TO_INSTITUTION_RESTRICTION
+    ) {
+      snackBar.error(INSTITUTION_RESTRICTED_DEFAULT_MESSAGE);
+      return;
+    }
+    snackBar.error("An error happened while confirming the assessment.");
+    return;
+  }
+  // Reload the notice of assessment to reflect the accepted status,
+  // for instance, removing the "Estimated" prefix from the heading.
+  await noticeOfAssessmentFormView.value?.loadNOA();
+};
+
+const confirmCancelApplication = async () => {
+  if (await cancelApplicationModal.value.showModal(props.applicationId)) {
+    return router.push({
+      name: StudentRoutesConst.STUDENT_APPLICATION_DETAILS,
+      params: {
+        id: props.applicationId,
+      },
     });
+  }
+};
 
-    /**
-     * Checks if the conditions to display the 'Accept assessment' button were
-     * satisfied but the button will be disabled due to some e-Cert warning.
-     */
-    const showAcceptAssessmentWarnings = computed(() => {
-      return (
-        // Is the current assessment.
-        props.assessmentId === currentAssessmentId.value &&
-        // Should display the 'Accept assessment' button.
-        !viewOnly.value &&
-        // Has some e-Cert warning preventing to accept the assessment.
-        !canAcceptAssessment.value
-      );
-    });
+/**
+ * Get unique institution restriction messages to be displayed to the student.
+ * If a restriction does not have a message, a default message will be used instead.
+ * @param restrictions list of institution restrictions to be evaluated.
+ * @returns list of unique messages to be displayed to the student.
+ */
+const getInstitutionRestrictionMessages = (
+  restrictions: AcceptAssessmentRestrictionAPIOutDTO[],
+) => {
+  const messages = restrictions.map(
+    (restriction) =>
+      restriction.message || INSTITUTION_RESTRICTED_DEFAULT_MESSAGE,
+  );
+  return [...new Set(messages)];
+};
 
-    const assessmentDataLoaded = (
-      applicationStatus: ApplicationStatus,
-      noaApprovalStatus: AssessmentStatus,
-      applicationCurrentAssessmentId: number,
-    ) => {
-      viewOnly.value = !(
-        applicationStatus === ApplicationStatus.Assessment &&
-        noaApprovalStatus === AssessmentStatus.required
-      );
-      currentAssessmentId.value = applicationCurrentAssessmentId;
-    };
-
-    const confirmAssessment = async () => {
-      try {
-        await StudentAssessmentsService.shared.confirmAssessmentNOA(
-          props.assessmentId,
-        );
-        viewOnly.value = true;
-        snackBar.success("Confirmation of Assessment completed successfully!");
-      } catch (error: unknown) {
-        if (
-          error instanceof ApiProcessError &&
-          error.errorType ===
-            ASSESSMENT_CANNOT_BE_ACCEPTED_DUE_TO_INSTITUTION_RESTRICTION
-        ) {
-          snackBar.error(INSTITUTION_RESTRICTED_DEFAULT_MESSAGE);
-          return;
-        }
-        snackBar.error("An error happened while confirming the assessment.");
-        return;
-      }
-      // Reload the notice of assessment to reflect the accepted status,
-      // for instance, removing the "Estimated" prefix from the heading.
-      await noticeOfAssessmentFormView.value?.loadNOA();
-    };
-
-    const confirmCancelApplication = async () => {
-      if (await cancelApplicationModal.value.showModal(props.applicationId)) {
-        return router.push({
-          name: StudentRoutesConst.STUDENT_APPLICATION_DETAILS,
-          params: {
-            id: props.applicationId,
-          },
-        });
-      }
-    };
-
-    /**
-     * Get unique institution restriction messages to be displayed to the student.
-     * If a restriction does not have a message, a default message will be used instead.
-     * @param restrictions list of institution restrictions to be evaluated.
-     * @returns list of unique messages to be displayed to the student.
-     */
-    const getInstitutionRestrictionMessages = (
-      restrictions: AcceptAssessmentRestrictionAPIOutDTO[],
-    ) => {
-      const messages = restrictions.map(
-        (restriction) =>
-          restriction.message || INSTITUTION_RESTRICTED_DEFAULT_MESSAGE,
-      );
-      return [...new Set(messages)];
-    };
-
-    onMounted(async () => {
-      const warnings =
-        await StudentAssessmentsService.shared.getApplicationWarnings(
-          props.applicationId,
-        );
-      canAcceptAssessment.value = warnings.canAcceptAssessment;
-      acceptValidation.value = {
-        disabilityStatusNotConfirmed: warnings.eCertFailedValidations.includes(
-          ECertFailedValidation.DisabilityStatusNotConfirmed,
-        ),
-        modifiedIndependentStatusNotApproved:
-          warnings.eCertFailedValidations.includes(
-            ECertFailedValidation.ModifiedIndependentStatusNotApproved,
-          ),
-        msfaaInvalid:
-          warnings.eCertFailedValidations.includes(
-            ECertFailedValidation.MSFAACanceled,
-          ) ||
-          warnings.eCertFailedValidations.includes(
-            ECertFailedValidation.MSFAANotSigned,
-          ),
-        hasStopDisbursementRestriction:
-          warnings.eCertFailedValidations.includes(
-            ECertFailedValidation.HasStopDisbursementRestriction,
-          ),
-        noEstimatedAwardAmounts: warnings.eCertFailedValidations.includes(
-          ECertFailedValidation.NoEstimatedAwardAmounts,
-        ),
-        hasEffectiveAviationRestriction:
-          warnings.eCertFailedValidationsInfo
-            ?.hasEffectiveAviationRestriction ?? false,
-        institutionRestrictionMessages: getInstitutionRestrictionMessages(
-          warnings.acceptAssessmentRestrictions,
-        ),
-      };
-    });
-
-    return {
-      BannerTypes,
-      confirmAssessment,
-      StudentRoutesConst,
-      assessment,
-      ApplicationStatus,
-      AssessmentStatus,
-      ClientIdType,
-      viewOnly,
-      currentAssessmentId,
-      confirmCancelApplication,
-      cancelApplicationModal,
-      noticeOfAssessmentFormView,
-      assessmentDataLoaded,
-      acceptValidation,
-      canAcceptAssessment,
-      showAcceptAssessmentWarnings,
-      INSTITUTION_RESTRICTED_DEFAULT_MESSAGE,
-    };
-  },
+onMounted(async () => {
+  const warnings =
+    await StudentAssessmentsService.shared.getApplicationWarnings(
+      props.applicationId,
+    );
+  canAcceptAssessment.value = warnings.canAcceptAssessment;
+  acceptValidation.value = {
+    disabilityStatusNotConfirmed: warnings.eCertFailedValidations.includes(
+      ECertFailedValidation.DisabilityStatusNotConfirmed,
+    ),
+    modifiedIndependentStatusNotApproved:
+      warnings.eCertFailedValidations.includes(
+        ECertFailedValidation.ModifiedIndependentStatusNotApproved,
+      ),
+    msfaaInvalid:
+      warnings.eCertFailedValidations.includes(
+        ECertFailedValidation.MSFAACanceled,
+      ) ||
+      warnings.eCertFailedValidations.includes(
+        ECertFailedValidation.MSFAANotSigned,
+      ),
+    hasStopDisbursementRestriction: warnings.eCertFailedValidations.includes(
+      ECertFailedValidation.HasStopDisbursementRestriction,
+    ),
+    noEstimatedAwardAmounts: warnings.eCertFailedValidations.includes(
+      ECertFailedValidation.NoEstimatedAwardAmounts,
+    ),
+    hasEffectiveAviationRestriction:
+      warnings.eCertFailedValidationsInfo?.hasEffectiveAviationRestriction ??
+      false,
+    institutionRestrictionMessages: getInstitutionRestrictionMessages(
+      warnings.acceptAssessmentRestrictions,
+    ),
+  };
 });
 </script>
