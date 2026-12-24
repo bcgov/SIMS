@@ -36,7 +36,7 @@ import {
   NOTIFY_TEMPLATE_IDS,
 } from "@sims/test-utils/constants";
 
-describe("ApplicationMinistryController(e2e)-cancelStudentApplication", () => {
+describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
   let app: INestApplication;
   let appModule: TestingModule;
   let db: E2EDataSources;

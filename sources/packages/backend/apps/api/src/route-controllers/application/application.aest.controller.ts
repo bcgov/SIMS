@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   DefaultValuePipe,
   Get,
@@ -6,9 +7,11 @@ import {
   Param,
   ParseBoolPipe,
   ParseIntPipe,
+  Patch,
   Query,
 } from "@nestjs/common";
 import {
+  APPLICATION_NOT_FOUND,
   ApplicationReassessmentService,
   ApplicationService,
 } from "../../services";
@@ -22,8 +25,16 @@ import {
   InProgressApplicationDetailsAPIOutDTO,
   ApplicationOverallDetailsAPIOutDTO,
   ApplicationFormData,
+  CancelStudentApplicationAPIInDTO,
 } from "./models/application.dto";
-import { AllowAuthorizedParty, Groups } from "../../auth/decorators";
+import {
+  AllowAuthorizedParty,
+  Groups,
+  Roles,
+  UserToken,
+} from "../../auth/decorators";
+import { Role } from "../../auth";
+import { IUserToken } from "../../auth/userToken.interface";
 import { AuthorizedParties } from "../../auth/authorized-parties.enum";
 import { UserGroups } from "../../auth/user-groups.enum";
 import {
@@ -34,6 +45,7 @@ import {
 import { ClientTypeBaseRoute } from "../../types";
 import { ApplicationControllerService } from "./application.controller.service";
 import { ApplicationStatus } from "@sims/sims-db";
+import { CustomNamedError } from "@sims/utilities";
 
 @AllowAuthorizedParty(AuthorizedParties.aest)
 @Groups(UserGroups.AESTUser)
@@ -46,6 +58,44 @@ export class ApplicationAESTController extends BaseController {
     private readonly applicationControllerService: ApplicationControllerService,
   ) {
     super();
+  }
+
+  /**
+   * Cancels a student application and records the ministry user's reason.
+   * @param applicationId Application id to be cancelled.
+   * @param payload Payload to cancel the student application.
+   * @param userToken Authenticated ministry user.
+   */
+  @Patch(":applicationId/cancel")
+  @Roles(Role.StudentCancelApplication)
+  @ApiNotFoundResponse({
+    description:
+      "Application not found or it is not in the correct state to be cancelled.",
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      "Application not found or it is not in the correct state to be cancelled.",
+  })
+  async cancelStudentApplication(
+    @Param("applicationId", ParseIntPipe) applicationId: number,
+    @Body() payload: CancelStudentApplicationAPIInDTO,
+    @UserToken() userToken: IUserToken,
+  ): Promise<void> {
+    try {
+      await this.applicationService.cancelStudentApplication(
+        applicationId,
+        userToken.userId,
+        { noteDescription: payload.noteDescription },
+      );
+    } catch (error: unknown) {
+      if (
+        error instanceof CustomNamedError &&
+        error.name === APPLICATION_NOT_FOUND
+      ) {
+        throw new NotFoundException(error.message);
+      }
+      throw error;
+    }
   }
 
   /**

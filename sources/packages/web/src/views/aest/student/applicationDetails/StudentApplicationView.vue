@@ -84,7 +84,7 @@
               />
               <check-permission-role
                 v-if="showCancelApplication"
-                :role="Role.AESTCancelApplication"
+                :role="Role.StudentCancelApplication"
               >
                 <template #="{ notAllowed }">
                   <v-list-item

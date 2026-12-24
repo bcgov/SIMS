@@ -1045,9 +1045,6 @@ export class ApplicationControllerService {
     payload.data.programYearStartDate = application.programYear.startDate;
     payload.data.programYearEndDate = application.programYear.endDate;
 
-    // studyStartDate from payload is set as studyStartDate
-    let studyStartDate = payload.data.studystartDate;
-    let studyEndDate = payload.data.studyendDate;
     if (payload.data.selectedOffering) {
       const offering = await this.offeringService.getOfferingById(
         payload.data.selectedOffering,
@@ -1068,17 +1065,12 @@ export class ApplicationControllerService {
           "The intensity of the selected offering does not match with the application's offering intensity.",
         );
       }
-      // if  studyStartDate is not in payload
-      // then selectedOffering will be there in payload,
-      // then study start date taken from offering
-      studyStartDate = offering.studyStartDate;
-      studyEndDate = offering.studyEndDate;
       // This ensures that if an offering is selected in student application,
       // then the study start date and study end date present in form submission payload
       // belongs to the selected offering and hence prevents these dates being modified in the
       // middle before coming to API.
-      payload.data.selectedOfferingDate = studyStartDate;
-      payload.data.selectedOfferingEndDate = studyEndDate;
+      payload.data.selectedOfferingDate = offering.studyStartDate;
+      payload.data.selectedOfferingEndDate = offering.studyEndDate;
     }
     // Inject the indicator for change request submission.
     payload.data.isChangeRequestApplication =

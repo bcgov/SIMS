@@ -21,7 +21,6 @@ export * from "./supporting-user/supporting-user.aest.controller";
 export * from "./designation-agreement/designation-agreement.controller.service";
 export * from "./designation-agreement/designation-agreement.aest.controller";
 export * from "./application/application.aest.controller";
-export * from "./application/application.ministry.controller";
 export * from "./application/application.students.controller";
 export * from "./application/application.institutions.controller";
 export * from "./assessment/assessment.controller.service";
