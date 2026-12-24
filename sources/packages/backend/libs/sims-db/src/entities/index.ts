@@ -93,7 +93,6 @@ export * from "./disbursement-overaward-origin.type";
 export * from "./disbursement-overaward.model";
 export * from "./queue-configuration.model";
 export * from "./queue-configuration.type";
-export * from "./queue-settings.type";
 export * from "./student-assessment-status.type";
 export * from "./application-offering-change-request-status.type";
 export * from "./application-offering-change-request.model";

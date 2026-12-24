@@ -7,12 +7,12 @@ import {
   SshService,
   StudentService,
 } from "@sims/integrations/services";
-import { QueueModuleLegacy } from "@sims/services/queue";
+import { QueueModule } from "@sims/services/queue";
 import { StudentFileSharedService } from "@sims/services";
 import { ObjectStorageModule } from "@sims/integrations/object-storage";
 
 @Module({
-  imports: [ConfigModule, QueueModuleLegacy, ObjectStorageModule],
+  imports: [ConfigModule, QueueModule, ObjectStorageModule],
   providers: [
     SshService,
     StudentFileSharedService,

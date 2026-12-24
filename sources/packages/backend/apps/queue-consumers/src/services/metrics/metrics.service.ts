@@ -2,10 +2,7 @@ import { getQueueToken } from "@nestjs/bullmq";
 import { Injectable } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { QueueService } from "@sims/services/queue";
-import {
-  BULL_MQ_MIGRATED_QUEUE_NAMES,
-  processInParallel,
-} from "@sims/utilities";
+import { processInParallel } from "@sims/utilities";
 import {
   DEFAULT_METRICS_APP_LABEL,
   MonitoredQueue,
@@ -146,9 +143,7 @@ export class MetricsService {
   private async initializeMonitoredQueues(): Promise<void> {
     const allQueues = await this.queueService.queueConfigurationModel();
     const activeQueues = allQueues.filter(
-      (queueModel) =>
-        queueModel.isActive &&
-        BULL_MQ_MIGRATED_QUEUE_NAMES.includes(queueModel.name),
+      (queueModel) => queueModel.isActive,
     );
     this.monitoredQueueProviders = activeQueues.map((queueModel) => {
       const provider = this.moduleRef.get<Queue>(
