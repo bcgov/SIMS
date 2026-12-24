@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { QueueConfiguration } from "@sims/sims-db";
 import { QueueNames } from "@sims/utilities";
-import { DataSource, EntityManager, In, Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import { QueueModel } from "./model/queue.model";
 
 @Injectable()
@@ -16,9 +16,6 @@ export class QueueService {
 
   /**
    * Get all queue name and configurations.
-   * Only queues known by the application are returned, which allows
-   * legacy configurations to remain in the database without
-   * being registered.
    * @returns queue configuration.
    */
   async getAllQueueConfigurations(): Promise<QueueConfiguration[]> {
@@ -30,9 +27,6 @@ export class QueueService {
         queueName: true,
         queueConfiguration: true as unknown,
         isActive: true,
-      },
-      where: {
-        queueName: In(Object.values(QueueNames)),
       },
     });
     return this.queueConfiguration;
