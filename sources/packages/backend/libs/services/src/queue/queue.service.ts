@@ -2,7 +2,6 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { QueueConfiguration } from "@sims/sims-db";
 import { QueueNames } from "@sims/utilities";
-import Bull, { AdvancedSettings } from "bull";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { QueueModel } from "./model/queue.model";
 
@@ -27,7 +26,6 @@ export class QueueService {
       select: {
         queueName: true,
         queueConfiguration: true as unknown,
-        queueSetting: true as unknown,
         isActive: true,
       },
     });
@@ -58,44 +56,6 @@ export class QueueService {
       isActive: queue.isActive,
       isScheduler: !!queue.isScheduler,
     }));
-  }
-
-  /**
-   * Get queue configuration for the requested queue name.
-   * @param queueName queue name.
-   * @returns queue configuration.
-   */
-  async getQueueConfiguration(queueName: QueueNames): Promise<Bull.JobOptions> {
-    const queueConfig = await this.queueConfigurationDetails(queueName);
-    const config = {} as Bull.JobOptions;
-    const queueConfiguration = queueConfig.queueConfiguration;
-    if (queueConfiguration.retry && queueConfiguration.retryInterval) {
-      config.attempts = queueConfiguration.retry;
-      config.backoff = queueConfiguration.retryInterval;
-    }
-    if (queueConfig.queueConfiguration.cron) {
-      config.repeat = {
-        cron: queueConfig.queueConfiguration.cron,
-      };
-    }
-    if (queueConfig.queueConfiguration.removeOnComplete === true) {
-      config.removeOnComplete = true;
-    } else if (queueConfig.queueConfiguration.cleanUpPeriod) {
-      config.removeOnComplete = {
-        age: queueConfig.queueConfiguration.cleanUpPeriod / 1000,
-      };
-    }
-    return config;
-  }
-
-  /**
-   * Get the advanced queue settings.
-   * @param queueName queue name.
-   * @returns queue advanced settings.
-   */
-  async getQueueSetting(queueName: QueueNames): Promise<AdvancedSettings> {
-    const queueConfig = await this.queueConfigurationDetails(queueName);
-    return queueConfig.queueSetting;
   }
 
   /**

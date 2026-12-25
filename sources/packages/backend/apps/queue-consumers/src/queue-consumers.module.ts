@@ -1,9 +1,5 @@
 import { Module, OnApplicationBootstrap } from "@nestjs/common";
-import {
-  QueueModule,
-  QueueModuleLegacy,
-  QueueService,
-} from "@sims/services/queue";
+import { QueueModule, QueueService } from "@sims/services/queue";
 import {
   StartApplicationAssessmentProcessor,
   CancelApplicationAssessmentProcessor,
@@ -97,7 +93,6 @@ import {
   CASInvoiceService,
 } from "./services";
 import { SFASIntegrationModule } from "@sims/integrations/sfas-integration";
-import { ATBCIntegrationModule } from "@sims/integrations/atbc-integration";
 import { ECEIntegrationModule } from "@sims/integrations/institution-integration/ece-integration";
 import { HealthController, MetricsController } from "./controllers";
 import { MicroserviceHealthIndicator, TerminusModule } from "@nestjs/terminus";
@@ -110,16 +105,14 @@ import { QueuesMetricsModule } from "./queues-metrics.module.module";
 import { LoggerModule, LoggerService } from "@sims/utilities/logger";
 import { ModuleRef } from "@nestjs/core";
 import { getQueueToken } from "@nestjs/bullmq";
-import { BULL_MQ_MIGRATED_QUEUE_NAMES, JOB_SUFFIX } from "@sims/utilities";
+import { JOB_SUFFIX } from "@sims/utilities";
 import { Queue } from "bullmq";
-// TODO: Removed ATBCResponseIntegrationScheduler in providers, the queuename from enum and the decorators of the processor as part of #2539.
 @Module({
   imports: [
     FeatureTogglesModule,
     GlobalHttpModule,
     LoggerModule,
     DatabaseModule,
-    QueueModuleLegacy,
     QueueModule,
     BullBoardQueuesModule,
     QueuesMetricsModule,
@@ -131,7 +124,6 @@ import { Queue } from "bullmq";
     SystemLookupConfigurationModule,
     CRAIntegrationModule,
     SFASIntegrationModule,
-    ATBCIntegrationModule,
     DisbursementReceiptIntegrationModule,
     ECertIntegrationModule,
     FedRestrictionIntegrationModule,
@@ -233,9 +225,7 @@ export class QueueConsumersModule implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     const queues = await this.queueService.getAllQueueConfigurations();
     const schedulerQueueConfigurations = queues.filter(
-      (queue) =>
-        BULL_MQ_MIGRATED_QUEUE_NAMES.includes(queue.queueName) &&
-        queue.isScheduler,
+      (queue) => queue.isScheduler,
     );
     if (!schedulerQueueConfigurations.length) {
       this.logger.log(`No scheduler queues found.`);
