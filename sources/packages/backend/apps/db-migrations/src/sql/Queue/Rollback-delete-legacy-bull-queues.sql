@@ -1,5 +1,7 @@
 -- Restore the legacy Bull queue configurations removed after the BullMQ migration.
--- All legacy queues shared the same queue settings.
+-- The rows are restored with the values defined by the previous migrations.
+-- Any manual customization done directly in an environment (e.g. is_active or
+-- cron changes) is not restored. All legacy queues shared the same queue settings.
 INSERT INTO
     sims.queue_configurations(
         queue_name,

@@ -14,10 +14,12 @@ export class DropQueueConfigurationsSettings1798137307000 implements MigrationIn
     );
   }
 
+  /**
+   * The IER12 cron update is intentionally not reverted. The forward migration
+   * only aligns the lower environments with the value already in production,
+   * hence there is no previous value worth restoring.
+   */
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      getSQLFileData("Rollback-update-ier12-integration-cron.sql", "Queue"),
-    );
     await queryRunner.query(
       getSQLFileData(
         "Rollback-drop-col-queue-configurations-settings.sql",
