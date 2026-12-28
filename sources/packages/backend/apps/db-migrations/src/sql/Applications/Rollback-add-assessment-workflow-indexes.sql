@@ -1,0 +1,3 @@
+DROP INDEX sims.applications_student_id_program_year_id,
+sims.applications_application_number,
+sims.applications_current_assessment_id;

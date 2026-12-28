@@ -1,0 +1,1 @@
+DROP INDEX sims.disbursement_schedules_student_assessment_id;

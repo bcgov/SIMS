@@ -80,6 +80,18 @@ export interface CRAIntegrationConfig {
   programAreaCode: string;
   environmentCode: string;
   fileOverdueDays: number;
+  /**
+   * Number of income verification responses processed before pausing
+   * for {@link responseBatchDelayMs}. Every processed response resumes
+   * a waiting assessment workflow, hence the batches pace the load
+   * generated on Camunda and on the database by the resumed workflows.
+   */
+  responseBatchSize: number;
+  /**
+   * Pause, in milliseconds, between income verification response batches.
+   * Zero disables the pause.
+   */
+  responseBatchDelayMs: number;
 }
 
 /**
