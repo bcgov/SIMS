@@ -77,7 +77,7 @@ const goToNoticeOfAssessment = () => {
  */
 const fundingTitle = computed(() =>
   props.assessmentAwardData?.noaApprovalStatus === AssessmentStatus.required
-    ? "Estimated funding summary"
-    : "Funding summary",
+    ? "Estimated Funding Summary"
+    : "Funding Summary",
 );
 </script>
