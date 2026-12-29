@@ -80,6 +80,7 @@ import ViewPendingPrograms from "@/views/aest/institution/ViewPendingPrograms.vu
 import ViewPendingReturnedLoanEvents from "@/views/aest/finance/ViewPendingReturnedLoanEvents.vue";
 import ViewReturnedLoanEvents from "@/views/aest/finance/ViewReturnedLoanEvents.vue";
 import ViewReturnedLoanEvent from "@/views/aest/finance/ViewReturnedLoanEvent.vue";
+import EditReturnedLoanEvent from "@/views/aest/finance/EditReturnedLoanEvent.vue";
 import ViewReturnedLoanEventHistory from "@/views/aest/finance/ViewReturnedLoanEventHistory.vue";
 import StudentFormSubmissionApproval from "@/views/aest/student/StudentFormSubmissionApproval.vue";
 import StudentFormSubmissionHistory from "@/views/aest/student/StudentFormSubmissionHistory.vue";
@@ -1164,6 +1165,29 @@ export const aestRoutes: Array<RouteRecordRaw> = [
         },
         components: {
           default: ViewReturnedLoanEventHistory,
+          sidebar: AESTHomeSideBar,
+        },
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
+        path: AppRoutes.EditReturnedLoanEvent,
+        name: AESTRoutesConst.EDIT_RETURNED_LOAN_EVENT,
+        props: {
+          default: (route) => ({
+            name: "Edit returned loan event",
+            returnedLoanEventId: Number.parseInt(
+              route.params.returnedLoanEventId as string,
+            ),
+            backTarget: {
+              name: "Returned loan event history",
+              to: { name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_HISTORY },
+            },
+          }),
+        },
+        components: {
+          default: EditReturnedLoanEvent,
           sidebar: AESTHomeSideBar,
         },
         meta: {

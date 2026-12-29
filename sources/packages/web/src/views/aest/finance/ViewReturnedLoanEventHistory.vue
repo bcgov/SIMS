@@ -13,7 +13,15 @@
         <template #buttons v-if="canEditReturnedLoan">
           <check-permission-role :role="Role.AESTFinanceEditReturnedLoan">
             <template #="{ notAllowed }">
-              <v-btn color="primary" :disabled="notAllowed">Edit</v-btn>
+              <v-btn
+                color="primary"
+                :disabled="notAllowed"
+                :to="{
+                  name: AESTRoutesConst.EDIT_RETURNED_LOAN_EVENT,
+                  params: { returnedLoanEventId },
+                }"
+                >Edit</v-btn
+              >
             </template>
           </check-permission-role>
         </template>

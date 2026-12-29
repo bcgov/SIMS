@@ -5,7 +5,12 @@
       Layout and spacing are defined by the consumer.
     -->
     <slot name="prepend-search"></slot>
-    <v-row density="compact">
+    <!--
+      Optional content to replace the default search row.
+      When not provided, the default search row is displayed.
+    -->
+    <slot v-if="slots.search" name="search"></slot>
+    <v-row v-else density="compact">
       <v-col md="auto" class="flex-grow-1 pa-0 pr-2 mb-1">
         <v-text-field
           density="compact"

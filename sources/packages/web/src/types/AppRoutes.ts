@@ -143,6 +143,7 @@ export enum AppRoutes {
   ViewReturnedLoanEvent = "returned-loan-event/:returnedLoanEventId",
   ReviewReturnedLoanEvent = "returned-loan-event/:returnedLoanEventId/review",
   ViewReturnedLoanEventHistory = "returned-loan-event/:returnedLoanEventId/history",
+  EditReturnedLoanEvent = "returned-loan-event/:returnedLoanEventId/edit",
   ViewReturnedLoanEventVersion = "returned-loan-event/:returnedLoanEventId/current-version/:currentVersionId",
   // program
   Programs = "programs",

@@ -794,10 +794,7 @@
               ]"
             />
           </body-header-container>
-          <p
-            class="mt-4 mb-0 secondary-color-light"
-            v-if="formModel.statusUpdatedDate && formModel.statusUpdatedBy"
-          >
+          <p class="mt-4 mb-0 secondary-color-light" v-if="canShowCompletedBy">
             Completed on
             <b>{{ getISODateHourMinuteString(formModel.statusUpdatedDate) }}</b>
             by
@@ -850,27 +847,11 @@ import {
   RETURNED_LOAN_COUNTRY_OTHER,
   RETURNED_LOANS_DELINQUENT_DAYS,
   INTEREST_RATE_DECIMAL_PRECISION,
+  ReturnedLoanFormConstants,
 } from "@/constants";
 type ReturnedLoanFormModel = ReturnedLoanEventAPIOutDTO & {
   studyEndMonthValue?: string;
 };
-/**
- * Constants for the returned loan event form.
- */
-const ReturnedLoanFormConstants = {
-  lastNameMaxLength: 40,
-  firstNameMaxLength: 20,
-  middleNamesMaxLength: 40,
-  addressNameMaxLength: 65,
-  addressLine1MaxLength: 50,
-  addressLine2MaxLength: 50,
-  cityMaxLength: 30,
-  otherCountryMaxLength: 28,
-  postalCodeMaxLength: 15,
-  emailMaxLength: 300,
-  phoneNumberRegex: /^\d{10}$/,
-  yearMonthFormatRegex: /^\d{4}-(0[1-9]|1[0-2])$/,
-} as const;
 const returnedLoanEventForm = ref({} as VForm);
 const SELECTED_COUNTRY_OPTIONS = [
   { title: "Canada", value: RETURNED_LOAN_COUNTRY_CANADA },
@@ -922,6 +903,12 @@ const isFormReadOnly = computed(
   () => props.readOnly || props.editableStatus !== formModel.value.eventStatus,
 );
 const isReadOnly = computed(() => !isUserAuthorized || isFormReadOnly.value);
+const canShowCompletedBy = computed(
+  () =>
+    isFormReadOnly.value &&
+    formModel.value.statusUpdatedDate &&
+    formModel.value.statusUpdatedBy,
+);
 const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
@@ -985,6 +972,10 @@ const loadReturnedLoanEvent = async (): Promise<void> => {
         ? getYearAndMonth(returnedLoanEvent.studyEndMonth)
         : undefined,
     };
+    // Reset the notes on edit mode.
+    if (!isFormReadOnly.value) {
+      formModel.value.reviewNoteDescription = undefined;
+    }
     emit("onEventLoad", {
       eventStatus: formModel.value.eventStatus,
       previousVersions: formModel.value.previousVersions,
