@@ -1,7 +1,5 @@
 -- Restore the legacy Bull queue configurations removed after the BullMQ migration.
--- The rows are restored with the values defined by the previous migrations.
--- Any manual customization done directly in an environment (e.g. is_active or
--- cron changes) is not restored. All legacy queues shared the same queue settings.
+-- The values reflect the production configuration at the time the queues were removed.
 INSERT INTO
     sims.queue_configurations(
         queue_name,
@@ -23,9 +21,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -43,9 +41,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -61,9 +59,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -82,9 +80,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -102,9 +100,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         false
@@ -121,9 +119,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -141,9 +139,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -162,9 +160,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -182,9 +180,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -202,9 +200,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -222,9 +220,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -233,18 +231,18 @@ VALUES
         'disbursement-receipts-file-integration',
         $json$
         {
-            "cron": "30 18 * * 1-5",
+            "cron": "0 14 * * 1-5",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
-            "retryInterval": 180000,
+            "retryInterval": 3600000,
             "dashboardReadonly": false
         }
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -253,7 +251,7 @@ VALUES
         'ece-process-integration',
         $json$
         {
-            "cron": "0 6 * * *",
+            "cron": "0 7 * * *",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
             "retryInterval": 180000,
@@ -262,9 +260,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -273,7 +271,7 @@ VALUES
         'ece-process-response-integration',
         $json$
         {
-            "cron": "45 09 * * *",
+            "cron": "45 06 * * *",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
             "retryInterval": 180000,
@@ -282,9 +280,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -302,9 +300,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -322,9 +320,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -333,7 +331,7 @@ VALUES
         'full-time-e-cert-integration',
         $json$
         {
-            "cron": "0 6 * * *",
+            "cron": "0 8 * * 1-5",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
             "retryInterval": 180000,
@@ -342,9 +340,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -362,9 +360,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -373,7 +371,7 @@ VALUES
         'full-time-msfaa-integration',
         $json$
         {
-            "cron": "0 9 * * *",
+            "cron": "0 9 * * 1-5",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
             "retryInterval": 180000,
@@ -382,9 +380,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -402,9 +400,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -413,7 +411,7 @@ VALUES
         'ier12-integration',
         $json$
         {
-            "cron": "15/30 * * * *",
+            "cron": "0 6 * * *",
             "retry": 3,
             "cleanUpPeriod": 2592000000,
             "retryInterval": 180000,
@@ -422,9 +420,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -442,9 +440,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -462,9 +460,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -482,9 +480,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -502,9 +500,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -523,9 +521,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -543,9 +541,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -563,9 +561,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
-            "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockDuration": 900000,
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -583,9 +581,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -603,9 +601,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -623,9 +621,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -642,9 +640,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -662,9 +660,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -682,9 +680,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -701,9 +699,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -722,9 +720,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
@@ -741,9 +739,9 @@ VALUES
         $json$::jsonb,
         $json$
         {
-            "maxStalledCount": 0,
             "lockDuration": 60000,
-            "lockRenewTime": 5000
+            "lockRenewTime": 5000,
+            "maxStalledCount": 0
         }
         $json$::jsonb,
         true
