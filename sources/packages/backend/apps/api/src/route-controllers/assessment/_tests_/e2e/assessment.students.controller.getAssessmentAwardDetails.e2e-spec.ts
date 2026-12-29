@@ -22,6 +22,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  AssessmentStatus,
   COEStatus,
   DisbursementScheduleStatus,
   DisbursementValueType,
@@ -144,6 +145,9 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
             // Adding date sent to ensure that will not be returned by the API (students should not receive it).
             dateSent: new Date(),
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.notRequired,
+          },
         },
       );
 
@@ -170,6 +174,7 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.notRequired,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.partTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -383,6 +388,9 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
             coeUpdatedAt: enrolmentDate2,
             disbursementScheduleStatusUpdatedOn: statusUpdatedOn2,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.completed,
+          },
         },
       );
       // Save receipts for both disbursements.
@@ -413,6 +421,7 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.completed,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.partTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -616,6 +625,9 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
           coeUpdatedAt: enrolmentDate1,
           disbursementScheduleStatusUpdatedOn: statusUpdatedOn,
         },
+        currentAssessmentInitialValues: {
+          noaApprovalStatus: AssessmentStatus.completed,
+        },
       },
     );
 
@@ -643,6 +655,7 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
       .expect({
         applicationNumber: application.applicationNumber,
         applicationStatus: ApplicationStatus.Completed,
+        noaApprovalStatus: AssessmentStatus.completed,
         institutionName: offering.educationProgram.institution.operatingName,
         offeringIntensity: OfferingIntensity.partTime,
         offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -861,6 +874,9 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
           coeUpdatedAt: enrolmentDate2,
           disbursementScheduleStatusUpdatedOn: statusUpdatedOn2,
         },
+        currentAssessmentInitialValues: {
+          noaApprovalStatus: AssessmentStatus.completed,
+        },
       },
     );
 
@@ -888,6 +904,7 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
       .expect({
         applicationNumber: application.applicationNumber,
         applicationStatus: ApplicationStatus.Completed,
+        noaApprovalStatus: AssessmentStatus.completed,
         institutionName: offering.educationProgram.institution.operatingName,
         offeringIntensity: OfferingIntensity.fullTime,
         offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -1126,6 +1143,9 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
           coeUpdatedAt: enrolmentDate1,
           disbursementScheduleStatusUpdatedOn: statusUpdatedOn,
         },
+        currentAssessmentInitialValues: {
+          noaApprovalStatus: AssessmentStatus.completed,
+        },
       },
     );
 
@@ -1167,6 +1187,7 @@ describe("AssessmentStudentsController(e2e)-getAssessmentAwardDetails", () => {
       .expect({
         applicationNumber: application.applicationNumber,
         applicationStatus: ApplicationStatus.Completed,
+        noaApprovalStatus: AssessmentStatus.completed,
         institutionName: offering.educationProgram.institution.operatingName,
         offeringIntensity: OfferingIntensity.partTime,
         offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
