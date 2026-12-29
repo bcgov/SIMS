@@ -152,6 +152,10 @@ export class ReturnedLoanEventService {
         "returnedLoanEvent.interestRateType",
         "returnedLoanEvent.fixedInterestRate",
         "returnedLoanEvent.variableInterestSpread",
+        "returnedLoanEvent.eventStatusUpdatedOn",
+        "eventStatusUpdatedBy.id",
+        "eventStatusUpdatedBy.firstName",
+        "eventStatusUpdatedBy.lastName",
         "reviewNote.id",
         "reviewNote.description",
         "parentEvent.id",
@@ -163,6 +167,10 @@ export class ReturnedLoanEventService {
         "previousVersionStatusUpdatedBy.lastName",
       ])
       .innerJoin("returnedLoanEvent.parentEvent", "parentEvent")
+      .leftJoin(
+        "returnedLoanEvent.eventStatusUpdatedBy",
+        "eventStatusUpdatedBy",
+      )
       .leftJoin(
         "parentEvent.versions",
         "previousVersion",

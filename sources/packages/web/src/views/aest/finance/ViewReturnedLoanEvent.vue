@@ -3,8 +3,8 @@
     <template #header>
       <header-navigator
         ref="pageHeader"
-        title="Returned to government"
-        sub-title="View returned loan event"
+        :title="backTarget.name"
+        :sub-title="name"
         :back-target="backTarget"
       />
     </template>
@@ -28,6 +28,7 @@ const router = useRouter();
 interface Props {
   returnedLoanEventId: number;
   backTarget: BackTarget;
+  name: string;
 }
 defineProps<Props>();
 const pageHeader = ref<InstanceType<typeof HeaderNavigator>>();

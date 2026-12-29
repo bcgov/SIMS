@@ -1107,11 +1107,12 @@ export const aestRoutes: Array<RouteRecordRaw> = [
         name: AESTRoutesConst.REVIEW_RETURNED_LOAN_EVENT,
         props: {
           default: (route) => ({
+            name: "View returned loan event",
             returnedLoanEventId: Number.parseInt(
               route.params.returnedLoanEventId as string,
             ),
             backTarget: {
-              name: "Return to government",
+              name: "Returned to government",
               to: { name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS },
             },
           }),
@@ -1129,6 +1130,7 @@ export const aestRoutes: Array<RouteRecordRaw> = [
         name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
         props: {
           default: (route) => ({
+            name: "View returned loan event",
             returnedLoanEventId: Number.parseInt(
               route.params.returnedLoanEventId as string,
             ),
@@ -1176,14 +1178,17 @@ export const aestRoutes: Array<RouteRecordRaw> = [
             returnedLoanEventId: Number.parseInt(
               route.params.returnedLoanEventId as string,
             ),
-            versionId: Number.parseInt(route.params.versionId as string),
+            currentVersionId: Number.parseInt(
+              route.params.currentVersionId as string,
+            ),
+            name: "Returned loan event version",
             backTarget: {
-              name: "Event history",
+              name: "Returned loan event history",
               to: {
-                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENTS,
+                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_HISTORY,
                 params: {
                   returnedLoanEventId: Number.parseInt(
-                    route.params.returnedLoanEventId as string,
+                    route.params.currentVersionId as string,
                   ),
                 },
               },
@@ -1191,7 +1196,7 @@ export const aestRoutes: Array<RouteRecordRaw> = [
           }),
         },
         components: {
-          default: ViewReturnedLoanEventHistory,
+          default: ViewReturnedLoanEvent,
           sidebar: AESTHomeSideBar,
         },
         meta: {

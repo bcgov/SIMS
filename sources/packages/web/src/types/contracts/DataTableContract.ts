@@ -918,7 +918,7 @@ export const PendingReturnedLoanEventsHeaders = [
  * Only the date received is sortable, as it is the only sort field supported by the API.
  */
 export const ReturnedLoanEventsHeaders = [
-  { title: "Date received", sortable: true, key: "statusUpdatedDate" },
+  { title: "Date completed", sortable: true, key: "statusUpdatedDate" },
   { title: "Given names", sortable: false, key: "firstName" },
   { title: "Last name", sortable: false, key: "lastName" },
   { title: "SIN", sortable: false, key: "sin" },

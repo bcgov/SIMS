@@ -85,6 +85,8 @@ export interface ReturnedLoanEventAPIOutDTO {
   fixedInterestRate?: number;
   variableInterestSpread?: number;
   reviewNoteDescription?: string;
+  statusUpdatedDate?: Date;
+  statusUpdatedBy?: string;
   previousVersions: ReturnedLoanVersionSummaryAPIOutDTO[];
 }
 

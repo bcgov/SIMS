@@ -7,7 +7,7 @@
       <header-navigator
         ref="pageHeader"
         :title="backTarget.name"
-        sub-title="View returned loan event history"
+        sub-title="Returned loan event history"
         :back-target="backTarget"
       >
         <template #buttons v-if="canEditReturnedLoan">
@@ -50,8 +50,18 @@
           <template #[`item.returnReason`]="{ item }">
             {{ item.returnReason }}
           </template>
-          <template #[`item.actions`]>
-            <v-btn color="primary">View</v-btn>
+          <template #[`item.actions`]="{ item }">
+            <v-btn
+              color="primary"
+              :to="{
+                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_VERSION,
+                params: {
+                  returnedLoanEventId: item.id,
+                  currentVersionId: returnedLoanEventId,
+                },
+              }"
+              >View</v-btn
+            >
           </template>
         </v-data-table>
       </content-group>
@@ -73,6 +83,7 @@ import {
   Role,
 } from "@/types";
 import { useFormatters } from "@/composables";
+import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 interface Props {
   returnedLoanEventId: number;
   backTarget: BackTarget;

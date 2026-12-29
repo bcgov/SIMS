@@ -794,8 +794,18 @@
               ]"
             />
           </body-header-container>
-        </content-group> </v-skeleton-loader
-    ></v-form>
+          <p
+            class="mt-4 mb-0 secondary-color-light"
+            v-if="formModel.statusUpdatedDate && formModel.statusUpdatedBy"
+          >
+            Completed on
+            <b>{{ getISODateHourMinuteString(formModel.statusUpdatedDate) }}</b>
+            by
+            <b>{{ formModel.statusUpdatedBy }}</b>
+          </p>
+        </content-group>
+      </v-skeleton-loader></v-form
+    >
     <footer-buttons
       primary-label="Submit"
       @primary-click="submit"
@@ -880,8 +890,13 @@ const {
   checkNotesLengthRule,
   checkRegexPattern,
 } = useRules();
-const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly, addDays } =
-  useFormatters();
+const {
+  getYearAndMonth,
+  getISOLastDayOfMonth,
+  isBeforeDateOnly,
+  addDays,
+  getISODateHourMinuteString,
+} = useFormatters();
 const { hasRole } = useAuth();
 const loading = ref(false);
 const isUserAuthorized = hasRole(Role.AESTFinanceEditReturnedLoan);

@@ -68,8 +68,8 @@
           <template #loading>
             <v-skeleton-loader type="table-row@5"></v-skeleton-loader>
           </template>
-          <template #[`item.dateReceived`]="{ item }">
-            {{ dateOnlyLongString(item.dateReceived) }}
+          <template #[`item.statusUpdatedDate`]="{ item }">
+            {{ dateOnlyLongString(item.statusUpdatedDate) }}
           </template>
           <template #[`item.firstName`]="{ item }">
             {{ emptyStringFiller(item.firstName) }}
@@ -112,7 +112,7 @@ import {
 } from "@/composables";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
-import type { ReturnedLoanEventSummaryAPIOutDTO } from "@/services/http/dto";
+import type { ReturnedLoanEventSearchAPIOutDTO } from "@/services/http/dto";
 import type {
   DataTableOptions,
   PaginatedResults,
@@ -141,7 +141,7 @@ const { mobile: isMobile } = useDisplay();
 const snackBar = useSnackBar();
 
 const returnedLoanEventsAndCount = ref(
-  {} as PaginatedResults<ReturnedLoanEventSummaryAPIOutDTO>,
+  {} as PaginatedResults<ReturnedLoanEventSearchAPIOutDTO>,
 );
 
 /**

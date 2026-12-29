@@ -210,6 +210,8 @@ export class ReturnedLoanEventAESTController extends BaseController {
       fixedInterestRate: returnedLoanEvent.fixedInterestRate,
       variableInterestSpread: returnedLoanEvent.variableInterestSpread,
       reviewNoteDescription: returnedLoanEvent.reviewNote?.description,
+      statusUpdatedDate: returnedLoanEvent.eventStatusUpdatedOn,
+      statusUpdatedBy: getUserFullName(returnedLoanEvent.eventStatusUpdatedBy),
       previousVersions: returnedLoanEvent.parentEvent.versions.map(
         (version) => ({
           id: version.id,
