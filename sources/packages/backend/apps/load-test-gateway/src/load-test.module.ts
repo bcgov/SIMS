@@ -1,12 +1,14 @@
 import { Module } from "@nestjs/common";
 import {
   ApplicationSubmissionController,
+  CRAIncomeVerificationController,
   WorkflowAssessmentSubmissionController,
 } from "./route-controllers";
 import { ConfigModule } from "@sims/utilities/config";
 import { DatabaseModule } from "@sims/sims-db";
 import {
   ApplicationSubmissionService,
+  CRAIncomeVerificationLoadTestService,
   WorkflowDataLoadService,
 } from "./services";
 import { ZeebeModule } from "@sims/services";
@@ -28,10 +30,12 @@ import { LoadTestAllExceptionsFilter } from "./load-test-exception.filter";
   controllers: [
     WorkflowAssessmentSubmissionController,
     ApplicationSubmissionController,
+    CRAIncomeVerificationController,
   ],
   providers: [
     WorkflowDataLoadService,
     ApplicationSubmissionService,
+    CRAIncomeVerificationLoadTestService,
     {
       provide: APP_FILTER,
       useClass: LoadTestAllExceptionsFilter,

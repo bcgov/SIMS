@@ -13,7 +13,9 @@
     "application-submission:stress": "npm run build && k6 run -e ITERATIONS=5000 -e VIRTUAL_USERS=200 ./dist/application-submission.test.js",
     "application-submitted": "npm run build && k6 run ./dist/application-submitted.test.js",
     "application-submitted:smoke": "npm run build && k6 run -e ITERATIONS=2 -e NUMBER_OF_STUDENTS=2 ./dist/application-submitted.test.js",
-    "application-submitted:stress": "npm run build && k6 run -e ITERATIONS=1000 -e NUMBER_OF_STUDENTS=1000 ./dist/application-submitted.test.js"
+    "application-submitted:stress": "npm run build && k6 run -e ITERATIONS=1000 -e NUMBER_OF_STUDENTS=1000 ./dist/application-submitted.test.js",
+    "cra-income-verification-release": "npm run build && k6 run ./dist/cra-income-verification-release.test.js",
+    "cra-income-verification-release:smoke": "npm run build && k6 run -e ITERATIONS=2 ./dist/cra-income-verification-release.test.js"
   },
   "license": "ISC",
   "devDependencies": {
