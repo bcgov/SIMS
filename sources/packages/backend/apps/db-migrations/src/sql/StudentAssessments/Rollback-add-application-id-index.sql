@@ -1,1 +1,0 @@
-DROP INDEX sims.student_assessments_application_id;
