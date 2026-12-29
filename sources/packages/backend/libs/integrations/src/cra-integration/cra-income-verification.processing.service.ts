@@ -15,6 +15,7 @@ import {
 } from "./cra-integration.models";
 import { getUTCNow, parseJSONError } from "@sims/utilities";
 import { basename } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { ConfigService } from "@sims/utilities/config";
 import { CRAIntegrationService } from "./cra.integration.service";
 import { CRAIncomeVerificationsService } from "../services";
@@ -241,34 +242,51 @@ export class CRAIncomeVerificationProcessingService {
 
     // Get only the file name for logging.
     const fileName = basename(remoteFilePath);
-    for (const statusRecord of responseFile.statusRecords) {
+    // Use the tag 'VERIFICATION_ID' to ensure that the record is related to a previously requested
+    // income verification. The same file can contain SIN validation records and income validation as well.
+    const incomeVerificationRecords = responseFile.statusRecords.filter(
+      (statusRecord) =>
+        statusRecord.freeProjectArea.includes(INCOME_VERIFICATION_TAG),
+    );
+    const { responseBatchSize, responseBatchDelayMs } =
+      this.configService.craIntegration;
+    for (const [index, statusRecord] of incomeVerificationRecords.entries()) {
       try {
-        // Use the tag 'VERIFICATION_ID' to ensure that the record is related to a previously requested
-        // income verification. The same file can contain SIN validation records and income validation as well.
-        if (statusRecord.freeProjectArea.includes(INCOME_VERIFICATION_TAG)) {
-          // Find the 'Total Income' record associated with the status record.
-          // This record may not be present if there is no data for the tax year, for instance.
-          const totalIncomeRecord = responseFile.totalIncomeRecords.find(
-            (incomeRecord) => incomeRecord.sin === statusRecord.sin,
-          );
-          await this.processIncomeVerification(
-            statusRecord,
-            now,
-            fileName,
-            totalIncomeRecord,
-          );
-          const totalRecordLog = totalIncomeRecord
-            ? `Total income record line ${totalIncomeRecord?.lineNumber}`
-            : "Total income record not present";
-          result.processSummary.push(
-            `Processed income verification. ${totalRecordLog}. Status record from line ${statusRecord.lineNumber}.`,
-          );
-        }
+        // Find the 'Total Income' record associated with the status record.
+        // This record may not be present if there is no data for the tax year, for instance.
+        const totalIncomeRecord = responseFile.totalIncomeRecords.find(
+          (incomeRecord) => incomeRecord.sin === statusRecord.sin,
+        );
+        await this.processIncomeVerification(
+          statusRecord,
+          now,
+          fileName,
+          totalIncomeRecord,
+        );
+        const totalRecordLog = totalIncomeRecord
+          ? `Total income record line ${totalIncomeRecord?.lineNumber}`
+          : "Total income record not present";
+        result.processSummary.push(
+          `Processed income verification. ${totalRecordLog}. Status record from line ${statusRecord.lineNumber}.`,
+        );
       } catch (error) {
         // Log the error but allow the process to continue.
         const errorDescription = `Error processing record line number ${statusRecord.lineNumber} from file ${fileName}`;
         result.errorsSummary.push(errorDescription);
         this.logger.error(`${errorDescription}. Error: ${error}`);
+      }
+      // Every processed income verification resumes a waiting assessment workflow.
+      // Pause between batches to avoid resuming all the workflows at once, which
+      // overloads Camunda (back-pressure) and the database (workers executing concurrently).
+      const processedCount = index + 1;
+      const isBatchCompleted = processedCount % responseBatchSize === 0;
+      const hasPendingRecords =
+        processedCount < incomeVerificationRecords.length;
+      if (responseBatchDelayMs && isBatchCompleted && hasPendingRecords) {
+        result.processSummary.push(
+          `Processed ${processedCount} of ${incomeVerificationRecords.length} income verifications. Waiting ${responseBatchDelayMs}ms before processing the next batch.`,
+        );
+        await setTimeout(responseBatchDelayMs);
       }
     }
 
