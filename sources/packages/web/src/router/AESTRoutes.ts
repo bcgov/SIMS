@@ -80,6 +80,7 @@ import ViewPendingPrograms from "@/views/aest/institution/ViewPendingPrograms.vu
 import ViewPendingReturnedLoanEvents from "@/views/aest/finance/ViewPendingReturnedLoanEvents.vue";
 import ViewReturnedLoanEvents from "@/views/aest/finance/ViewReturnedLoanEvents.vue";
 import ViewReturnedLoanEvent from "@/views/aest/finance/ViewReturnedLoanEvent.vue";
+import ViewReturnedLoanEventHistory from "@/views/aest/finance/ViewReturnedLoanEventHistory.vue";
 import StudentFormSubmissionApproval from "@/views/aest/student/StudentFormSubmissionApproval.vue";
 import StudentFormSubmissionHistory from "@/views/aest/student/StudentFormSubmissionHistory.vue";
 import StudentFormSubmissionPendingForms from "@/views/aest/student/StudentFormSubmissionPendingForms.vue";
@@ -1102,6 +1103,28 @@ export const aestRoutes: Array<RouteRecordRaw> = [
         },
       },
       {
+        path: AppRoutes.ReviewReturnedLoanEvent,
+        name: AESTRoutesConst.REVIEW_RETURNED_LOAN_EVENT,
+        props: {
+          default: (route) => ({
+            returnedLoanEventId: Number.parseInt(
+              route.params.returnedLoanEventId as string,
+            ),
+            backTarget: {
+              name: "Return to government",
+              to: { name: AESTRoutesConst.PENDING_RETURNED_LOAN_EVENTS },
+            },
+          }),
+        },
+        components: {
+          default: ViewReturnedLoanEvent,
+          sidebar: AESTHomeSideBar,
+        },
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
         path: AppRoutes.ViewReturnedLoanEvent,
         name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
         props: {
@@ -1109,10 +1132,66 @@ export const aestRoutes: Array<RouteRecordRaw> = [
             returnedLoanEventId: Number.parseInt(
               route.params.returnedLoanEventId as string,
             ),
+            backTarget: {
+              name: "Event history",
+              to: { name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENTS },
+            },
           }),
         },
         components: {
           default: ViewReturnedLoanEvent,
+          sidebar: AESTHomeSideBar,
+        },
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
+        path: AppRoutes.ViewReturnedLoanEventHistory,
+        name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_HISTORY,
+        props: {
+          default: (route) => ({
+            returnedLoanEventId: Number.parseInt(
+              route.params.returnedLoanEventId as string,
+            ),
+            backTarget: {
+              name: "Event history",
+              to: { name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENTS },
+            },
+          }),
+        },
+        components: {
+          default: ViewReturnedLoanEventHistory,
+          sidebar: AESTHomeSideBar,
+        },
+        meta: {
+          clientType: ClientIdType.AEST,
+        },
+      },
+      {
+        path: AppRoutes.ViewReturnedLoanEventVersion,
+        name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_VERSION,
+        props: {
+          default: (route) => ({
+            returnedLoanEventId: Number.parseInt(
+              route.params.returnedLoanEventId as string,
+            ),
+            versionId: Number.parseInt(route.params.versionId as string),
+            backTarget: {
+              name: "Event history",
+              to: {
+                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENTS,
+                params: {
+                  returnedLoanEventId: Number.parseInt(
+                    route.params.returnedLoanEventId as string,
+                  ),
+                },
+              },
+            },
+          }),
+        },
+        components: {
+          default: ViewReturnedLoanEventHistory,
           sidebar: AESTHomeSideBar,
         },
         meta: {

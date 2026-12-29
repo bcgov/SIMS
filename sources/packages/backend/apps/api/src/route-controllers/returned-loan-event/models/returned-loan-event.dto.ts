@@ -55,6 +55,13 @@ export class ReturnedLoanEventSearchAPIOutDTO {
   returnReason: string;
 }
 
+export class ReturnedLoanVersionSummaryAPIOutDTO {
+  id: number;
+  returnReason: string;
+  statusUpdatedDate: Date;
+  statusUpdatedBy: string;
+}
+
 /**
  * Returned loan event details.
  */
@@ -107,6 +114,7 @@ export class ReturnedLoanEventAPIOutDTO {
   fixedInterestRate?: number;
   variableInterestSpread?: number;
   reviewNoteDescription?: string;
+  previousVersions: ReturnedLoanVersionSummaryAPIOutDTO[];
 }
 
 /**

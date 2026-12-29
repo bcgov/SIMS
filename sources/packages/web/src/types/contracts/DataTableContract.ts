@@ -909,7 +909,7 @@ export const PendingReturnedLoanEventsHeaders = [
   { title: "Last name", sortable: false, key: "lastName" },
   { title: "SIN", sortable: false, key: "sin" },
   { title: "Date of birth", sortable: false, key: "dateOfBirth" },
-  { title: "Return reason", sortable: false, key: "returnReason" },
+  { title: "Category", sortable: false, key: "returnReason" },
   { title: "Action", sortable: false, key: "actions" },
 ];
 
@@ -923,7 +923,14 @@ export const ReturnedLoanEventsHeaders = [
   { title: "Last name", sortable: false, key: "lastName" },
   { title: "SIN", sortable: false, key: "sin" },
   { title: "Date of birth", sortable: false, key: "dateOfBirth" },
-  { title: "Return reason", sortable: false, key: "returnReason" },
+  { title: "Category", sortable: false, key: "returnReason" },
+  { title: "Action", sortable: false, key: "actions" },
+];
+
+export const ReturnedLoanEventVersionsHeaders = [
+  { title: "Date completed", sortable: true, key: "statusUpdatedDate" },
+  { title: "Completed by", sortable: false, key: "statusUpdatedBy" },
+  { title: "Category", sortable: false, key: "returnReason" },
   { title: "Action", sortable: false, key: "actions" },
 ];
 

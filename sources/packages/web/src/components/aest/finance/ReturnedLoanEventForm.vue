@@ -1,7 +1,11 @@
 <template>
   <body-header-container>
     <template #header>
-      <body-header header-color="primary" title="Returned loan event">
+      <body-header
+        header-color="primary"
+        title="Returned loan event"
+        :sub-title="subTitle"
+      >
         <template #status-chip>
           <status-chip-returned-loan-event
             v-if="formModel.eventStatus"
@@ -24,14 +28,14 @@
                   <v-select
                     v-model="formModel.returnReason"
                     :items="returnReasonLookup"
-                    label="Return reason"
+                    label="Category"
                     item-title="lookupValue"
                     item-value="lookupKey"
                     density="compact"
                     variant="outlined"
                     hide-details="auto"
                     :rules="[
-                      (v: string) => checkNullOrEmptyRule(v, 'Return reason'),
+                      (v: string) => checkNullOrEmptyRule(v, 'Category'),
                     ]"
                   /> </v-col
               ></v-row>
@@ -823,6 +827,7 @@ import {
   ReturnedLoanInterestRateType,
   ReturnedLoanEventStatus,
   Role,
+  ReturnedLoanEventModel,
 } from "@/types";
 import { computed, ref, watch } from "vue";
 import { VForm } from "vuetify/components";
@@ -883,20 +888,23 @@ const isUserAuthorized = hasRole(Role.AESTFinanceEditReturnedLoan);
 interface Props {
   returnedLoanEventId: number;
   readOnly?: boolean;
+  editableStatus?: ReturnedLoanEventStatus;
   processing?: boolean;
+  subTitle?: string;
 }
 const props = withDefaults(defineProps<Props>(), {
-  readOnly: false,
+  readOnly: true,
+  editableStatus: undefined,
   processing: false,
+  subTitle: undefined,
 });
 const emit = defineEmits<{
   cancel: [];
   submit: [saveReturnedLoanData: SaveReturnedLoanVersionAPIInDTO];
+  onEventLoad: [returnedLoanEvent: ReturnedLoanEventModel];
 }>();
 const isFormReadOnly = computed(
-  () =>
-    props.readOnly ||
-    formModel.value.eventStatus !== ReturnedLoanEventStatus.Pending,
+  () => props.readOnly || props.editableStatus !== formModel.value.eventStatus,
 );
 const isReadOnly = computed(() => !isUserAuthorized || isFormReadOnly.value);
 const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
@@ -962,6 +970,10 @@ const loadReturnedLoanEvent = async (): Promise<void> => {
         ? getYearAndMonth(returnedLoanEvent.studyEndMonth)
         : undefined,
     };
+    emit("onEventLoad", {
+      eventStatus: formModel.value.eventStatus,
+      previousVersions: formModel.value.previousVersions,
+    });
   } catch {
     snackBar.error("Unexpected error while loading returned loan data.");
   } finally {

@@ -54,7 +54,7 @@
               <v-btn
                 color="primary"
                 :to="{
-                  name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
+                  name: AESTRoutesConst.REVIEW_RETURNED_LOAN_EVENT,
                   params: { returnedLoanEventId: item.id },
                 }"
                 >View</v-btn

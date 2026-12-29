@@ -51,6 +51,7 @@ import {
   RETURNED_LOAN_EVENT_NOT_FOUND,
   RETURNED_LOAN_EVENT_OUTDATED,
 } from "../../constants";
+import { getUserFullName } from "../../utilities";
 
 /**
  * Provides AEST endpoints for the returned loan events.
@@ -209,6 +210,17 @@ export class ReturnedLoanEventAESTController extends BaseController {
       fixedInterestRate: returnedLoanEvent.fixedInterestRate,
       variableInterestSpread: returnedLoanEvent.variableInterestSpread,
       reviewNoteDescription: returnedLoanEvent.reviewNote?.description,
+      previousVersions: returnedLoanEvent.parentEvent.versions.map(
+        (version) => ({
+          id: version.id,
+          returnReason:
+            this.returnedLoanEventControllerService.getReturnReasonLookupValue(
+              version.returnReason,
+            ),
+          statusUpdatedDate: version.eventStatusUpdatedOn,
+          statusUpdatedBy: getUserFullName(version.eventStatusUpdatedBy),
+        }),
+      ),
     };
   }
 

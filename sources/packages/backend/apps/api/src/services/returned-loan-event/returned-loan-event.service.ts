@@ -100,77 +100,86 @@ export class ReturnedLoanEventService {
    * @returns the returned loan event details, or null when not found.
    */
   getReturnedLoanEvent(id: number): Promise<ReturnedLoanEvent | null> {
-    return this.returnedLoanEventRepo.findOne({
-      select: {
-        id: true,
-        fileName: true,
-        fileSequenceNumber: true,
-        fileCreationDate: true,
-        eventStatus: true,
-        returnReason: true,
-        sin: true,
-        lastName: true,
-        firstName: true,
-        middleNames: true,
-        dateOfBirth: true,
-        gender: true,
-        email: true,
-        addressName: true,
-        addressLine1: true,
-        addressLine2: true,
-        city: true,
-        country: true,
-        otherCountry: true,
-        provinceCode: true,
-        postalZipCode: true,
-        homePhone: true,
-        otherPhone: true,
-        addressEffectiveDate: true,
-        addressEndDate: true,
-        loanType: true,
-        loanAgreementType: true,
-        issuingProvince: true,
-        educationInstitutionCode: true,
-        loanClass: true,
-        loanIdentificationDivisionCode: true,
-        loanIdentificationLoanNumber: true,
-        contractNumber: true,
-        consolidationDate: true,
-        eventDate: true,
-        acknowledgmentDate: true,
-        calculatedLimitationStartDate: true,
-        reviewThresholdDate: true,
-        originalDueDate: true,
-        studyEndMonth: true,
-        originalBalance: true,
-        totalPrincipalOutstanding: true,
-        accruedInterest: true,
-        totalReturnedAmount: true,
-        interestOwingFromDate: true,
-        interestOwingToDate: true,
-        interestRateType: true,
-        fixedInterestRate: true,
-        variableInterestSpread: true,
-        reviewNote: {
-          id: true,
-          description: true,
-        },
-        parentEvent: {
-          id: true,
-        },
-      },
-      relations: {
-        reviewNote: true,
-        parentEvent: true,
-      },
-      where: { id },
-    });
+    return this.returnedLoanEventRepo
+      .createQueryBuilder("returnedLoanEvent")
+      .select([
+        "returnedLoanEvent.id",
+        "returnedLoanEvent.fileName",
+        "returnedLoanEvent.fileSequenceNumber",
+        "returnedLoanEvent.fileCreationDate",
+        "returnedLoanEvent.eventStatus",
+        "returnedLoanEvent.returnReason",
+        "returnedLoanEvent.sin",
+        "returnedLoanEvent.lastName",
+        "returnedLoanEvent.firstName",
+        "returnedLoanEvent.middleNames",
+        "returnedLoanEvent.dateOfBirth",
+        "returnedLoanEvent.gender",
+        "returnedLoanEvent.email",
+        "returnedLoanEvent.addressName",
+        "returnedLoanEvent.addressLine1",
+        "returnedLoanEvent.addressLine2",
+        "returnedLoanEvent.city",
+        "returnedLoanEvent.country",
+        "returnedLoanEvent.otherCountry",
+        "returnedLoanEvent.provinceCode",
+        "returnedLoanEvent.postalZipCode",
+        "returnedLoanEvent.homePhone",
+        "returnedLoanEvent.otherPhone",
+        "returnedLoanEvent.addressEffectiveDate",
+        "returnedLoanEvent.addressEndDate",
+        "returnedLoanEvent.loanType",
+        "returnedLoanEvent.loanAgreementType",
+        "returnedLoanEvent.issuingProvince",
+        "returnedLoanEvent.educationInstitutionCode",
+        "returnedLoanEvent.loanClass",
+        "returnedLoanEvent.loanIdentificationDivisionCode",
+        "returnedLoanEvent.loanIdentificationLoanNumber",
+        "returnedLoanEvent.contractNumber",
+        "returnedLoanEvent.consolidationDate",
+        "returnedLoanEvent.eventDate",
+        "returnedLoanEvent.acknowledgmentDate",
+        "returnedLoanEvent.calculatedLimitationStartDate",
+        "returnedLoanEvent.reviewThresholdDate",
+        "returnedLoanEvent.originalDueDate",
+        "returnedLoanEvent.studyEndMonth",
+        "returnedLoanEvent.originalBalance",
+        "returnedLoanEvent.totalPrincipalOutstanding",
+        "returnedLoanEvent.accruedInterest",
+        "returnedLoanEvent.totalReturnedAmount",
+        "returnedLoanEvent.interestOwingFromDate",
+        "returnedLoanEvent.interestOwingToDate",
+        "returnedLoanEvent.interestRateType",
+        "returnedLoanEvent.fixedInterestRate",
+        "returnedLoanEvent.variableInterestSpread",
+        "reviewNote.id",
+        "reviewNote.description",
+        "parentEvent.id",
+        "previousVersion.id",
+        "previousVersion.returnReason",
+        "previousVersion.eventStatusUpdatedOn",
+        "previousVersionStatusUpdatedBy.id",
+        "previousVersionStatusUpdatedBy.firstName",
+        "previousVersionStatusUpdatedBy.lastName",
+      ])
+      .innerJoin("returnedLoanEvent.parentEvent", "parentEvent")
+      .leftJoin(
+        "parentEvent.versions",
+        "previousVersion",
+        "previousVersion.createdAt < returnedLoanEvent.createdAt",
+      )
+      .leftJoin(
+        "previousVersion.eventStatusUpdatedBy",
+        "previousVersionStatusUpdatedBy",
+      )
+      .leftJoin("returnedLoanEvent.reviewNote", "reviewNote")
+      .where("returnedLoanEvent.id = :id", { id })
+      .getOne();
   }
 
   async searchReturnedLoanEvents(
     paginationOptions: ReturnedLoanSearchPaginationOptions,
   ): Promise<PaginatedResults<ReturnedLoanEvent>> {
-    console.log(paginationOptions);
     const sortField: ReturnedLoanSearchSortField =
       RETURNED_LOAN_SEARCH_SORT_FIELDS[paginationOptions.sortField]?.(
         "returnedLoanEvent",
@@ -203,7 +212,6 @@ export class ReturnedLoanEventService {
       .offset(paginationOptions.pageLimit * paginationOptions.page)
       .limit(paginationOptions.pageLimit)
       .getManyAndCount();
-    console.log(results);
     return {
       results,
       count,
@@ -246,6 +254,6 @@ export class ReturnedLoanEventService {
     if (paginationOptions.lastName) {
       conditions.push({ lastName: ILike(`%${paginationOptions.lastName}%`) });
     }
-    return conditions;
+    return conditions.length ? conditions : EMPTY_WHERE;
   }
 }

@@ -4,36 +4,54 @@
       <header-navigator title="Finance" sub-title="Event history" />
     </template>
 
-    <body-header-container
-      title="Returned loan events"
-      sub-title="View returned loan events."
-      :records-count="returnedLoanEventsAndCount?.count"
-    >
-      <template #actions>
-        Act<v-form ref="searchReturnedLoanForm"
-          ><v-row density="compact"
-            ><v-col cols="12" md="4"
-              ><v-text-field
-                density="compact"
-                label="File name"
-                variant="outlined"
-                v-model="searchModel.sin"
-                hide-details /></v-col
-            ><v-col cols="12" md="4"
-              ><v-text-field
-                density="compact"
-                label="Last name"
-                variant="outlined"
-                v-model="searchModel.lastName"
-                hide-details="auto" /></v-col
-            ><v-col cols="12" md="4"
-              ><v-date-input
-                density="compact"
-                label="Date of birth"
-                variant="outlined"
-                v-model="searchModel.dateOfBirth"
-                hide-details /></v-col></v-row></v-form
-      ></template>
+    <body-header-container>
+      <template #header
+        ><body-header
+          title="Returned loan events"
+          sub-title="View returned loan events."
+          :records-count="returnedLoanEventsAndCount?.count"
+          ><template #actions>
+            <v-form ref="searchReturnedLoanForm"
+              ><v-row density="compact"
+                ><v-col cols="12" md="3"
+                  ><v-text-field
+                    density="compact"
+                    label="SIN"
+                    variant="outlined"
+                    v-model="searchModel.sin"
+                    hide-details /></v-col
+                ><v-col cols="12" md="3"
+                  ><v-text-field
+                    density="compact"
+                    label="Last name"
+                    variant="outlined"
+                    v-model="searchModel.lastName"
+                    hide-details="auto" /></v-col
+                ><v-col cols="12" md="3"
+                  ><v-date-input
+                    density="compact"
+                    label="Date of birth"
+                    variant="outlined"
+                    v-model="searchModel.dateOfBirth"
+                    :input-format="DATE_ONLY_ISO_FORMAT"
+                    prepend-icon=""
+                    append-inner-icon="mdi-calendar"
+                    hide-details
+                /></v-col>
+                <v-col cols="12" md="3"
+                  ><v-btn
+                    color="primary"
+                    data-cy="searchOfferings"
+                    @click="searchReturnedLoanEvents"
+                  >
+                    Search
+                  </v-btn></v-col
+                ></v-row
+              ></v-form
+            ></template
+          >
+        </body-header></template
+      >
       <toggle-content :toggled="!returnedLoanEventsAndCount?.count && !loading">
         <v-data-table-server
           :headers="ReturnedLoanEventsHeaders"
@@ -72,7 +90,7 @@
             <v-btn
               color="primary"
               :to="{
-                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT,
+                name: AESTRoutesConst.VIEW_RETURNED_LOAN_EVENT_HISTORY,
                 params: { returnedLoanEventId: item.id },
               }"
               >View</v-btn
@@ -87,7 +105,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useDisplay } from "vuetify";
-import { useFormatters, useSnackBar } from "@/composables";
+import {
+  DATE_ONLY_ISO_FORMAT,
+  useFormatters,
+  useSnackBar,
+} from "@/composables";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
 import type { ReturnedLoanEventSummaryAPIOutDTO } from "@/services/http/dto";

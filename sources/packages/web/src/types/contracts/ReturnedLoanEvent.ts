@@ -1,3 +1,5 @@
+import { ReturnedLoanEventAPIOutDTO } from "@/services/http/dto";
+
 /**
  * Status of the returned loan event.
  */
@@ -20,3 +22,11 @@ export enum ReturnedLoanInterestRateType {
    */
   Variable = "V",
 }
+
+/**
+ * Returned loan event primary information.
+ */
+export type ReturnedLoanEventModel = Pick<
+  ReturnedLoanEventAPIOutDTO,
+  "previousVersions" | "eventStatus"
+>;

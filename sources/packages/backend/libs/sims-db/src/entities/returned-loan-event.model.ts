@@ -3,6 +3,7 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
@@ -498,6 +499,18 @@ export class ReturnedLoanEvent extends RecordDataModel {
     referencedColumnName: ColumnNames.ID,
   })
   reviewNote?: Note;
+
+  /**
+   * Versions of the returned loan event associated with the parent event.
+   */
+  @OneToMany(
+    () => ReturnedLoanEvent,
+    (versionApplication) => versionApplication.parentEvent,
+    {
+      nullable: false,
+    },
+  )
+  versions: ReturnedLoanEvent[];
 }
 
 /**
