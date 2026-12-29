@@ -25,13 +25,13 @@ while getopts "r:n:c:o:" option; do
   esac
 done
 shift $((OPTIND - 1))
-if [ -z "${RUN_ID}" ]; then
+if [[ -z "${RUN_ID}" ]]; then
   echo "The run id (-r) is required." >&2
   exit 1
 fi
 
 CONTEXT_ARGS=()
-if [ -n "${DOCKER_CONTEXT}" ]; then
+if [[ -n "${DOCKER_CONTEXT}" ]]; then
   CONTEXT_ARGS=(-c "${DOCKER_CONTEXT}")
 fi
 mkdir -p "${RESULTS_DIR}"

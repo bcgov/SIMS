@@ -27,12 +27,12 @@ done
 shift $((OPTIND - 1))
 
 CONTAINERS=("$@")
-if [ ${#CONTAINERS[@]} -eq 0 ]; then
+if [[ ${#CONTAINERS[@]} -eq 0 ]]; then
   CONTAINERS=("db-sims-dev-0" "workers-sims-dev-0" "orchestration")
 fi
 
 DOCKER=(docker)
-if [ -n "${DOCKER_CONTEXT}" ]; then
+if [[ -n "${DOCKER_CONTEXT}" ]]; then
   DOCKER=(docker --context "${DOCKER_CONTEXT}")
 fi
 
@@ -66,7 +66,7 @@ while true; do
   NOW=$(date +%Y-%m-%dT%H:%M:%S)
   "${DOCKER[@]}" stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' "${CONTAINERS[@]}" \
     | sed "s/^/${NOW},/" >> "${OUTPUT}"
-  if [ "${DURATION}" -gt 0 ] && [ $(( $(date +%s) - START )) -ge "${DURATION}" ]; then
+  if [[ "${DURATION}" -gt 0 && $(( $(date +%s) - START )) -ge "${DURATION}" ]]; then
     break
   fi
   sleep "${INTERVAL}"

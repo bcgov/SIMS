@@ -33,7 +33,7 @@ COMMAND="${1:-}"
 OUTPUT="${2:-}"
 
 DOCKER=(docker)
-if [ -n "${DOCKER_CONTEXT}" ]; then
+if [[ -n "${DOCKER_CONTEXT}" ]]; then
   DOCKER=(docker --context "${DOCKER_CONTEXT}")
 fi
 
@@ -74,7 +74,7 @@ case "${COMMAND}" in
       ORDER BY total_exec_time DESC
       LIMIT 25;")
     echo "${REPORT}"
-    if [ -n "${OUTPUT}" ]; then
+    if [[ -n "${OUTPUT}" ]]; then
       echo "${REPORT}" > "${OUTPUT}"
       echo "Report saved to ${OUTPUT}."
     fi
