@@ -48,7 +48,7 @@ summarize() {
       gsub(/%/, "", $3);
       samples[$2]++;
       total[$2] += $3;
-      if ($3 > peak[$2]) peak[$2] = $3;
+      if (($3 + 0) > (peak[$2] + 0)) peak[$2] = $3 + 0;
     }
     END {
       printf "%-28s %8s %12s %12s\n", "container", "samples", "peak_cpu%", "avg_cpu%";

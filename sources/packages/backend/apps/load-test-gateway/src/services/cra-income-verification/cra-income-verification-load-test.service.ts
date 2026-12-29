@@ -240,7 +240,10 @@ export class CRAIncomeVerificationLoadTestService {
    * @returns release summary with the time taken to release all the records.
    */
   async release(runId: string): Promise<CRAReleaseResponse> {
-    const studentUserNameFilter = `${this.getStudentUserNamePrefix(runId)}%`;
+    const studentUserNameFilter = `${this.getStudentUserNamePrefix(runId).replace(
+      /[\\%_]/g,
+      "\\$&",
+    )}%`;
     const pendingIncomeVerifications =
       await this.dataSources.craIncomeVerification.find({
         select: { id: true, reportedIncome: true },
@@ -325,6 +328,7 @@ export class CRAIncomeVerificationLoadTestService {
         .getRepository(StudentAssessment)
         .update(assessmentId, {
           studentAssessmentStatus: StudentAssessmentStatus.Queued,
+          assessmentData: null,
         });
     });
     await this.zeebeClient.createProcessInstance({

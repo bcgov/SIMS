@@ -36,6 +36,7 @@ if [[ -n "${DOCKER_CONTEXT}" ]]; then
 fi
 mkdir -p "${RESULTS_DIR}"
 
+(cd "${SCRIPT_DIR}/.." && npm run build)
 "${SCRIPT_DIR}/pg-stat-statements.sh" "${CONTEXT_ARGS[@]}" reset
 "${SCRIPT_DIR}/capture-docker-cpu.sh" "${CONTEXT_ARGS[@]}" -i 2 -o "${RESULTS_DIR}/${RUN_ID}-cpu.csv" "$@" \
   > "${RESULTS_DIR}/${RUN_ID}-cpu-summary.txt" 2>&1 &
@@ -46,11 +47,13 @@ stop_capture() {
 }
 trap stop_capture EXIT
 
+K6_EXIT_CODE=0
 k6 run -e ITERATIONS="${ITERATIONS}" -e RUN_ID="${RUN_ID}" "${SCRIPT_DIR}/../dist/cra-income-verification-release.test.js" \
-  2>&1 | tee "${RESULTS_DIR}/${RUN_ID}-k6.log"
+  2>&1 | tee "${RESULTS_DIR}/${RUN_ID}-k6.log" || K6_EXIT_CODE=$?
 
 stop_capture
 trap - EXIT
 "${SCRIPT_DIR}/pg-stat-statements.sh" "${CONTEXT_ARGS[@]}" report "${RESULTS_DIR}/${RUN_ID}-queries.txt" > /dev/null
 echo "Run ${RUN_ID} finished. Results in ${RESULTS_DIR}/${RUN_ID}-*."
 cat "${RESULTS_DIR}/${RUN_ID}-cpu-summary.txt"
+exit "${K6_EXIT_CODE}"
