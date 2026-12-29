@@ -26,6 +26,8 @@ export function getPaginationPayloadOptions(
     Object.entries(paginationOptions.searchCriteria).forEach(([key, value]) => {
       payload[key] = value;
     });
+  } else {
+    payload.searchCriteria = paginationOptions.searchCriteria;
   }
   return payload;
 }

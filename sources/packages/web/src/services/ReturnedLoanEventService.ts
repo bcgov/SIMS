@@ -4,6 +4,7 @@ import {
   PaginatedResultsAPIOutDTO,
   PrimaryIdentifierAPIOutDTO,
   ReturnedLoanEventAPIOutDTO,
+  ReturnedLoanEventSearchAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
   SaveReturnedLoanVersionAPIInDTO,
 } from "@/services/http/dto";
@@ -29,19 +30,19 @@ export class ReturnedLoanEventService {
     paginationOptions: PaginationOptions,
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     return ApiClient.ReturnedLoanEvent.getPendingReturnedLoanEvents(
-      paginationOptions,
+      getPaginationPayloadOptions(paginationOptions),
     );
   }
 
   /**
-   * Search returned loan events based on the provided criteria.
+   * Gets returned loan events based on the provided criteria.
    * @param paginationOptions search criteria and pagination options.
    * @returns paginated search results for returned loan events.
    */
-  async searchReturnedLoanEvents(
+  async getReturnedLoanEvents(
     paginationOptions: PaginationOptions,
-  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
-    return ApiClient.ReturnedLoanEvent.searchReturnedLoanEvents(
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>> {
+    return ApiClient.ReturnedLoanEvent.getReturnedLoanEvents(
       getPaginationPayloadOptions(paginationOptions),
     );
   }

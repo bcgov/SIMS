@@ -1,13 +1,13 @@
-import { getPaginationQueryString } from "@/helpers";
 import HttpBaseClient from "@/services/http/common/HttpBaseClient";
 import {
   PaginatedResultsAPIOutDTO,
   PrimaryIdentifierAPIOutDTO,
   ReturnedLoanEventAPIOutDTO,
+  ReturnedLoanEventSearchAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
   SaveReturnedLoanVersionAPIInDTO,
 } from "@/services/http/dto";
-import { PaginationOptions, PaginationPayloadOptions } from "@/types";
+import { PaginationPayloadOptions } from "@/types";
 
 /**
  * Http API client for Returned Loan Events.
@@ -24,23 +24,25 @@ export class ReturnedLoanEventApi extends HttpBaseClient {
    * @returns paginated pending returned loan events.
    */
   async getPendingReturnedLoanEvents(
-    paginationOptions: PaginationOptions,
-  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
-    const url = `${this.BASE_URL}/pending?${getPaginationQueryString(paginationOptions)}`;
-    return this.getCall(this.addClientRoot(url));
-  }
-
-  /**
-   * Search returned loan events based on the provided criteria.
-   * @param paginationOptions search criteria and pagination options.
-   * @returns paginated search results for returned loan events.
-   */
-  async searchReturnedLoanEvents(
     paginationOptions: PaginationPayloadOptions,
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     return this.postCall<
       PaginationPayloadOptions,
       PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>
+    >(this.addClientRoot(`${this.BASE_URL}/pending`), paginationOptions);
+  }
+
+  /**
+   * Gets returned loan events based on the provided criteria.
+   * @param paginationOptions search criteria and pagination options.
+   * @returns paginated search results for returned loan events.
+   */
+  async getReturnedLoanEvents(
+    paginationOptions: PaginationPayloadOptions,
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>> {
+    return this.postCall<
+      PaginationPayloadOptions,
+      PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>
     >(this.addClientRoot(`${this.BASE_URL}/search`), paginationOptions);
   }
 

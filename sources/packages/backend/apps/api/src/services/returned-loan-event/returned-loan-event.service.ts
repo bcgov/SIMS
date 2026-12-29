@@ -185,7 +185,12 @@ export class ReturnedLoanEventService {
       .getOne();
   }
 
-  async searchReturnedLoanEvents(
+  /**
+   * Gets all returned loan events based on the provided pagination, sort, and search options.
+   * @param paginationOptions Pagination, sort, and search options for returned loan events.
+   * @returns Paginated results of returned loan events.
+   */
+  async getAllReturnedLoanEvents(
     paginationOptions: ReturnedLoanSearchPaginationOptions,
   ): Promise<PaginatedResults<ReturnedLoanEvent>> {
     const sortField: ReturnedLoanSearchSortField =

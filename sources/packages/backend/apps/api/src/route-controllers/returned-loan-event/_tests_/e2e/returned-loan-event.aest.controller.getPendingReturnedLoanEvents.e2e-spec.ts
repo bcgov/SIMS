@@ -75,12 +75,13 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get the pending returned loan events sorted by the date received ascending when the search criteria matches the last names.", async () => {
     // Arrange
-    const endpoint = getEndpoint({ searchCriteria: sharedSearchKey });
+    const payload = getPayload({ searchCriteria: sharedSearchKey });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -95,7 +96,7 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get the pending returned loan events sorted by the date received descending when the descending sort order is requested.", async () => {
     // Arrange
-    const endpoint = getEndpoint({
+    const payload = getPayload({
       searchCriteria: sharedSearchKey,
       sortField: "dateReceived",
       sortOrder: FieldSortOrder.DESC,
@@ -104,7 +105,8 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -119,14 +121,15 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get only the pending returned loan events matching the search criteria when the search criteria matches part of the last names.", async () => {
     // Arrange
-    const endpoint = getEndpoint({
+    const payload = getPayload({
       searchCriteria: `${sharedSearchKey}-alpha`,
     });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -140,7 +143,7 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get the pending returned loan events paginated when the page limit is lower than the total of records.", async () => {
     // Arrange
-    const firstPageEndpoint = getEndpoint({
+    const payload = getPayload({
       searchCriteria: sharedSearchKey,
       page: 0,
       pageLimit: 2,
@@ -149,7 +152,8 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(firstPageEndpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -163,7 +167,7 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get the empty results and 0 count when there is no pending returned loans matching the search criteria.", async () => {
     // Arrange
-    const firstPageEndpoint = getEndpoint({
+    const payload = getPayload({
       searchCriteria: `${sharedSearchKey}-nonexistent`,
       page: 0,
       pageLimit: 2,
@@ -172,7 +176,8 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(firstPageEndpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -183,12 +188,13 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should get the pending returned loan event matching the SIN when the search criteria is the exact SIN.", async () => {
     // Arrange
-    const endpoint = getEndpoint({ searchCriteria: pendingEvent3.sin });
+    const payload = getPayload({ searchCriteria: pendingEvent3.sin });
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK)
       .expect({
@@ -201,12 +207,13 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should throw a forbidden error when the user does not have the required role.", async () => {
     // Arrange
-    const endpoint = getEndpoint({ searchCriteria: sharedSearchKey });
+    const payload = getPayload({ searchCriteria: sharedSearchKey });
     const token = await getAESTToken(AESTGroups.Operations);
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.FORBIDDEN)
       .expect({
@@ -218,7 +225,7 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
   it("Should throw a bad request error when the sort field is not valid.", async () => {
     // Arrange
-    const endpoint = getEndpoint({
+    const payload = getPayload({
       searchCriteria: sharedSearchKey,
       sortField: "invalidField",
     });
@@ -226,7 +233,8 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 
     // Act/Assert
     await request(app.getHttpServer())
-      .get(endpoint)
+      .post(ENDPOINT)
+      .send(payload)
       .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.BAD_REQUEST)
       .expect({
@@ -244,18 +252,20 @@ describe("ReturnedLoanEventAESTController(e2e)-getPendingReturnedLoanEvents", ()
 });
 
 /**
- * Creates the endpoint to get the pending returned loan events.
- * @param query query string parameters.
- * @returns endpoint with the query string.
+ * Endpoint to get the pending returned loan events.
  */
-function getEndpoint(query: Partial<PaginationOptions>): string {
-  const queryString = new URLSearchParams(
-    Object.entries({ page: 0, pageLimit: 10, ...query }).map(([key, value]) => [
-      key,
-      value.toString(),
-    ]),
-  ).toString();
-  return `/aest/returned-loan-event/pending?${queryString}`;
+const ENDPOINT = "/aest/returned-loan-event/pending";
+
+/**
+ * Creates the payload to get the pending returned loan events.
+ * @param paginationOptions pagination, sort and search options.
+ * @returns payload with the default pagination options
+ * overridden by the provided options.
+ */
+function getPayload(
+  paginationOptions: Partial<PaginationOptions>,
+): Partial<PaginationOptions> {
+  return { page: 0, pageLimit: 10, ...paginationOptions };
 }
 
 /**

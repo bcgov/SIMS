@@ -195,7 +195,7 @@ const getReturnedLoanEvents = async () => {
       eventStatuses: [ReturnedLoanEventStatus.Completed],
     };
     returnedLoanEventsAndCount.value =
-      await ReturnedLoanEventService.shared.searchReturnedLoanEvents(
+      await ReturnedLoanEventService.shared.getReturnedLoanEvents(
         currentPagination,
       );
   } catch {

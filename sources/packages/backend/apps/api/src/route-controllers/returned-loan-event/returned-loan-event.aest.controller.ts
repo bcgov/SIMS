@@ -3,11 +3,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   ParseIntPipe,
   Post,
-  Query,
   UnprocessableEntityException,
 } from "@nestjs/common";
 import {
@@ -75,9 +76,10 @@ export class ReturnedLoanEventAESTController extends BaseController {
    * @returns paginated pending returned loan events.
    */
   @Roles(Role.AESTFinance)
-  @Get("pending")
+  @Post("pending")
+  @HttpCode(HttpStatus.OK)
   async getPendingReturnedLoanEvents(
-    @Query() paginationOptions: ReturnedLoanEventPaginationOptionsAPIInDTO,
+    @Body() paginationOptions: ReturnedLoanEventPaginationOptionsAPIInDTO,
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     const returnedLoanEvents =
       await this.returnedLoanEventService.getReturnedLoanEvents(
@@ -108,20 +110,12 @@ export class ReturnedLoanEventAESTController extends BaseController {
    */
   @Roles(Role.AESTFinance)
   @Post("search")
-  async searchReturnedLoanEvents(
+  @HttpCode(HttpStatus.OK)
+  async getReturnedLoanEvents(
     @Body() paginationOptions: ReturnedLoanSearchPaginationOptionsAPIInDTO,
   ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>> {
-    // if (
-    //   !!paginationOptions.sin ||
-    //   !!paginationOptions.lastName ||
-    //   !!paginationOptions.dateOfBirth
-    // ) {
-    //   throw new BadRequestException(
-    //     "At least one search criteria (SIN, last name, or date of birth) must be provided.",
-    //   );
-    // }
     const returnedLoanEvents =
-      await this.returnedLoanEventService.searchReturnedLoanEvents(
+      await this.returnedLoanEventService.getAllReturnedLoanEvents(
         paginationOptions,
       );
     return {
