@@ -111,30 +111,7 @@ export class ConfigService {
       programAreaCode: process.env.CRA_PROGRAM_AREA_CODE,
       environmentCode: process.env.CRA_ENVIRONMENT_CODE,
       fileOverdueDays: Number(process.env.CRA_FILE_OVERDUE_DAYS) || 5,
-      responseBatchSize: Number(process.env.CRA_RESPONSE_BATCH_SIZE) || 25,
-      responseBatchDelayMs: this.getNonNegativeNumber(
-        process.env.CRA_RESPONSE_BATCH_DELAY_MS,
-        3000,
-      ),
     });
-  }
-
-  /**
-   * Parses a non-negative numeric environment value, allowing zero to be
-   * explicitly provided, falling back to the default when absent or invalid.
-   * @param value environment value to be parsed.
-   * @param defaultValue value used when the environment value is absent or invalid.
-   * @returns parsed value or the default value.
-   */
-  private getNonNegativeNumber(
-    value: string | undefined,
-    defaultValue: number,
-  ): number {
-    const parsedValue = Number(value);
-    if (!value || Number.isNaN(parsedValue) || parsedValue < 0) {
-      return defaultValue;
-    }
-    return parsedValue;
   }
 
   /**

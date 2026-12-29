@@ -20,13 +20,10 @@ import {
   createFileFromStructuredRecords,
   getStructuredRecords,
   mockDownloadFiles,
-  resetZeebeModuleMock,
   StructuredFile,
 } from "@sims/test-utils/mocks";
 import { ApplicationStatus, CRAIncomeVerification, User } from "@sims/sims-db";
 import MockDate from "mockdate";
-import { Any } from "typeorm";
-import { ZeebeGrpcClient } from "@camunda8/sdk/dist/zeebe";
 import {
   InactiveCodes,
   MatchStatusCodes,
@@ -41,34 +38,23 @@ describe(describeProcessorRootTest(QueueNames.CRAResponseIntegration), () => {
   let processor: CRAResponseIntegrationScheduler;
   let db: E2EDataSources;
   let sftpClientMock: DeepMocked<Client>;
-  let zbClientMock: ZeebeGrpcClient;
   let craResponseFolder: string;
   let systemUser: User;
 
   beforeAll(async () => {
     craResponseFolder = join(__dirname, "cra-receive-files");
     process.env.CRA_RESPONSE_FOLDER = craResponseFolder;
-    // Small batch to allow the batch pause between income verifications to be asserted.
-    process.env.CRA_RESPONSE_BATCH_SIZE = "2";
-    process.env.CRA_RESPONSE_BATCH_DELAY_MS = "10";
-    const {
-      nestApplication,
-      dataSource,
-      sshClientMock,
-      systemUsersService,
-      zbClient,
-    } = await createTestingAppModule();
+    const { nestApplication, dataSource, sshClientMock, systemUsersService } =
+      await createTestingAppModule();
     app = nestApplication;
     db = createE2EDataSources(dataSource);
     sftpClientMock = sshClientMock;
-    zbClientMock = zbClient;
     systemUser = systemUsersService.systemUser;
     processor = app.get(CRAResponseIntegrationScheduler);
   });
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    resetZeebeModuleMock(zbClientMock);
     MockDate.reset();
   });
 
@@ -187,61 +173,6 @@ describe(describeProcessorRootTest(QueueNames.CRAResponseIntegration), () => {
       modifier: systemUser,
       updatedAt: now,
     });
-  });
-
-  it("Should pause between batches of income verifications when the file contains more income verifications than the configured batch size.", async () => {
-    // Arrange
-    const student = await saveFakeStudent(db.dataSource);
-    // Create three CRA income verifications to be processed in two batches (batch size is 2).
-    const craIncomeVerifications: CRAIncomeVerification[] = [];
-    for (let i = 0; i < 3; i++) {
-      const application = await saveFakeApplication(
-        db.dataSource,
-        { student },
-        { applicationStatus: ApplicationStatus.InProgress },
-      );
-      craIncomeVerifications.push(
-        createFakeCRAIncomeVerification({ application }),
-      );
-    }
-    await db.craIncomeVerification.save(craIncomeVerifications);
-    // Queued job.
-    const mockedJob = mockBullMQJob<void>();
-    mockDownloadFiles(sftpClientMock, [CRA_FILENAME], (fileContent: string) => {
-      const file = getStructuredRecords(fileContent);
-      // Replicate the income verification status record for each income verification created.
-      const [incomeVerificationStatusRecord] = file.records.splice(2, 1);
-      const incomeVerificationStatusRecords = craIncomeVerifications.map(
-        (craIncomeVerification) =>
-          incomeVerificationStatusRecord.replace(
-            "CRA_INCOME_VERIFICATION",
-            craIncomeVerification.id.toString().padStart(9, "0"),
-          ),
-      );
-      file.records.splice(2, 0, ...incomeVerificationStatusRecords);
-      return createFileFromStructuredRecords(file);
-    });
-
-    // Act
-    const processResult = await processor.process(mockedJob.job);
-
-    // Assert
-    expect(processResult).toEqual(["Processed CRA response files."]);
-    expect(
-      mockedJob.containLogMessages([
-        "File contains 4 verifications.",
-        "Processed 2 of 3 income verifications. Waiting 10ms before processing the next batch.",
-      ]),
-    ).toBe(true);
-    // All income verifications must be processed and the workflows notified.
-    const receivedIncomeVerifications = await db.craIncomeVerification.count({
-      where: {
-        id: Any(craIncomeVerifications.map((verification) => verification.id)),
-        fileReceived: CRA_FILENAME,
-      },
-    });
-    expect(receivedIncomeVerifications).toBe(3);
-    expect(zbClientMock.publishMessage).toHaveBeenCalledTimes(3);
   });
 
   /**

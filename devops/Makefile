@@ -93,11 +93,6 @@ export MIGRATIONS_OC_TIMEOUT := 300s
 export MIGRATIONS_JOB_MAX_DURATION := 300
 # The number of days after which CRA file processing is considered overdue.
 export CRA_FILE_OVERDUE_DAYS := $(or ${CRA_FILE_OVERDUE_DAYS}, 5)
-# Number of CRA income verification responses processed before pausing for CRA_RESPONSE_BATCH_DELAY_MS.
-# Every processed response resumes a waiting assessment workflow, so the batches pace the load on Camunda and the database.
-export CRA_RESPONSE_BATCH_SIZE := $(or ${CRA_RESPONSE_BATCH_SIZE}, 25)
-# Pause, in milliseconds, between CRA income verification response batches (0 disables the pause).
-export CRA_RESPONSE_BATCH_DELAY_MS := $(or ${CRA_RESPONSE_BATCH_DELAY_MS}, 3000)
 # The number of days after which ESDC SIN file processing is considered overdue.
 export ESDC_FILE_OVERDUE_DAYS := $(or ${ESDC_FILE_OVERDUE_DAYS}, 5)
 # Artifactory project template URL.
@@ -623,8 +618,6 @@ deploy-queue-consumers:
 		-p MEMORY_LIMIT=$(QUEUE_CONSUMERS_MEMORY_LIMIT) \
 		-p REPLICAS=$(QUEUE_CONSUMERS_REPLICAS) \
 		-p CRA_FILE_OVERDUE_DAYS=$(CRA_FILE_OVERDUE_DAYS) \
-		-p CRA_RESPONSE_BATCH_SIZE=$(CRA_RESPONSE_BATCH_SIZE) \
-		-p CRA_RESPONSE_BATCH_DELAY_MS=$(CRA_RESPONSE_BATCH_DELAY_MS) \
 		-p ESDC_FILE_OVERDUE_DAYS=$(ESDC_FILE_OVERDUE_DAYS) \
 		-p FEATURE_TOGGLES=$(FEATURE_TOGGLES) \
 		| oc -n $(NAMESPACE) apply -f -

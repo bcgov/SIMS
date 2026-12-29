@@ -282,10 +282,6 @@ objects:
                       name: ${QUEUE_CONSUMERS_SECRET_NAME}
                 - name: CRA_FILE_OVERDUE_DAYS
                   value: ${CRA_FILE_OVERDUE_DAYS}
-                - name: CRA_RESPONSE_BATCH_SIZE
-                  value: ${CRA_RESPONSE_BATCH_SIZE}
-                - name: CRA_RESPONSE_BATCH_DELAY_MS
-                  value: ${CRA_RESPONSE_BATCH_DELAY_MS}
                 - name: ESDC_FILE_OVERDUE_DAYS
                   value: ${ESDC_FILE_OVERDUE_DAYS}
                 - name: FEATURE_TOGGLES
@@ -561,10 +557,6 @@ parameters:
     value: "true"
   - name: CRA_FILE_OVERDUE_DAYS
     required: true
-  - name: CRA_RESPONSE_BATCH_SIZE
-    value: "25"
-  - name: CRA_RESPONSE_BATCH_DELAY_MS
-    value: "3000"
   - name: ESDC_FILE_OVERDUE_DAYS
     required: true
   - name: FEATURE_TOGGLES
