@@ -60,7 +60,7 @@
           "value": ""
         }
       ],
-      "content": "{{ data.applicationStatus === 'Assessment' ? 'Estimated ' : '' }}Notice of Assessment",
+      "content": "{{ data.noaApprovalStatus === 'Required' ? 'Estimated ' : '' }}Notice of Assessment",
       "refreshOnChange": true,
       "key": "noticeOfAssessment",
       "type": "htmlelement",

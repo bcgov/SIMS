@@ -198,6 +198,7 @@ export class AssessmentNOAAPIOutDTO {
 export class AwardDetailsAPIOutDTO {
   applicationNumber: string;
   applicationStatus: ApplicationStatus;
+  noaApprovalStatus: AssessmentStatus;
   institutionName: string;
   offeringIntensity: OfferingIntensity;
   offeringStudyStartDate: string;

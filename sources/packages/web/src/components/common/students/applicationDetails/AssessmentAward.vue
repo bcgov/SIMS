@@ -41,7 +41,7 @@
 import { RouteLocationRaw, useRouter } from "vue-router";
 import { computed } from "vue";
 import { AwardDetailsAPIOutDTO } from "@/services/http/dto";
-import { ApplicationStatus } from "@/types";
+import { AssessmentStatus } from "@/types";
 import AssessmentAwardDetails from "@/components/common/AssessmentAwardDetails.vue";
 import AssessmentAwardLegend from "@/components/common/students/applicationDetails/AssessmentAwardLegend.vue";
 
@@ -53,7 +53,12 @@ interface Props {
   allowFinalAwardExtendedInformation?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  assessmentAwardData: undefined,
+  allowConfirmEnrolment: false,
+  allowDisbursementCancellation: false,
+  allowFinalAwardExtendedInformation: false,
+});
 
 defineEmits<{
   confirmEnrolment: [disbursementId: number];
@@ -71,7 +76,7 @@ const goToNoticeOfAssessment = () => {
  * the awards are only estimates and there is no guarantee of funds.
  */
 const fundingTitle = computed(() =>
-  props.assessmentAwardData?.applicationStatus === ApplicationStatus.Assessment
+  props.assessmentAwardData?.noaApprovalStatus === AssessmentStatus.required
     ? "Estimated funding summary"
     : "Funding summary",
 );

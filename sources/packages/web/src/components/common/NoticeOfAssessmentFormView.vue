@@ -54,7 +54,10 @@ interface Props {
   applicationId?: number;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  studentId: undefined,
+  applicationId: undefined,
+});
 
 const emit = defineEmits<{
   assessmentDataLoaded: [
