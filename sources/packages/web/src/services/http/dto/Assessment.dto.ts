@@ -102,6 +102,7 @@ export type DynamicAwardValue = Record<
 export interface AwardDetailsAPIOutDTO {
   applicationNumber: string;
   applicationStatus: ApplicationStatus;
+  noaApprovalStatus: AssessmentStatus;
   institutionName: string;
   offeringIntensity: OfferingIntensity;
   offeringStudyStartDate: string;

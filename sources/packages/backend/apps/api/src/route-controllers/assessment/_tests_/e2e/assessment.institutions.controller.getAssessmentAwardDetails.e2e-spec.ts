@@ -23,6 +23,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  AssessmentStatus,
   DisbursementScheduleStatus,
   DisbursementValueType,
   Institution,
@@ -157,6 +158,9 @@ describe("AssessmentInstitutionsController(e2e)-getAssessmentAwardDetails", () =
             coeUpdatedAt: enrolmentDate1,
             disbursementScheduleStatusUpdatedOn: statusUpdatedOn,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.completed,
+          },
         },
       );
       // Add a Disbursement Receipt for the first disbursement schedule.
@@ -182,6 +186,7 @@ describe("AssessmentInstitutionsController(e2e)-getAssessmentAwardDetails", () =
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.completed,
           institutionName:
             assessment.offering.educationProgram.institution.operatingName,
           offeringIntensity: assessment.offering.offeringIntensity,

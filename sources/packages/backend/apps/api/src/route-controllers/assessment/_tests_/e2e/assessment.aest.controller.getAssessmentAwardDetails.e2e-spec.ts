@@ -22,6 +22,7 @@ import {
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
+  AssessmentStatus,
   COEStatus,
   DisbursementScheduleStatus,
   DisbursementValueType,
@@ -210,6 +211,9 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
             coeUpdatedAt: enrolmentDate2,
             disbursementScheduleStatusUpdatedOn: dateSent2,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.completed,
+          },
         },
       );
       // Save receipts for both disbursements.
@@ -239,6 +243,7 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.completed,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.fullTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -554,6 +559,9 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
             disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
             coeStatus: COEStatus.required,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.completed,
+          },
         },
       );
       // Save receipts for the first disbursement.
@@ -586,6 +594,7 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.completed,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.fullTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -917,6 +926,9 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
             coeUpdatedAt: enrolmentDate2,
             disbursementScheduleStatusUpdatedOn: dateSent2,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.notRequired,
+          },
         },
       );
       // Save receipts for both disbursements.
@@ -945,6 +957,7 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.notRequired,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.partTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
@@ -1155,6 +1168,9 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
           firstDisbursementInitialValues: {
             disbursementScheduleStatus: DisbursementScheduleStatus.Pending,
           },
+          currentAssessmentInitialValues: {
+            noaApprovalStatus: AssessmentStatus.completed,
+          },
         },
       );
 
@@ -1200,6 +1216,7 @@ describe("AssessmentAESTController(e2e)-getAssessmentAwardDetails", () => {
         .expect({
           applicationNumber: application.applicationNumber,
           applicationStatus: ApplicationStatus.Completed,
+          noaApprovalStatus: AssessmentStatus.completed,
           institutionName: offering.educationProgram.institution.operatingName,
           offeringIntensity: OfferingIntensity.partTime,
           offeringStudyStartDate: getDateOnlyFormat(offering.studyStartDate),
