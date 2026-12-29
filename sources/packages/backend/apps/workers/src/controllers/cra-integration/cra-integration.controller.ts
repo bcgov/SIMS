@@ -101,10 +101,13 @@ export class CRAIntegrationController {
    * Checks if the income verification was completed.
    * @returns true if income verification was completed,
    * otherwise, false.
+   * Max jobs to activate is set to the minimum to avoid
+   * overloading the Camunda when CRA responses are being processed.
+   * @param job Zeebe job containing the income verification ID.
    */
   @ZeebeWorker(Workers.CheckIncomeRequest, {
     fetchVariable: [INCOME_VERIFICATION_ID],
-    maxJobsToActivate: MaxJobsToActivate.High,
+    maxJobsToActivate: MaxJobsToActivate.Minimum,
   })
   async checkIncomeRequest(
     job: Readonly<
