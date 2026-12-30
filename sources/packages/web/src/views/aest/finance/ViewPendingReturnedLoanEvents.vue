@@ -16,6 +16,7 @@
       >
         <toggle-content
           :toggled="!returnedLoanEventsAndCount?.count && !loading"
+          message="No pending returned loan events found."
         >
           <v-data-table-server
             :headers="PendingReturnedLoanEventsHeaders"

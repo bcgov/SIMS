@@ -78,6 +78,7 @@
         </template>
         <toggle-content
           :toggled="!returnedLoanEventsAndCount?.count && !loading"
+          message="No returned loan events found."
         >
           <v-data-table-server
             :headers="ReturnedLoanEventsHeaders"

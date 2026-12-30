@@ -928,8 +928,8 @@ export const ReturnedLoanEventsHeaders = [
 ];
 
 export const ReturnedLoanEventVersionsHeaders = [
-  { title: "Date completed", sortable: true, key: "statusUpdatedDate" },
-  { title: "Completed by", sortable: false, key: "statusUpdatedBy" },
+  { title: "Date edited", sortable: true, key: "statusUpdatedDate" },
+  { title: "Edited by", sortable: false, key: "statusUpdatedBy" },
   { title: "Category", sortable: false, key: "returnReason" },
   { title: "Action", sortable: false, key: "actions" },
 ];

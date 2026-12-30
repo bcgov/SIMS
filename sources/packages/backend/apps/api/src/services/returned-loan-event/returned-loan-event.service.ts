@@ -182,6 +182,7 @@ export class ReturnedLoanEventService {
       )
       .leftJoin("returnedLoanEvent.reviewNote", "reviewNote")
       .where("returnedLoanEvent.id = :id", { id })
+      .orderBy("previousVersion.eventStatusUpdatedOn", "DESC")
       .getOne();
   }
 

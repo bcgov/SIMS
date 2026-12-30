@@ -794,15 +794,14 @@
               ]"
             />
           </body-header-container>
-          <p class="mt-4 mb-0 secondary-color-light" v-if="canShowCompletedBy">
-            Completed on
-            <b>{{ getISODateHourMinuteString(formModel.statusUpdatedDate) }}</b>
-            by
-            <b>{{ formModel.statusUpdatedBy }}</b>
-          </p>
-        </content-group>
-      </v-skeleton-loader></v-form
-    >
+          <returned-loan-event-status-audit
+            v-if="isFormReadOnly"
+            :status="formModel.eventStatus"
+            :status-updated-by="formModel.statusUpdatedBy"
+            :status-updated-date="formModel.statusUpdatedDate"
+          />
+        </content-group> </v-skeleton-loader
+    ></v-form>
     <footer-buttons
       primary-label="Submit"
       @primary-click="submit"
@@ -840,6 +839,7 @@ import { computed, ref, watch } from "vue";
 import { VForm } from "vuetify/components";
 import MonthPicker from "@/components/generic/MonthPicker.vue";
 import StatusChipReturnedLoanEvent from "@/components/generic/StatusChipReturnedLoanEvent.vue";
+import ReturnedLoanEventStatusAudit from "@/components/aest/finance/ReturnedLoanEventStatusAudit.vue";
 import {
   MAX_LOAN_INTEREST_RATE,
   MAX_NUMERIC_MONEY_VALUE,
@@ -871,13 +871,8 @@ const {
   checkNotesLengthRule,
   checkRegexPattern,
 } = useRules();
-const {
-  getYearAndMonth,
-  getISOLastDayOfMonth,
-  isBeforeDateOnly,
-  addDays,
-  getISODateHourMinuteString,
-} = useFormatters();
+const { getYearAndMonth, getISOLastDayOfMonth, isBeforeDateOnly, addDays } =
+  useFormatters();
 const { hasRole } = useAuth();
 const loading = ref(false);
 const isUserAuthorized = hasRole(Role.AESTFinanceEditReturnedLoan);
@@ -903,12 +898,6 @@ const isFormReadOnly = computed(
   () => props.readOnly || props.editableStatus !== formModel.value.eventStatus,
 );
 const isReadOnly = computed(() => !isUserAuthorized || isFormReadOnly.value);
-const canShowCompletedBy = computed(
-  () =>
-    isFormReadOnly.value &&
-    formModel.value.statusUpdatedDate &&
-    formModel.value.statusUpdatedBy,
-);
 const returnReasonLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const genderLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);
 const provinceLookup = ref<SystemLookupEntryAPIOutDTO[]>([]);

@@ -20,7 +20,7 @@
                   name: AESTRoutesConst.EDIT_RETURNED_LOAN_EVENT,
                   params: { returnedLoanEventId },
                 }"
-                >Edit</v-btn
+                >Edit event</v-btn
               >
             </template>
           </check-permission-role>
