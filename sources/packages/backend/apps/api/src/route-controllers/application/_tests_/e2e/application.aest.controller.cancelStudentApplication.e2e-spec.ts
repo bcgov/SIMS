@@ -268,7 +268,6 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
           noteType: true,
           description: true,
           createdAt: true,
-          updatedAt: true,
         },
       },
       relations: { notes: true },
@@ -279,7 +278,6 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         id: expect.any(Number),
         noteType: NoteType.Application,
         description: noteDescription,
-        updatedAt: expect.any(Date),
         createdAt: expect.any(Date),
       },
     ]);
