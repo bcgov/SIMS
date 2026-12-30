@@ -129,8 +129,7 @@ describe("ApplicationStudentsController(e2e)-cancelStudentApplication", () => {
         },
       });
 
-      const cancellationNotification = await db.notification.findOne({
-        select: { id: true },
+      const hasCancellationNotification = await db.notification.exists({
         where: {
           notificationMessage: {
             id: NotificationMessageType.StudentApplicationCancelledByMinistry,
@@ -138,7 +137,7 @@ describe("ApplicationStudentsController(e2e)-cancelStudentApplication", () => {
           user: { id: student.user.id },
         },
       });
-      expect(cancellationNotification).toBeNull();
+      expect(hasCancellationNotification).toBe(false);
     },
   );
 

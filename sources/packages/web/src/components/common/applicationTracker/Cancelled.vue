@@ -11,13 +11,13 @@
         "
       >
         StudentAid BC cancelled your application and all disbursements
-        associated with it on {{ dateOnlyLongString(cancelledDate) }}. If you
-        have any questions regarding the cancellation of your application,
-        please contact StudentAidBC.
+        associated with it on {{ formattedCancelledDate }}. If you have any
+        questions regarding the cancellation of your application, please contact
+        StudentAidBC.
       </template>
       <template v-else>
         Your application was cancelled on
-        {{ dateOnlyLongString(cancelledDate) }}. However you can still view your
+        {{ formattedCancelledDate }}. However you can still view your
         application by clicking on the "Application actions" button. If you did
         not cancel your application, it means that your application has been
         cancelled due to changes in the study period made by your institution.
@@ -32,12 +32,16 @@
 import ApplicationStatusTrackerBanner from "@/components/common/applicationTracker/generic/ApplicationStatusTrackerBanner.vue";
 import { useFormatters } from "@/composables";
 import { ApplicationCancellationReason } from "@/types";
+import { computed } from "vue";
 
-defineProps<{
+const props = defineProps<{
   applicationId: number;
   cancelledDate: Date;
   cancellationReason?: ApplicationCancellationReason;
 }>();
 
 const { dateOnlyLongString } = useFormatters();
+const formattedCancelledDate = computed(() =>
+  dateOnlyLongString(props.cancelledDate),
+);
 </script>

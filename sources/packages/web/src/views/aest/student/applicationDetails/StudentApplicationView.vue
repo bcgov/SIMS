@@ -122,7 +122,19 @@
     <assess-application-change-request-modal
       ref="assessApplicationChangeRequestModal"
     />
-    <cancel-application ref="cancelApplicationModal" ministry />
+    <user-note-confirm-modal
+      ref="cancelApplicationModal"
+      title="Cancel application"
+      notes-label="Note"
+      ok-label="Cancel application now"
+      cancel-label="Cancel"
+    >
+      <template #content>
+        Cancelling an application will stop financial aid disbursement and
+        cannot be reversed.
+        <strong>Are you sure you want to proceed?</strong>
+      </template>
+    </user-note-confirm-modal>
   </full-page-container>
 </template>
 <script lang="ts">
@@ -154,7 +166,9 @@ import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import useEmitterEvents from "@/composables/useEmitterEvents";
 import { INVALID_APPLICATION_EDIT_STATUS } from "@/constants";
 import ApplicationHeaderTitle from "@/components/aest/students/ApplicationHeaderTitle.vue";
-import CancelApplication from "@/components/students/modals/CancelApplication.vue";
+import UserNoteConfirmModal, {
+  UserNoteModal,
+} from "@/components/common/modals/UserNoteConfirmModal.vue";
 
 export default defineComponent({
   components: {
@@ -162,7 +176,7 @@ export default defineComponent({
     AssessApplicationChangeRequestModal,
     CheckPermissionRole,
     ApplicationHeaderTitle,
-    CancelApplication,
+    UserNoteConfirmModal,
   },
   props: {
     studentId: {
@@ -189,7 +203,9 @@ export default defineComponent({
     const assessApplicationChangeRequestModal = ref(
       {} as ModalDialog<ApplicationChangeRequestAPIInDTO>,
     );
-    const cancelApplicationModal = ref({} as ModalDialog<boolean>);
+    const cancelApplicationModal = ref(
+      {} as ModalDialog<UserNoteModal<undefined>>,
+    );
     const snackBar = useSnackBar();
     // Event emitter for application sidebar refresh.
     const { refreshApplicationSidebar } = useEmitterEvents();
@@ -197,9 +213,27 @@ export default defineComponent({
     const isDataReady = ref(false);
 
     const confirmCancelApplication = async () => {
-      if (await cancelApplicationModal.value.showModal(props.applicationId)) {
+      await cancelApplicationModal.value.showModal(
+        undefined,
+        processCancelApplication,
+      );
+    };
+
+    const processCancelApplication = async (
+      result: UserNoteModal<undefined>,
+    ): Promise<boolean> => {
+      try {
+        await ApplicationService.shared.cancelStudentApplication(
+          props.applicationId,
+          { noteDescription: result.note },
+        );
         applicationDetail.value.isEligibleForCancellation = false;
         applicationDetail.value.applicationStatus = ApplicationStatus.Cancelled;
+        snackBar.success("The application is now cancelled.");
+        return true;
+      } catch {
+        snackBar.error("An error happened while cancelling the Application.");
+        return false;
       }
     };
 
