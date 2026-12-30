@@ -10,14 +10,14 @@ export class DropQueueConfigurationsSettings1798137307000 implements MigrationIn
       getSQLFileData("Drop-col-queue-configurations-settings.sql", "Queue"),
     );
     await queryRunner.query(
-      getSQLFileData("Update-ier12-integration-cron.sql", "Queue"),
+      getSQLFileData("Sync-bull-mq-queues-configuration.sql", "Queue"),
     );
   }
 
   /**
-   * The IER12 cron update is intentionally not reverted. The forward migration
-   * only aligns the lower environments with the value already in production,
-   * hence there is no previous value worth restoring.
+   * The BullMQ queues configuration synchronization is intentionally not reverted.
+   * The forward migration only aligns every environment with the values already
+   * in production, hence there is no previous value worth restoring.
    */
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
