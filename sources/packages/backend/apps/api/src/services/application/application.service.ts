@@ -1731,7 +1731,6 @@ export class ApplicationService extends RecordDataModelService<Application> {
           options.noteDescription,
           auditUserId,
           entityManager,
-          now,
         );
       }
 

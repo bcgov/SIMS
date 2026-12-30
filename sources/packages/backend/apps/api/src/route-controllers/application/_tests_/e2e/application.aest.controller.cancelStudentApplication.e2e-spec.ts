@@ -178,8 +178,8 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         id: expect.any(Number),
         noteType: NoteType.Application,
         description: noteDescription,
-        updatedAt: now,
-        createdAt: now,
+        updatedAt: expect.any(Date),
+        createdAt: expect.any(Date),
       },
     ]);
   });
@@ -279,8 +279,8 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         id: expect.any(Number),
         noteType: NoteType.Application,
         description: noteDescription,
-        updatedAt: now,
-        createdAt: now,
+        updatedAt: expect.any(Date),
+        createdAt: expect.any(Date),
       },
     ]);
 
