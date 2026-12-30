@@ -1786,7 +1786,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
       });
     }
-    return !this.repo.exists({
+    const hasIneligibleApplicationState = await this.repo.exists({
       where: [
         {
           id: applicationId,
@@ -1809,6 +1809,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
         },
       ],
     });
+    return !hasIneligibleApplicationState;
   }
 
   /**
