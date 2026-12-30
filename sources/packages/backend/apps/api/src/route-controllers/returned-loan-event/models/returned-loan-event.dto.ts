@@ -30,9 +30,9 @@ import {
 } from "@sims/utilities";
 
 /**
- * Summary of a returned loan event.
+ * Summary of a pending returned loan event.
  */
-export class ReturnedLoanEventSummaryAPIOutDTO {
+export class PendingReturnedLoanSummaryAPIOutDTO {
   id: number;
   dateReceived: string;
   firstName?: string;
@@ -45,7 +45,7 @@ export class ReturnedLoanEventSummaryAPIOutDTO {
 /**
  * Returned loan event search result.
  */
-export class ReturnedLoanEventSearchAPIOutDTO {
+export class ReturnedLoanEventSummaryAPIOutDTO {
   id: number;
   statusUpdatedDate?: Date;
   firstName?: string;

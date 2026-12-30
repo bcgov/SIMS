@@ -295,13 +295,13 @@ export class BatchRestrictionStudentPaginationOptionsAPIInDTO extends Pagination
   result?: BatchRestrictionStudentResult;
 }
 
-export class ReturnedLoanEventPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+export class PendingReturnedLoanPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
   @IsOptional()
   @IsIn(["dateReceived"])
   sortField?: string;
 }
 
-export class ReturnedLoanSearchPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
+export class ReturnedLoanPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
   @IsOptional()
   @IsIn(["statusUpdatedDate"])
   sortField?: string;

@@ -73,7 +73,7 @@ import { useDisplay } from "vuetify";
 import { useFormatters, useSnackBar } from "@/composables";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
-import type { ReturnedLoanEventSummaryAPIOutDTO } from "@/services/http/dto";
+import type { PendingReturnedLoanSummaryAPIOutDTO } from "@/services/http/dto";
 import type {
   DataTableOptions,
   PaginatedResults,
@@ -99,7 +99,7 @@ const { mobile: isMobile } = useDisplay();
 const snackBar = useSnackBar();
 
 const returnedLoanEventsAndCount = ref(
-  {} as PaginatedResults<ReturnedLoanEventSummaryAPIOutDTO>,
+  {} as PaginatedResults<PendingReturnedLoanSummaryAPIOutDTO>,
 );
 
 /**

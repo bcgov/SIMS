@@ -140,11 +140,12 @@ import {
 } from "@/composables";
 import { AESTRoutesConst } from "@/constants/routes/RouteConstants";
 import { ReturnedLoanEventService } from "@/services/ReturnedLoanEventService";
-import type { ReturnedLoanEventSearchAPIOutDTO } from "@/services/http/dto";
+import type { ReturnedLoanEventSummaryAPIOutDTO } from "@/services/http/dto";
 import type {
   DataTableOptions,
   PaginatedResults,
   PaginationOptions,
+  VForm,
 } from "@/types";
 import {
   DataTableSortByOrder,
@@ -157,6 +158,7 @@ import {
 import { ReturnedLoanFormConstants } from "@/constants";
 
 const DEFAULT_SORT_FIELD = "statusUpdatedDate";
+const searchReturnedLoanForm = ref({} as VForm);
 
 const loading = ref(false);
 const searchModel = ref(
@@ -171,7 +173,7 @@ const { mobile: isMobile } = useDisplay();
 const snackBar = useSnackBar();
 
 const returnedLoanEventsAndCount = ref(
-  {} as PaginatedResults<ReturnedLoanEventSearchAPIOutDTO>,
+  {} as PaginatedResults<ReturnedLoanEventSummaryAPIOutDTO>,
 );
 
 /**
@@ -226,6 +228,10 @@ const pageSortEvent = async (event: DataTableOptions) => {
  * Searches the returned loan events, always starting from the first page.
  */
 const searchReturnedLoanEvents = async () => {
+  const validationResult = await searchReturnedLoanForm.value.validate();
+  if (!validationResult.valid) {
+    return;
+  }
   if (tablePage.value !== DEFAULT_DATATABLE_PAGE_NUMBER) {
     // Moving the table back to the first page triggers the page event,
     // which reloads the data with the current search criteria.

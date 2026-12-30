@@ -30,12 +30,12 @@ import { ApiProcessError, ClientTypeBaseRoute } from "../../types";
 import BaseController from "../BaseController";
 import {
   PaginatedResultsAPIOutDTO,
-  ReturnedLoanEventPaginationOptionsAPIInDTO,
-  ReturnedLoanSearchPaginationOptionsAPIInDTO,
+  PendingReturnedLoanPaginationOptionsAPIInDTO,
+  ReturnedLoanPaginationOptionsAPIInDTO,
 } from "../models/pagination.dto";
 import {
+  PendingReturnedLoanSummaryAPIOutDTO,
   ReturnedLoanEventAPIOutDTO,
-  ReturnedLoanEventSearchAPIOutDTO,
   ReturnedLoanEventSummaryAPIOutDTO,
   SaveReturnedLoanVersionAPIInDTO,
 } from "./models/returned-loan-event.dto";
@@ -79,8 +79,8 @@ export class ReturnedLoanEventAESTController extends BaseController {
   @Post("pending")
   @HttpCode(HttpStatus.OK)
   async getPendingReturnedLoanEvents(
-    @Body() paginationOptions: ReturnedLoanEventPaginationOptionsAPIInDTO,
-  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
+    @Body() paginationOptions: PendingReturnedLoanPaginationOptionsAPIInDTO,
+  ): Promise<PaginatedResultsAPIOutDTO<PendingReturnedLoanSummaryAPIOutDTO>> {
     const returnedLoanEvents =
       await this.returnedLoanEventService.getReturnedLoanEvents(
         paginationOptions,
@@ -112,8 +112,8 @@ export class ReturnedLoanEventAESTController extends BaseController {
   @Post("search")
   @HttpCode(HttpStatus.OK)
   async getReturnedLoanEvents(
-    @Body() paginationOptions: ReturnedLoanSearchPaginationOptionsAPIInDTO,
-  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSearchAPIOutDTO>> {
+    @Body() paginationOptions: ReturnedLoanPaginationOptionsAPIInDTO,
+  ): Promise<PaginatedResultsAPIOutDTO<ReturnedLoanEventSummaryAPIOutDTO>> {
     const returnedLoanEvents =
       await this.returnedLoanEventService.getAllReturnedLoanEvents(
         paginationOptions,

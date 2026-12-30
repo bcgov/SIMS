@@ -3,7 +3,7 @@ import { ReturnedLoanEventStatus, ReturnedLoanInterestRateType } from "@/types";
 /**
  * Summary of a returned loan event.
  */
-export interface ReturnedLoanEventSummaryAPIOutDTO {
+export interface PendingReturnedLoanSummaryAPIOutDTO {
   id: number;
   dateReceived: string;
   firstName?: string;
@@ -14,9 +14,9 @@ export interface ReturnedLoanEventSummaryAPIOutDTO {
 }
 
 /**
- * Returned loan event search result.
+ * Returned loan event summary result.
  */
-export class ReturnedLoanEventSearchAPIOutDTO {
+export class ReturnedLoanEventSummaryAPIOutDTO {
   id: number;
   statusUpdatedDate?: Date;
   firstName?: string;

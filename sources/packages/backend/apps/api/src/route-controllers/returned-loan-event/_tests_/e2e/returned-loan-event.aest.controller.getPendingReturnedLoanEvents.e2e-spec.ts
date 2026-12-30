@@ -18,7 +18,7 @@ import {
   SystemLookupCategory,
 } from "@sims/sims-db";
 import { addDays, FieldSortOrder, getISODateOnlyString } from "@sims/utilities";
-import { ReturnedLoanEventSummaryAPIOutDTO } from "../../models/returned-loan-event.dto";
+import { PendingReturnedLoanSummaryAPIOutDTO } from "../../models/returned-loan-event.dto";
 import { SystemLookupConfigurationService } from "@sims/services/system-lookup-configuration";
 import { PaginationOptions } from "../../../../utilities";
 
@@ -276,7 +276,7 @@ function getPayload(
 function getExpectedSummary(
   returnedLoanEvent: ReturnedLoanEvent,
   systemLookupConfigurationService: SystemLookupConfigurationService,
-): ReturnedLoanEventSummaryAPIOutDTO {
+): PendingReturnedLoanSummaryAPIOutDTO {
   return {
     id: returnedLoanEvent.id,
     dateReceived: returnedLoanEvent.fileCreationDate,
