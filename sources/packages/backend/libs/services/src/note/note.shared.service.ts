@@ -18,6 +18,7 @@ export class NoteSharedService {
    * @param noteDescription note description.
    * @param auditUserId user that should be considered the one that is causing the changes.
    * @param entityManager transactional entity manager.
+   * @param auditDate optional date to be used as the note creation and update date instead of the database default.
    * @returns note created for the student.
    */
   async createStudentNote(
@@ -26,6 +27,7 @@ export class NoteSharedService {
     noteDescription: string,
     auditUserId: number,
     entityManager: EntityManager,
+    auditDate?: Date,
   ): Promise<Note> {
     // Create the note to be associated with the student.
     const savedNote = await this.createNote(
@@ -33,6 +35,7 @@ export class NoteSharedService {
       noteDescription,
       auditUserId,
       entityManager,
+      auditDate,
     );
     // Associate the created note with the student.
     await this.createStudentNoteRelation(
@@ -178,6 +181,7 @@ export class NoteSharedService {
    * @param noteDescription note description.
    * @param auditUserId user that should be considered the one that is causing the changes.
    * @param entityManager transactional entity manager.
+   * @param auditDate optional date to be used as the note creation and update date instead of the database default.
    * @returns saved Note.
    */
   private async createNote(
@@ -185,9 +189,15 @@ export class NoteSharedService {
     noteDescription: string,
     auditUserId: number,
     entityManager: EntityManager,
+    auditDate?: Date,
   ): Promise<Note> {
     // Create the note to be associated with the student or the institution user.
-    const newNote = this.buildNote(noteType, noteDescription, auditUserId);
+    const newNote = this.buildNote(
+      noteType,
+      noteDescription,
+      auditUserId,
+      auditDate,
+    );
     return entityManager.getRepository(Note).save(newNote);
   }
 
@@ -196,17 +206,23 @@ export class NoteSharedService {
    * @param noteType note type.
    * @param noteDescription note description.
    * @param auditUserId user that should be considered the one that is causing the changes.
+   * @param auditDate optional date to be used as the note creation and update date instead of the database default.
    * @returns note to be saved.
    */
   private buildNote(
     noteType: NoteType,
     noteDescription: string,
     auditUserId: number,
+    auditDate?: Date,
   ): Note {
     const newNote = new Note();
     newNote.description = noteDescription;
     newNote.noteType = noteType;
     newNote.creator = { id: auditUserId } as User;
+    if (auditDate) {
+      newNote.createdAt = auditDate;
+      newNote.updatedAt = auditDate;
+    }
     return newNote;
   }
 }

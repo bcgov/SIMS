@@ -85,7 +85,7 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getApplicationForC
   });
 
   it.each([COEStatus.completed, COEStatus.declined])(
-    "Should allow viewing a %s COE but not a required COE after cancellation.",
+    "Should allow viewing a %s COE after the application is cancelled.",
     async (coeStatus) => {
       // Arrange
       const application = await saveFakeApplicationDisbursements(
@@ -98,32 +98,57 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getApplicationForC
           secondDisbursementInitialValues: { coeStatus: COEStatus.required },
         },
       );
-      const [actionedSchedule, requiredSchedule] =
+      const [actionedSchedule] =
         application.currentAssessment.disbursementSchedules;
       await db.application.update(application.id, {
         applicationStatus: ApplicationStatus.Cancelled,
       });
-      const token = await getInstitutionToken(
-        InstitutionTokenTypes.CollegeCUser,
-      );
-      const endpoint = `/institutions/location/${collegeCLocation.id}/confirmation-of-enrollment/disbursement-schedule`;
+      const endpoint = `/institutions/location/${collegeCLocation.id}/confirmation-of-enrollment/disbursement-schedule/${actionedSchedule.id}`;
 
       // Act/Assert
       const response = await request(app.getHttpServer())
-        .get(`${endpoint}/${actionedSchedule.id}`)
-        .auth(token, BEARER_AUTH_TYPE)
+        .get(endpoint)
+        .auth(
+          await getInstitutionToken(InstitutionTokenTypes.CollegeCUser),
+          BEARER_AUTH_TYPE,
+        )
         .expect(HttpStatus.OK);
       expect(response.body).toMatchObject({
         applicationId: application.id,
         applicationStatus: ApplicationStatus.Cancelled,
         applicationCOEStatus: coeStatus,
       });
-      await request(app.getHttpServer())
-        .get(`${endpoint}/${requiredSchedule.id}`)
-        .auth(token, BEARER_AUTH_TYPE)
-        .expect(HttpStatus.NOT_FOUND);
     },
   );
+
+  it("Should not allow viewing a required COE after the application is cancelled.", async () => {
+    // Arrange
+    const application = await saveFakeApplicationDisbursements(
+      appDataSource,
+      { institution: collegeC, institutionLocation: collegeCLocation },
+      {
+        applicationStatus: ApplicationStatus.Completed,
+        createSecondDisbursement: true,
+        firstDisbursementInitialValues: { coeStatus: COEStatus.completed },
+        secondDisbursementInitialValues: { coeStatus: COEStatus.required },
+      },
+    );
+    const [, requiredSchedule] =
+      application.currentAssessment.disbursementSchedules;
+    await db.application.update(application.id, {
+      applicationStatus: ApplicationStatus.Cancelled,
+    });
+    const endpoint = `/institutions/location/${collegeCLocation.id}/confirmation-of-enrollment/disbursement-schedule/${requiredSchedule.id}`;
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(endpoint)
+      .auth(
+        await getInstitutionToken(InstitutionTokenTypes.CollegeCUser),
+        BEARER_AUTH_TYPE,
+      )
+      .expect(HttpStatus.NOT_FOUND);
+  });
 
   it("Should get the COE with calculated maxTuitionRemittanceAllowed when the COE exists under the location", async () => {
     // Arrange

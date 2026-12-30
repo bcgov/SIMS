@@ -480,7 +480,7 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getCOESummary", ()
   });
 
   it.each([COEStatus.completed, COEStatus.declined])(
-    "Should retain %s COEs but exclude required COEs when an application is cancelled.",
+    "Should retain %s COEs in the upcoming summary when an application is cancelled.",
     async (coeStatus) => {
       // Arrange
       const location = createFakeInstitutionLocation({ institution: collegeC });
@@ -508,15 +508,15 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getCOESummary", ()
       await applicationRepo.update(application.id, {
         applicationStatus: ApplicationStatus.Cancelled,
       });
-      const token = await getInstitutionToken(
-        InstitutionTokenTypes.CollegeCUser,
-      );
-      const endpoint = `/institutions/location/${location.id}/confirmation-of-enrollment/enrollmentPeriod`;
+      const endpoint = `/institutions/location/${location.id}/confirmation-of-enrollment/enrollmentPeriod/${EnrollmentPeriod.Upcoming}?page=0&pageLimit=10`;
 
       // Act/Assert
       await request(app.getHttpServer())
-        .get(`${endpoint}/${EnrollmentPeriod.Upcoming}?page=0&pageLimit=10`)
-        .auth(token, BEARER_AUTH_TYPE)
+        .get(endpoint)
+        .auth(
+          await getInstitutionToken(InstitutionTokenTypes.CollegeCUser),
+          BEARER_AUTH_TYPE,
+        )
         .expect(HttpStatus.OK)
         .expect(({ body }) => {
           expect(body.count).toBe(1);
@@ -528,13 +528,46 @@ describe("ConfirmationOfEnrollmentInstitutionsController(e2e)-getCOESummary", ()
             }),
           ]);
         });
-      await request(app.getHttpServer())
-        .get(`${endpoint}/${EnrollmentPeriod.Current}?page=0&pageLimit=10`)
-        .auth(token, BEARER_AUTH_TYPE)
-        .expect(HttpStatus.OK)
-        .expect({ count: 0, results: [] });
     },
   );
+
+  it("Should exclude required COEs from the current summary when an application is cancelled.", async () => {
+    // Arrange
+    const location = createFakeInstitutionLocation({ institution: collegeC });
+    await authorizeUserTokenForLocation(
+      appDataSource,
+      InstitutionTokenTypes.CollegeCUser,
+      location,
+    );
+    const application = await saveFakeApplicationDisbursements(
+      appDataSource,
+      {
+        institution: collegeC,
+        institutionLocation: location,
+        student: sharedStudent,
+      },
+      {
+        applicationStatus: ApplicationStatus.Completed,
+        createSecondDisbursement: true,
+        firstDisbursementInitialValues: { coeStatus: COEStatus.completed },
+        secondDisbursementInitialValues: { coeStatus: COEStatus.required },
+      },
+    );
+    await applicationRepo.update(application.id, {
+      applicationStatus: ApplicationStatus.Cancelled,
+    });
+    const endpoint = `/institutions/location/${location.id}/confirmation-of-enrollment/enrollmentPeriod/${EnrollmentPeriod.Current}?page=0&pageLimit=10`;
+
+    // Act/Assert
+    await request(app.getHttpServer())
+      .get(endpoint)
+      .auth(
+        await getInstitutionToken(InstitutionTokenTypes.CollegeCUser),
+        BEARER_AUTH_TYPE,
+      )
+      .expect(HttpStatus.OK)
+      .expect({ count: 0, results: [] });
+  });
 
   it(
     `Should get all the COEs with COE status ${COEStatus.completed} or ${COEStatus.declined} in the upcoming summary` +

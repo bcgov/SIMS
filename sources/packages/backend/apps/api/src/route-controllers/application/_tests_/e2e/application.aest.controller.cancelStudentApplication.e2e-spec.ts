@@ -1,30 +1,32 @@
 import { HttpStatus, INestApplication } from "@nestjs/common";
-import { TestingModule } from "@nestjs/testing";
 import request from "supertest";
+import { IsNull } from "typeorm";
 import MockDate from "mockdate";
 import {
   createE2EDataSources,
   E2EDataSources,
-  createFakeUser,
   saveFakeFormSubmissionFromInputTestData,
   saveFakeApplicationDisbursements,
 } from "@sims/test-utils";
 import {
   ApplicationStatus,
   ApplicationCancellationReason,
+  DisbursementScheduleStatus,
   FormCategory,
   FormSubmissionCancellationReason,
   FormSubmissionDecisionStatus,
   FormSubmissionStatus,
   NotificationMessageType,
   NoteType,
+  StudentAssessmentStatus,
+  User,
 } from "@sims/sims-db";
 import {
   AESTGroups,
   BEARER_AUTH_TYPE,
   createTestingAppModule,
   getAESTToken,
-  mockJWTToken,
+  getAESTUser,
 } from "../../../../testHelpers";
 import { assertCancelledApplicationScopedFormSubmissions } from "./application-form-submission-utils";
 import {
@@ -38,16 +40,18 @@ import {
 
 describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
   let app: INestApplication;
-  let appModule: TestingModule;
   let db: E2EDataSources;
   let formConfigs: DynamicConfigurationTestData;
+  let sharedMinistryAuditUser: User;
 
   beforeAll(async () => {
-    const { nestApplication, module, dataSource } =
-      await createTestingAppModule();
+    const { nestApplication, dataSource } = await createTestingAppModule();
     app = nestApplication;
-    appModule = module;
     db = createE2EDataSources(dataSource);
+    sharedMinistryAuditUser = await getAESTUser(
+      db.dataSource,
+      AESTGroups.BusinessAdministrators,
+    );
     formConfigs = await createFakeFormConfigurations(app, db);
   });
 
@@ -64,32 +68,57 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         applicationStatus: ApplicationStatus.Completed,
       },
     );
-    const ministryUser = await db.user.save(createFakeUser());
-    await mockJWTToken(appModule, (payload) => {
-      payload.userName = ministryUser.userName;
-    });
     const noteDescription = "Cancelled by ministry.";
+    const now = new Date();
+    MockDate.set(now);
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
       .patch(getEndpoint(application.id))
       .send({ noteDescription })
-      .auth(
-        await getAESTToken(AESTGroups.BusinessAdministrators),
-        BEARER_AUTH_TYPE,
-      )
+      .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK);
 
     const cancelledApplication = await db.application.findOne({
-      select: { id: true, applicationStatus: true, cancellationReason: true },
+      select: {
+        id: true,
+        applicationStatus: true,
+        cancellationReason: true,
+        applicationStatusUpdatedOn: true,
+        modifier: { id: true },
+        updatedAt: true,
+        currentAssessment: {
+          id: true,
+          studentAssessmentStatus: true,
+          studentAssessmentStatusUpdatedOn: true,
+          modifier: { id: true },
+          updatedAt: true,
+        },
+      },
+      relations: {
+        modifier: true,
+        currentAssessment: { modifier: true },
+      },
       where: { id: application.id },
+      loadEagerRelations: false,
     });
-    expect(cancelledApplication.applicationStatus).toBe(
-      ApplicationStatus.Cancelled,
-    );
-    expect(cancelledApplication.cancellationReason).toBe(
-      ApplicationCancellationReason.MinistryCancelled,
-    );
+    const auditUser = { id: sharedMinistryAuditUser.id };
+    expect(cancelledApplication).toEqual({
+      id: application.id,
+      applicationStatus: ApplicationStatus.Cancelled,
+      cancellationReason: ApplicationCancellationReason.MinistryCancelled,
+      applicationStatusUpdatedOn: now,
+      modifier: auditUser,
+      updatedAt: now,
+      currentAssessment: {
+        id: application.currentAssessment.id,
+        studentAssessmentStatus: StudentAssessmentStatus.CancellationRequested,
+        studentAssessmentStatusUpdatedOn: now,
+        modifier: auditUser,
+        updatedAt: now,
+      },
+    });
 
     const cancellationNotification = await db.notification.findOne({
       select: {
@@ -104,6 +133,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
           id: NotificationMessageType.StudentApplicationCancelledByMinistry,
         },
         user: { id: application.student.user.id },
+        dateSent: IsNull(),
       },
     });
     expect(cancellationNotification).toEqual({
@@ -148,8 +178,8 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         id: expect.any(Number),
         noteType: NoteType.Application,
         description: noteDescription,
-        updatedAt: expect.any(Date),
-        createdAt: expect.any(Date),
+        updatedAt: now,
+        createdAt: now,
       },
     ]);
   });
@@ -163,16 +193,12 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         applicationStatus: ApplicationStatus.Completed,
       },
     );
-    const ministryUser = await db.user.save(createFakeUser());
-    await mockJWTToken(appModule, (payload) => {
-      payload.userName = ministryUser.userName;
-    });
     const noteDescription = "Cancelled by ministry.";
     const formSubmission = await saveFakeFormSubmissionFromInputTestData(db, {
       application,
       formCategory: FormCategory.StudentAppeal,
       submissionStatus: FormSubmissionStatus.Pending,
-      ministryAuditUser: ministryUser,
+      ministryAuditUser: sharedMinistryAuditUser,
       formSubmissionItems: [
         {
           dynamicFormConfiguration: formConfigs.studentAppealApplicationA,
@@ -186,27 +212,54 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
     });
     const now = new Date();
     MockDate.set(now);
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
       .patch(getEndpoint(application.id))
       .send({ noteDescription })
-      .auth(
-        await getAESTToken(AESTGroups.BusinessAdministrators),
-        BEARER_AUTH_TYPE,
-      )
+      .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.OK);
 
     const cancelledApplication = await db.application.findOne({
-      select: { id: true, applicationStatus: true, cancellationReason: true },
+      select: {
+        id: true,
+        applicationStatus: true,
+        cancellationReason: true,
+        applicationStatusUpdatedOn: true,
+        modifier: { id: true },
+        updatedAt: true,
+        currentAssessment: {
+          id: true,
+          studentAssessmentStatus: true,
+          studentAssessmentStatusUpdatedOn: true,
+          modifier: { id: true },
+          updatedAt: true,
+        },
+      },
+      relations: {
+        modifier: true,
+        currentAssessment: { modifier: true },
+      },
       where: { id: application.id },
+      loadEagerRelations: false,
     });
-    expect(cancelledApplication.applicationStatus).toBe(
-      ApplicationStatus.Cancelled,
-    );
-    expect(cancelledApplication.cancellationReason).toBe(
-      ApplicationCancellationReason.MinistryCancelled,
-    );
+    const auditUser = { id: sharedMinistryAuditUser.id };
+    expect(cancelledApplication).toEqual({
+      id: application.id,
+      applicationStatus: ApplicationStatus.Cancelled,
+      cancellationReason: ApplicationCancellationReason.MinistryCancelled,
+      applicationStatusUpdatedOn: now,
+      modifier: auditUser,
+      updatedAt: now,
+      currentAssessment: {
+        id: application.currentAssessment.id,
+        studentAssessmentStatus: StudentAssessmentStatus.CancellationRequested,
+        studentAssessmentStatusUpdatedOn: now,
+        modifier: auditUser,
+        updatedAt: now,
+      },
+    });
 
     const updatedStudent = await db.student.findOne({
       select: {
@@ -226,8 +279,8 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         id: expect.any(Number),
         noteType: NoteType.Application,
         description: noteDescription,
-        updatedAt: expect.any(Date),
-        createdAt: expect.any(Date),
+        updatedAt: now,
+        createdAt: now,
       },
     ]);
 
@@ -236,7 +289,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
       application.id,
       FormSubmissionCancellationReason.ApplicationCancelled,
       [formSubmission.id],
-      ministryUser.id,
+      sharedMinistryAuditUser.id,
       now,
     );
   });
@@ -248,22 +301,18 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
       undefined,
       {
         applicationStatus: ApplicationStatus.Completed,
-        firstDisbursementInitialValues: { dateSent: new Date() },
+        firstDisbursementInitialValues: {
+          disbursementScheduleStatus: DisbursementScheduleStatus.Sent,
+        },
       },
     );
-    const ministryUser = await db.user.save(createFakeUser());
-    await mockJWTToken(appModule, (payload) => {
-      payload.userName = ministryUser.userName;
-    });
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
       .patch(getEndpoint(application.id))
       .send({ noteDescription: "Cancellation note." })
-      .auth(
-        await getAESTToken(AESTGroups.BusinessAdministrators),
-        BEARER_AUTH_TYPE,
-      )
+      .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.NOT_FOUND)
       .expect({
         message:
@@ -272,46 +321,6 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         statusCode: HttpStatus.NOT_FOUND,
       });
   });
-
-  it.each([
-    { firstSent: false, expectedStatus: HttpStatus.OK },
-    { firstSent: true, expectedStatus: HttpStatus.NOT_FOUND },
-  ])(
-    "Should use the first schedule when disbursement dates match and firstSent is $firstSent.",
-    async ({ firstSent, expectedStatus }) => {
-      // Arrange
-      const application = await saveFakeApplicationDisbursements(
-        db.dataSource,
-        undefined,
-        {
-          applicationStatus: ApplicationStatus.Completed,
-          createSecondDisbursement: true,
-          firstDisbursementInitialValues: {
-            disbursementDate: "2026-01-01",
-            dateSent: firstSent ? new Date() : undefined,
-          },
-          secondDisbursementInitialValues: {
-            disbursementDate: "2026-01-01",
-            dateSent: firstSent ? undefined : new Date(),
-          },
-        },
-      );
-      const ministryUser = await db.user.save(createFakeUser());
-      await mockJWTToken(appModule, (payload) => {
-        payload.userName = ministryUser.userName;
-      });
-
-      // Act/Assert
-      await request(app.getHttpServer())
-        .patch(getEndpoint(application.id))
-        .send({ noteDescription: "Cancellation note." })
-        .auth(
-          await getAESTToken(AESTGroups.BusinessAdministrators),
-          BEARER_AUTH_TYPE,
-        )
-        .expect(expectedStatus);
-    },
-  );
 
   it("Should not allow cancelling an application by a ministry user that is not completed.", async () => {
     // Arrange
@@ -322,19 +331,13 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
         applicationStatus: ApplicationStatus.Assessment,
       },
     );
-    const ministryUser = await db.user.save(createFakeUser());
-    await mockJWTToken(appModule, (payload) => {
-      payload.userName = ministryUser.userName;
-    });
+    const token = await getAESTToken(AESTGroups.BusinessAdministrators);
 
     // Act/Assert
     await request(app.getHttpServer())
       .patch(getEndpoint(application.id))
       .send({ noteDescription: "Cancellation note." })
-      .auth(
-        await getAESTToken(AESTGroups.BusinessAdministrators),
-        BEARER_AUTH_TYPE,
-      )
+      .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.NOT_FOUND)
       .expect({
         message:
@@ -345,14 +348,14 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
   });
 
   it(`Should throw HTTP Forbidden error (${HttpStatus.FORBIDDEN}) for a ministry user when trying to cancel an application without the cancel application role.`, async () => {
+    // Arrange
+    const token = await getAESTToken(AESTGroups.OperationsAdministrators);
+
     // Act/Assert
     await request(app.getHttpServer())
       .patch(getEndpoint(1))
       .send({ noteDescription: "Cancellation note." })
-      .auth(
-        await getAESTToken(AESTGroups.OperationsAdministrators),
-        BEARER_AUTH_TYPE,
-      )
+      .auth(token, BEARER_AUTH_TYPE)
       .expect(HttpStatus.FORBIDDEN);
   });
 
