@@ -1,4 +1,5 @@
 import { HttpStatus, INestApplication } from "@nestjs/common";
+import { TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { IsNull } from "typeorm";
 import MockDate from "mockdate";
@@ -27,7 +28,9 @@ import {
   createTestingAppModule,
   getAESTToken,
   getAESTUser,
+  mockJWTToken,
 } from "../../../../testHelpers";
+import { AuthorizedParties, Role } from "../../../../auth";
 import { assertCancelledApplicationScopedFormSubmissions } from "./application-form-submission-utils";
 import {
   DynamicConfigurationTestData,
@@ -40,13 +43,16 @@ import {
 
 describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
   let app: INestApplication;
+  let appModule: TestingModule;
   let db: E2EDataSources;
   let formConfigs: DynamicConfigurationTestData;
   let sharedMinistryAuditUser: User;
 
   beforeAll(async () => {
-    const { nestApplication, dataSource } = await createTestingAppModule();
+    const { nestApplication, module, dataSource } =
+      await createTestingAppModule();
     app = nestApplication;
+    appModule = module;
     db = createE2EDataSources(dataSource);
     sharedMinistryAuditUser = await getAESTUser(
       db.dataSource,
@@ -54,6 +60,14 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
     );
     formConfigs = await createFakeFormConfigurations(app, db);
   });
+
+  const authorizeStudentApplicationCancellation = async () => {
+    await mockJWTToken(appModule, (payload) => {
+      payload.resource_access[AuthorizedParties.aest]?.roles.push(
+        Role.StudentCancelApplication,
+      );
+    });
+  };
 
   afterEach(() => {
     MockDate.reset();
@@ -72,6 +86,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
     const now = new Date();
     MockDate.set(now);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    await authorizeStudentApplicationCancellation();
 
     // Act/Assert
     await request(app.getHttpServer())
@@ -213,6 +228,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
     const now = new Date();
     MockDate.set(now);
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    await authorizeStudentApplicationCancellation();
 
     // Act/Assert
     await request(app.getHttpServer())
@@ -305,6 +321,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
       },
     );
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    await authorizeStudentApplicationCancellation();
 
     // Act/Assert
     await request(app.getHttpServer())
@@ -330,6 +347,7 @@ describe("ApplicationAESTController(e2e)-cancelStudentApplication", () => {
       },
     );
     const token = await getAESTToken(AESTGroups.BusinessAdministrators);
+    await authorizeStudentApplicationCancellation();
 
     // Act/Assert
     await request(app.getHttpServer())

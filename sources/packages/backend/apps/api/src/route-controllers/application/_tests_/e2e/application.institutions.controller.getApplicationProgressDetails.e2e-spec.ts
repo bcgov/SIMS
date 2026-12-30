@@ -90,6 +90,7 @@ describe("ApplicationInstitutionsController(e2e)-getApplicationProgressDetails",
             applicationStatus: ApplicationStatus.InProgress,
             applicationStatusUpdatedOn:
               savedApplication.applicationStatusUpdatedOn.toISOString(),
+            cancellationReason: null,
             pirStatus: ProgramInfoStatus.notRequired,
             assessmentTriggerType: AssessmentTriggerType.OriginalAssessment,
             hasBlockFundingFeedbackError: false,

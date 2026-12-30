@@ -1703,10 +1703,7 @@ export class ApplicationService extends RecordDataModelService<Application> {
       }
       await applicationRepo.save(application);
 
-      if (
-        application.cancellationReason ===
-        ApplicationCancellationReason.MinistryCancelled
-      ) {
+      if (options?.cancelCompletedApplication) {
         const student = application.student;
         const cancellationNotification: StudentApplicationCancelledByMinistryNotification =
           {
