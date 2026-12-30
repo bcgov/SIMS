@@ -145,13 +145,11 @@ export class AssessmentController {
    * data will be sent to the workflow.
    * The filter is executed based on a key/value pair containing the jsonpath expression
    * received through the job custom headers.
-   * Loads a large amount of data (e.g. application dynamic data) in a single query,
-   * hence the medium amount of jobs activated.
    * @returns filtered consolidated information.
    */
   @ZeebeWorker(Workers.LoadAssessmentConsolidatedData, {
     fetchVariable: [ASSESSMENT_ID],
-    maxJobsToActivate: MaxJobsToActivate.Medium,
+    maxJobsToActivate: MaxJobsToActivate.Normal,
   })
   async loadAssessmentConsolidatedData(
     job: Readonly<
