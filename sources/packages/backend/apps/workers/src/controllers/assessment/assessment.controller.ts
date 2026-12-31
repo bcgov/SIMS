@@ -252,7 +252,7 @@ export class AssessmentController {
    */
   @ZeebeWorker(Workers.WorkflowWrapUp, {
     fetchVariable: [ASSESSMENT_ID, WORKFLOW_DATA, ELIGIBLE_APPLICATION_APPEALS],
-    maxJobsToActivate: MaxJobsToActivate.Low,
+    maxJobsToActivate: MaxJobsToActivate.Medium,
   })
   async workflowWrapUp(
     job: Readonly<
