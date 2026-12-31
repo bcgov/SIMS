@@ -43,10 +43,12 @@ export class DisbursementController {
 
   /**
    * Saves the disbursements schedules (1 or 2) and its values for grants and loans.
+   * Executes multiple DB interactions in a single transaction while holding
+   * the assessment lock, hence the low amount of jobs activated.
    */
   @ZeebeWorker(Workers.SaveDisbursementSchedules, {
     fetchVariable: [ASSESSMENT_ID, DISBURSEMENT_SCHEDULES],
-    maxJobsToActivate: MaxJobsToActivate.Medium,
+    maxJobsToActivate: MaxJobsToActivate.Low,
   })
   async saveDisbursementSchedules(
     job: Readonly<

@@ -1,8 +1,22 @@
-import { RegisterQueueOptions } from "@nestjs/bullmq";
-
-export interface QueueModel extends Omit<RegisterQueueOptions, "connection"> {
+/**
+ * Queue details used to register the queues on the dashboard
+ * and to expose them for metrics.
+ */
+export interface QueueModel {
+  /**
+   * Queue name.
+   */
   name: string;
-  dashboardReadonly?: boolean;
+  /**
+   * Indicates if the queue must be exposed as read-only in the dashboard.
+   */
+  dashboardReadonly: boolean;
+  /**
+   * Indicates if the queue is active.
+   */
   isActive: boolean;
-  isScheduler?: boolean;
+  /**
+   * Indicates if the queue is a scheduler.
+   */
+  isScheduler: boolean;
 }
