@@ -105,6 +105,7 @@ export class CRAIntegrationController {
    * overloading the Camunda when CRA responses are being processed.
    * @param job Zeebe job containing the income verification ID.
    */
+  // TODO: Revisit the maxJobsToActivate setting when we have a different approach for handling CRA responses.
   @ZeebeWorker(Workers.CheckIncomeRequest, {
     fetchVariable: [INCOME_VERIFICATION_ID],
     maxJobsToActivate: MaxJobsToActivate.Minimum,
