@@ -545,8 +545,8 @@ export class ApplicationStudentsController extends BaseController {
     try {
       await this.applicationService.cancelStudentApplication(
         applicationId,
-        userToken.studentId,
         userToken.userId,
+        { studentId: userToken.studentId },
       );
     } catch (error: unknown) {
       if (

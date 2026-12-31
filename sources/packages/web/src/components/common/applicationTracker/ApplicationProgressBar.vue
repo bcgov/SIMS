@@ -72,6 +72,7 @@
     <cancelled
       :application-id="applicationId"
       :cancelled-date="applicationProgressDetails.applicationStatusUpdatedOn"
+      :cancellation-reason="applicationProgressDetails.cancellationReason"
     />
   </v-card>
 </template>

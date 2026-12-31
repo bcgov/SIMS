@@ -32,7 +32,9 @@ export default defineComponent({
         },
       });
     };
-    return { goToApplication };
+    return {
+      goToApplication,
+    };
   },
 });
 </script>

@@ -9,6 +9,7 @@ import { DataSource, Brackets } from "typeorm";
 import {
   RecordDataModelService,
   ApplicationStatus,
+  COEStatus,
   DisbursementSchedule,
   getUserFullNameLikeSearch,
   OfferingIntensity,
@@ -164,9 +165,22 @@ export class DisbursementScheduleService extends RecordDataModelService<Disburse
       .innerJoin("offering.educationProgram", "program")
       .leftJoin("disbursement.coeDeniedReason", "coeDeniedReason")
       .where("location.id = :locationId", { locationId })
-      .andWhere("application.applicationStatus IN (:...status)", {
-        status: [ApplicationStatus.Enrolment, ApplicationStatus.Completed],
-      })
+      .andWhere(
+        new Brackets((qb) => {
+          qb.where("application.applicationStatus = ANY(:statuses)", {
+            statuses: [
+              ApplicationStatus.Enrolment,
+              ApplicationStatus.Completed,
+            ],
+          }).orWhere(
+            "application.applicationStatus = :cancelledStatus AND disbursement.coeStatus = ANY(:actionedCOEStatuses)",
+            {
+              cancelledStatus: ApplicationStatus.Cancelled,
+              actionedCOEStatuses: [COEStatus.completed, COEStatus.declined],
+            },
+          );
+        }),
+      )
       .andWhere("disbursement.id = :disbursementScheduleId", {
         disbursementScheduleId,
       })

@@ -152,6 +152,7 @@ describe("ApplicationStudentsController(e2e)-getApplicationProgressDetails", () 
         applicationStatus: application.applicationStatus,
         applicationStatusUpdatedOn:
           application.applicationStatusUpdatedOn.toISOString(),
+        cancellationReason: null,
         pirStatus: application.pirStatus,
         firstCOEStatus: firstDisbursement.coeStatus,
         secondCOEStatus: secondDisbursement.coeStatus,
@@ -197,6 +198,7 @@ describe("ApplicationStudentsController(e2e)-getApplicationProgressDetails", () 
         applicationStatus: application.applicationStatus,
         applicationStatusUpdatedOn:
           application.applicationStatusUpdatedOn.toISOString(),
+        cancellationReason: null,
         pirStatus: application.pirStatus,
         firstCOEStatus: firstDisbursement.coeStatus,
         secondCOEStatus: secondDisbursement.coeStatus,
@@ -253,6 +255,7 @@ describe("ApplicationStudentsController(e2e)-getApplicationProgressDetails", () 
           applicationStatus: application.applicationStatus,
           applicationStatusUpdatedOn:
             application.applicationStatusUpdatedOn.toISOString(),
+          cancellationReason: null,
           pirStatus: application.pirStatus,
           firstCOEStatus: COEStatus.completed,
           assessmentTriggerType: application.currentAssessment.triggerType,
@@ -309,6 +312,7 @@ describe("ApplicationStudentsController(e2e)-getApplicationProgressDetails", () 
           applicationStatus: application.applicationStatus,
           applicationStatusUpdatedOn:
             application.applicationStatusUpdatedOn.toISOString(),
+          cancellationReason: null,
           pirStatus: application.pirStatus,
           firstCOEStatus: COEStatus.completed,
           assessmentTriggerType: application.currentAssessment.triggerType,
@@ -368,6 +372,7 @@ describe("ApplicationStudentsController(e2e)-getApplicationProgressDetails", () 
           applicationStatus: application.applicationStatus,
           applicationStatusUpdatedOn:
             application.applicationStatusUpdatedOn.toISOString(),
+          cancellationReason: null,
           pirStatus: application.pirStatus,
           firstCOEStatus: COEStatus.completed,
           assessmentTriggerType: application.currentAssessment.triggerType,

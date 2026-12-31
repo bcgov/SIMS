@@ -184,7 +184,7 @@ export class ConfirmationOfEnrollmentService {
     calculationType: MaxTuitionRemittanceTypes,
     previousTuitionRemittance: number,
   ): number {
-    let totalAwards = 0;
+    let totalAwards: number;
     const tuitionAwards = awards.filter((award) =>
       TUITION_REMITTANCE_AWARD_TYPES.includes(award.valueType),
     );
@@ -856,9 +856,25 @@ export class ConfirmationOfEnrollmentService {
       .innerJoin("student.sinValidation", "sinValidation")
       .innerJoin("student.user", "user")
       .where("studentAssessment.id = application.currentAssessment.id")
-      .andWhere("application.applicationStatus IN (:...status)", {
-        status: [ApplicationStatus.Enrolment, ApplicationStatus.Completed],
-      })
+      .andWhere(
+        new Brackets((qb) => {
+          qb.where("application.applicationStatus = ANY(:statuses)", {
+            statuses: [
+              ApplicationStatus.Enrolment,
+              ApplicationStatus.Completed,
+            ],
+          });
+          if (enrolmentPeriod === EnrollmentPeriod.Upcoming) {
+            qb.orWhere(
+              "application.applicationStatus = :cancelledStatus AND disbursementSchedule.coeStatus = ANY(:actionedCOEStatuses)",
+              {
+                cancelledStatus: ApplicationStatus.Cancelled,
+                actionedCOEStatuses: [COEStatus.completed, COEStatus.declined],
+              },
+            );
+          }
+        }),
+      )
       .andWhere("disbursementSchedule.hasEstimatedAwards = true");
     // Get only COE(s) that are eligible to be confirmed by institution.
     if (enrolmentPeriod === EnrollmentPeriod.Current) {

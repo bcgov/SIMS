@@ -103,7 +103,9 @@ export class StudentInstitutionsController extends BaseController {
     return this.studentControllerService.getStudentApplicationSummary(
       studentId,
       paginationOptions,
-      userToken.authorizations.institutionId,
+      {
+        institutionId: userToken.authorizations.institutionId,
+      },
     );
   }
 

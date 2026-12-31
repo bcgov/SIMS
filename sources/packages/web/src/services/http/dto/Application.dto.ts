@@ -1,6 +1,7 @@
 import {
   ApplicationExceptionStatus,
   ApplicationStatus,
+  ApplicationCancellationReason,
   ProgramInfoStatus,
   SuccessWaitingStatus,
   COEStatus,
@@ -64,6 +65,13 @@ export interface SaveApplicationAPIInDTO {
   programYearId: number;
   data: unknown;
   associatedFiles: string[];
+}
+
+/**
+ * Ministry reason for cancelling a student application.
+ */
+export interface CancelStudentApplicationAPIInDTO {
+  noteDescription: string;
 }
 
 export interface ApplicationWithProgramYearAPIOutDTO {
@@ -148,6 +156,7 @@ export interface ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPI
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
+  isEligibleForCancellation?: boolean;
 }
 
 /**
@@ -166,6 +175,7 @@ export interface ApplicationSummaryDTO {
 export interface ApplicationProgressDetailsAPIOutDTO {
   applicationStatus: ApplicationStatus;
   applicationStatusUpdatedOn: Date;
+  cancellationReason?: ApplicationCancellationReason;
   pirStatus?: ProgramInfoStatus;
   firstCOEStatus?: COEStatus;
   secondCOEStatus?: COEStatus;

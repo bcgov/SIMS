@@ -42,37 +42,69 @@
               >
             </template>
           </check-permission-role>
-          <check-permission-role
-            v-if="showActionsMenu"
-            :role="Role.StudentReportAChange"
-          >
-            <template #="{ notAllowed }">
-              <v-menu>
-                <template #activator="{ props: menuProps }">
-                  <v-btn
-                    class="ml-2"
-                    color="primary"
-                    v-bind="menuProps"
+          <v-menu v-if="showReportAChange || showCancelApplication">
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                class="ml-2"
+                color="primary"
+                prepend-icon="fa:fa fa-chevron-circle-down"
+                append-icon="mdi-menu-down"
+                >Application actions</v-btn
+              >
+            </template>
+            <v-list
+              class="action-list"
+              active-class="active-list-item"
+              density="compact"
+              bg-color="default"
+              color="primary"
+            >
+              <check-permission-role
+                v-if="showReportAChange"
+                :role="Role.StudentReportAChange"
+              >
+                <template #="{ notAllowed }">
+                  <v-list-item
+                    class="my-2"
                     :disabled="notAllowed"
-                    prepend-icon="fa:fa fa-chevron-circle-down"
-                    >Actions</v-btn
+                    @click="goToReportAChange"
                   >
-                </template>
-                <v-list
-                  active-class="active-list-item"
-                  density="compact"
-                  bg-color="default"
-                  color="primary"
-                >
-                  <v-list-item @click="goToReportAChange">
+                    <template #prepend>
+                      <v-icon icon="fa:fas fa-hand-paper" />
+                    </template>
                     <v-list-item-title>
                       <span class="label-bold">Report a change</span>
                     </v-list-item-title>
                   </v-list-item>
-                </v-list>
-              </v-menu>
-            </template>
-          </check-permission-role>
+                </template>
+              </check-permission-role>
+              <v-divider-inset-opaque
+                v-if="showReportAChange && showCancelApplication"
+              />
+              <check-permission-role
+                v-if="showCancelApplication"
+                :role="Role.StudentCancelApplication"
+              >
+                <template #="{ notAllowed }">
+                  <v-list-item
+                    class="my-2"
+                    :disabled="notAllowed"
+                    @click="confirmCancelApplication"
+                  >
+                    <template #prepend>
+                      <v-icon icon="fa:fa fa-trash" color="error" />
+                    </template>
+                    <v-list-item-title>
+                      <span class="label-bold error-color">
+                        Cancel application
+                      </span>
+                    </v-list-item-title>
+                  </v-list-item>
+                </template>
+              </check-permission-role>
+            </v-list>
+          </v-menu>
         </template>
       </header-navigator>
       <application-header-title :application-id="applicationId" />
@@ -90,6 +122,19 @@
     <assess-application-change-request-modal
       ref="assessApplicationChangeRequestModal"
     />
+    <user-note-confirm-modal
+      ref="cancelApplicationModal"
+      title="Cancel application"
+      notes-label="Note"
+      ok-label="Cancel application now"
+      cancel-label="Cancel"
+    >
+      <template #content>
+        Cancelling an application will stop financial aid disbursement and
+        cannot be reversed.
+        <strong>Are you sure you want to proceed?</strong>
+      </template>
+    </user-note-confirm-modal>
   </full-page-container>
 </template>
 <script lang="ts">
@@ -121,6 +166,9 @@ import CheckPermissionRole from "@/components/generic/CheckPermissionRole.vue";
 import useEmitterEvents from "@/composables/useEmitterEvents";
 import { INVALID_APPLICATION_EDIT_STATUS } from "@/constants";
 import ApplicationHeaderTitle from "@/components/aest/students/ApplicationHeaderTitle.vue";
+import UserNoteConfirmModal, {
+  UserNoteModal,
+} from "@/components/common/modals/UserNoteConfirmModal.vue";
 
 export default defineComponent({
   components: {
@@ -128,6 +176,7 @@ export default defineComponent({
     AssessApplicationChangeRequestModal,
     CheckPermissionRole,
     ApplicationHeaderTitle,
+    UserNoteConfirmModal,
   },
   props: {
     studentId: {
@@ -154,23 +203,57 @@ export default defineComponent({
     const assessApplicationChangeRequestModal = ref(
       {} as ModalDialog<ApplicationChangeRequestAPIInDTO>,
     );
+    const cancelApplicationModal = ref(
+      {} as ModalDialog<UserNoteModal<undefined>>,
+    );
     const snackBar = useSnackBar();
     // Event emitter for application sidebar refresh.
     const { refreshApplicationSidebar } = useEmitterEvents();
     const showApplicationChangeAssessButtons = ref(true);
     const isDataReady = ref(false);
 
+    const confirmCancelApplication = async () => {
+      await cancelApplicationModal.value.showModal(
+        undefined,
+        processCancelApplication,
+      );
+    };
+
+    const processCancelApplication = async (
+      result: UserNoteModal<undefined>,
+    ): Promise<boolean> => {
+      try {
+        await ApplicationService.shared.cancelStudentApplication(
+          props.applicationId,
+          { noteDescription: result.note },
+        );
+        applicationDetail.value.isEligibleForCancellation = false;
+        applicationDetail.value.applicationStatus = ApplicationStatus.Cancelled;
+        snackBar.success("The application is now cancelled.");
+        return true;
+      } catch {
+        snackBar.error("An error happened while cancelling the Application.");
+        return false;
+      }
+    };
+
     /**
      * Allow the Ministry to report a change (scholastic standing) only when
      * the enrolment was already confirmed and the application is not archived.
-     * The actions menu is not displayed while viewing a past application version.
+     * The action is not displayed while viewing a past application version.
      */
-    const showActionsMenu = computed(
+    const showReportAChange = computed(
       () =>
         !props.versionApplicationId &&
         applicationDetail.value.applicationStatus ===
           ApplicationStatus.Completed &&
         !applicationDetail.value.isArchived,
+    );
+
+    const showCancelApplication = computed(
+      () =>
+        !props.versionApplicationId &&
+        applicationDetail.value.isEligibleForCancellation,
     );
 
     /**
@@ -399,9 +482,12 @@ export default defineComponent({
       assessApplicationChangeRequest,
       assessApplicationChangeRequestModal,
       showApplicationChangeAssessButtons,
-      showActionsMenu,
+      showReportAChange,
+      showCancelApplication,
       goToReportAChange,
       isDataReady,
+      cancelApplicationModal,
+      confirmCancelApplication,
     };
   },
 });

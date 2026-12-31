@@ -79,6 +79,7 @@ describe("ApplicationAESTController(e2e)-getApplicationProgressDetails", () => {
           applicationStatus: ApplicationStatus.Completed,
           applicationStatusUpdatedOn:
             application.applicationStatusUpdatedOn.toISOString(),
+          cancellationReason: null,
           pirStatus: ProgramInfoStatus.notRequired,
           firstCOEStatus: COEStatus.completed,
           assessmentTriggerType: AssessmentTriggerType.OriginalAssessment,

@@ -26,6 +26,7 @@ import { FormSubmissionCancellationService } from "../form-submission/form-submi
 import {
   APPLICATION_NOT_FOUND,
   INVALID_APPLICATION_EDIT_STATUS,
+  INVALID_APPLICATION_STATUS,
 } from "@sims/services/constants";
 import { CustomNamedError, FieldSortOrder } from "@sims/utilities";
 import { PaginatedResults, PaginationOptions } from "../../utilities";
@@ -82,6 +83,23 @@ export class ApplicationChangeRequestService {
           APPLICATION_NOT_FOUND,
         );
       }
+      // Previously completed application that will be replaced by the newly approved application change request.
+      const completedApplication =
+        changeRequestApplication.precedingApplication;
+      // Ensure the application is in a valid state for change request assessment.
+      // If application is in cancelled status, it cannot be assessed for change request.
+      /**
+       * TODO: With the introduction of the new functionality wherein a ministry user can cancel a completed application,
+       * additional checks might be required to ensure that cancelled completed applications are handled correctly during change request assessment.
+       */
+      if (
+        completedApplication.applicationStatus !== ApplicationStatus.Completed
+      ) {
+        throw new CustomNamedError(
+          `Active application ${applicationId} is not in completed status and cannot be assessed for change request.`,
+          INVALID_APPLICATION_STATUS,
+        );
+      }
       if (
         changeRequestApplication.applicationEditStatus !==
         ApplicationEditStatus.ChangePendingApproval
@@ -119,9 +137,6 @@ export class ApplicationChangeRequestService {
         ]);
         return;
       }
-      // Previously completed application that will be replaced by the newly approved application change request.
-      const completedApplication =
-        changeRequestApplication.precedingApplication;
       // Once the previous application version is replaced, no decision can be applied to its
       // pending form submissions (e.g. appeals), hence they must be cancelled.
       await this.formSubmissionCancellationService.cancelApplicationScopedFormSubmissions(

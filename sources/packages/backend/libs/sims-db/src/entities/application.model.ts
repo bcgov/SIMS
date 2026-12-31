@@ -27,6 +27,7 @@ import { ColumnNames, TableNames } from "../constant";
 import { ApplicationStudentFile } from "./application-student-file.model";
 import { ProgramInfoStatus } from "./program-info-status.type";
 import { ApplicationStatus } from "./application-status.type";
+import { ApplicationCancellationReason } from "./application-cancellation-reason.type";
 import { RecordDataModel } from "./record.model";
 import { Student } from "./student.model";
 import { ProgramYear } from "./program-year.model";
@@ -163,6 +164,17 @@ export class Application extends RecordDataModel {
     enumName: "ApplicationStatus",
   })
   applicationStatus: ApplicationStatus;
+  /**
+   * Reason the application was cancelled.
+   */
+  @Column({
+    name: "cancellation_reason",
+    type: "enum",
+    enum: ApplicationCancellationReason,
+    enumName: "application_cancellation_reasons",
+    nullable: true,
+  })
+  cancellationReason?: ApplicationCancellationReason;
   /**
    * Date and time that the status was updated.
    */

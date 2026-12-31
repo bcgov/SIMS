@@ -45,7 +45,7 @@ export enum ApplicationStatus {
    */
   Completed = "Completed",
   /**
-   * The application has been cancelled by the student.
+   * The application has been cancelled.
    */
   Cancelled = "Cancelled",
   /**
@@ -54,6 +54,24 @@ export enum ApplicationStatus {
    * when a change request is made by the student (after COE approval) and is approved by the Ministry.
    */
   Edited = "Edited",
+}
+
+/**
+ * Reasons an application was cancelled.
+ */
+export enum ApplicationCancellationReason {
+  /**
+   * The student cancelled the application.
+   */
+  StudentCancelled = "Student cancelled",
+  /**
+   * The ministry cancelled the application.
+   */
+  MinistryCancelled = "Ministry cancelled",
+  /**
+   * The application was cancelled during an offering change.
+   */
+  OfferingChange = "Offering change",
 }
 
 /**

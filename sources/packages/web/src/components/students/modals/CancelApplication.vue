@@ -1,5 +1,5 @@
 <template>
-  <modal-dialog-base title="Cancel application" :showDialog="showDialog">
+  <modal-dialog-base title="Cancel application" :show-dialog="showDialog">
     <template #content>
       Cancelling your application will stop your application from going forward.
       After cancelling, you can still view your application but will not be able
@@ -8,10 +8,10 @@
     </template>
     <template #footer>
       <footer-buttons
-        primaryLabel="Cancel application now"
-        secondaryLabel="No"
-        @primaryClick="cancelApplication"
-        @secondaryClick="dialogClosed"
+        primary-label="Cancel application now"
+        secondary-label="No"
+        @primary-click="cancelApplication"
+        @secondary-click="dialogClosed"
       />
     </template>
   </modal-dialog-base>

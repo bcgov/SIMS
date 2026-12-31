@@ -18,6 +18,7 @@ export const GC_NOTIFY_TEMPLATE_IDS = {
     "9f0a0f79-05a6-4b81-9e71-6a85906601ef",
   FormerYouthInCareNotification: "636dd0c7-fe23-4a25-826b-03202326b580",
   SupportingUserInfoTemplateId: "46f36b94-9c14-406d-a03c-bbec618726e4",
+  StudentApplicationCancelledByMinistry: "5681a13e-1082-4b18-8ed6-d47fc66a95e2",
 } as const;
 
 /**
@@ -39,4 +40,5 @@ export const NOTIFY_TEMPLATE_IDS = {
     "f42d9896-22ad-40bc-ad6e-6982bd492e93",
   FormerYouthInCareNotification: "306b1c3d-624d-4969-9a2c-a4894035c1e7",
   SupportingUserInfoTemplateId: "fd3ddc39-c9f3-4900-a810-3c0263597bf7",
+  StudentApplicationCancelledByMinistry: "ee393c4c-4bdf-4d25-ad68-1d13d723cc35",
 } as const;
