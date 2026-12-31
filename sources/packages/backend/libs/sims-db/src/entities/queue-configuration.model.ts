@@ -1,7 +1,7 @@
 import { QueueNames } from "@sims/utilities";
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 import { TableNames } from "../constant";
-import { QueueConfigurationDetails, QueueSettings } from ".";
+import { QueueConfigurationDetails } from ".";
 import { RecordDataModel } from "./record.model";
 
 const QUEUE_NAME_MAX_LENGTH = 100;
@@ -32,17 +32,7 @@ export class QueueConfiguration extends RecordDataModel {
   queueConfiguration: QueueConfigurationDetails;
 
   /**
-   * Represents advanced settings to control additional queue behavior.
-   */
-  @Column({
-    name: "queue_settings",
-    nullable: true,
-    type: "jsonb",
-  })
-  queueSetting?: QueueSettings;
-
-  /**
-   * Active flag which decides if the Queue is active
+   * Active flag which decides if the Queue is active.
    */
   @Column({
     name: "is_active",
@@ -57,8 +47,6 @@ export class QueueConfiguration extends RecordDataModel {
     if (!this.queueConfiguration) {
       throw new Error("Queue configuration not found.");
     }
-    return (
-      !!this.queueConfiguration.cron || !!this.queueConfiguration.repeatOptions
-    );
+    return !!this.queueConfiguration.repeatOptions;
   }
 }

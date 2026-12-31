@@ -13,7 +13,6 @@ import {
   QUEUE_DASHBOARD_PROMOTE_FORBIDDEN_MESSAGE,
 } from "@sims/auth/constants";
 import { QueueDashboardToken } from "@sims/auth/services";
-import { BULL_MQ_MIGRATED_QUEUE_NAMES } from "@sims/utilities";
 import { ConfigService } from "@sims/utilities/config";
 import { LoggerService } from "@sims/utilities/logger";
 import { HttpStatusCode } from "axios";
@@ -133,17 +132,14 @@ export class BullBoardAuthenticationMiddleware implements NestMiddleware {
   }
 
   /**
-   * Identifies if the request is a promote operation for a Bull MQ migrated queue.
+   * Identifies if the request is a promote operation.
+   * Promoting delayed jobs is not allowed for BullMQ queues because it
+   * conflicts with the job schedulers that control the delayed jobs.
    * @param request HTTP request object.
-   * @returns true if the request is a promote operation for a Bull MQ migrated queue, false otherwise.
+   * @returns true if the request is a promote operation, false otherwise.
    */
   private isPromoteOperation(request: Request): boolean {
     // Expected format: /api/queues/{queueName}/{jobId}/promote.
-    const match = QUEUE_DASHBOARD_PROMOTE_API_PATTERN.exec(request.url);
-    if (!match) {
-      return false;
-    }
-    const queueName = decodeURIComponent(match[1]);
-    return BULL_MQ_MIGRATED_QUEUE_NAMES.includes(queueName);
+    return QUEUE_DASHBOARD_PROMOTE_API_PATTERN.test(request.url);
   }
 }

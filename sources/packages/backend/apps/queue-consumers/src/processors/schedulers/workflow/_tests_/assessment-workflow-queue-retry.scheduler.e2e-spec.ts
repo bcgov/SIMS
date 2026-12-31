@@ -16,11 +16,15 @@ import { Not } from "typeorm";
 import { StudentAssessmentStatus } from "@sims/sims-db";
 import {
   CancelAssessmentQueueInDTO,
-  QueueService,
   StartAssessmentQueueInDTO,
 } from "@sims/services/queue";
 import { WorkflowQueueRetryScheduler } from "../assessment-workflow-queue-retry.scheduler";
 import { AssessmentWorkflowQueueRetryInDTO } from "../models/assessment-workflow-queue-retry.dto";
+
+/**
+ * Amount of hours used by the scheduler job data to retry the assessments.
+ */
+const AMOUNT_HOURS_ASSESSMENT_RETRY = 6;
 
 describe(
   describeProcessorRootTest(QueueNames.AssessmentWorkflowQueueRetry),
@@ -30,8 +34,6 @@ describe(
     let retryProcessor: WorkflowQueueRetryScheduler;
     let startApplicationAssessmentQueueMock: Queue<StartAssessmentQueueInDTO>;
     let cancelApplicationAssessmentQueueMock: Queue<CancelAssessmentQueueInDTO>;
-    let queueService: QueueService;
-    let amountHoursAssessmentRetry: number;
 
     beforeAll(async () => {
       const { nestApplication, dataSource } = await createTestingAppModule();
@@ -47,11 +49,6 @@ describe(
       );
       // Processor under test.
       retryProcessor = app.get(WorkflowQueueRetryScheduler);
-      queueService = app.get(QueueService);
-      amountHoursAssessmentRetry =
-        await queueService.getAmountHoursAssessmentRetry(
-          QueueNames.AssessmentWorkflowQueueRetry,
-        );
     });
 
     beforeEach(async () => {
@@ -73,13 +70,13 @@ describe(
         StudentAssessmentStatus.Queued;
       // Gets one hour more than the needed time for the assessments retry.
       currentAssessment.studentAssessmentStatusUpdatedOn = addHours(
-        -(amountHoursAssessmentRetry + 1),
+        -(AMOUNT_HOURS_ASSESSMENT_RETRY + 1),
       );
       await db.studentAssessment.save(currentAssessment);
 
       // Retry job.
       const mockedJob = mockBullMQJob<AssessmentWorkflowQueueRetryInDTO>({
-        amountHoursAssessmentRetry: 6,
+        amountHoursAssessmentRetry: AMOUNT_HOURS_ASSESSMENT_RETRY,
       });
 
       // Act
@@ -104,13 +101,13 @@ describe(
         StudentAssessmentStatus.CancellationQueued;
       // Gets one hour more than the needed time for the assessments retry.
       currentAssessment.studentAssessmentStatusUpdatedOn = addHours(
-        -(amountHoursAssessmentRetry + 1),
+        -(AMOUNT_HOURS_ASSESSMENT_RETRY + 1),
       );
       await db.studentAssessment.save(currentAssessment);
 
       // Retry job.
       const mockedJob = mockBullMQJob<AssessmentWorkflowQueueRetryInDTO>({
-        amountHoursAssessmentRetry: 6,
+        amountHoursAssessmentRetry: AMOUNT_HOURS_ASSESSMENT_RETRY,
       });
 
       // Act
@@ -135,13 +132,13 @@ describe(
         StudentAssessmentStatus.Queued;
       // Gets one hour less than the needed time for the assessments retry.
       currentAssessment.studentAssessmentStatusUpdatedOn = addHours(
-        -(amountHoursAssessmentRetry - 1),
+        -(AMOUNT_HOURS_ASSESSMENT_RETRY - 1),
       );
       await db.studentAssessment.save(currentAssessment);
 
       // Retry job.
       const mockedJob = mockBullMQJob<AssessmentWorkflowQueueRetryInDTO>({
-        amountHoursAssessmentRetry: 6,
+        amountHoursAssessmentRetry: AMOUNT_HOURS_ASSESSMENT_RETRY,
       });
 
       // Act
@@ -165,13 +162,13 @@ describe(
         StudentAssessmentStatus.CancellationQueued;
       // Gets one hour less than the needed time for the assessments retry.
       currentAssessment.studentAssessmentStatusUpdatedOn = addHours(
-        -(amountHoursAssessmentRetry - 1),
+        -(AMOUNT_HOURS_ASSESSMENT_RETRY - 1),
       );
       await db.studentAssessment.save(currentAssessment);
 
       // Retry job.
       const mockedJob = mockBullMQJob<AssessmentWorkflowQueueRetryInDTO>({
-        amountHoursAssessmentRetry: 6,
+        amountHoursAssessmentRetry: AMOUNT_HOURS_ASSESSMENT_RETRY,
       });
 
       // Act

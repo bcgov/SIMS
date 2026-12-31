@@ -9,7 +9,7 @@ import Redis, { RedisOptions } from "ioredis";
 import { ConfigModule, ConfigService } from "@sims/utilities/config";
 import { QueueService } from "./queue.service";
 import { DatabaseModule } from "@sims/sims-db";
-import { QueueNames, BULL_MQ_MIGRATED_QUEUE_NAMES } from "@sims/utilities";
+import { QueueNames } from "@sims/utilities";
 
 /**
  * Creates root connection to redis standalone or redis cluster
@@ -33,8 +33,8 @@ export class QueueModule implements OnApplicationShutdown {
   private readonly logger = new Logger(QueueModule.name);
 
   /**
-   * Logs the shutdown signal. Each Bull queue closes itself automatically
-   * during shutdown through its own hook registered by `@nestjs/bull`.
+   * Logs the shutdown signal. Each BullMQ queue closes itself automatically
+   * during shutdown through its own hook registered by `@nestjs/bullmq`.
    * @param signal signal that triggered the shutdown.
    */
   onApplicationShutdown(signal?: string): void {
@@ -86,32 +86,30 @@ async function getConnectionFactory(
 }
 
 /**
- * Builds the bull module options to register queues in a dynamic way.
- * @returns bull module options with all existing queues.
+ * Builds the BullMQ module options to register queues in a dynamic way.
+ * @returns BullMQ module options with all existing queues.
  */
 function getQueueModules(): RegisterQueueAsyncOptions[] {
-  return Object.values(QueueNames)
-    .filter((queue) => BULL_MQ_MIGRATED_QUEUE_NAMES.includes(queue))
-    .map<RegisterQueueAsyncOptions>((queue) => ({
-      name: queue,
-      imports: [ConfigModule],
-      useFactory: async (
-        configService: ConfigService,
-        queueService: QueueService,
-      ): Promise<RegisterQueueOptions> => {
-        const queueConfiguration =
-          await queueService.queueConfigurationDetails(queue);
-        if (!queueConfiguration.queueConfiguration.defaultJobOptions) {
-          throw new Error(
-            `Default job options not found in queue configuration for queue ${queue}.`,
-          );
-        }
-        return {
-          prefix: configService.queuePrefix,
-          defaultJobOptions:
-            queueConfiguration.queueConfiguration.defaultJobOptions,
-        };
-      },
-      inject: [ConfigService, QueueService],
-    }));
+  return Object.values(QueueNames).map<RegisterQueueAsyncOptions>((queue) => ({
+    name: queue,
+    imports: [ConfigModule],
+    useFactory: async (
+      configService: ConfigService,
+      queueService: QueueService,
+    ): Promise<RegisterQueueOptions> => {
+      const queueConfiguration =
+        await queueService.queueConfigurationDetails(queue);
+      if (!queueConfiguration.queueConfiguration.defaultJobOptions) {
+        throw new Error(
+          `Default job options not found in queue configuration for queue ${queue}.`,
+        );
+      }
+      return {
+        prefix: configService.queuePrefix,
+        defaultJobOptions:
+          queueConfiguration.queueConfiguration.defaultJobOptions,
+      };
+    },
+    inject: [ConfigService, QueueService],
+  }));
 }
