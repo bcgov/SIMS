@@ -1,6 +1,8 @@
--- Synchronize the BullMQ queue configurations across all environments with the
--- production values, ensuring any manual change applied directly to an environment
--- (e.g. the IER12 scheduler cron) is aligned.
+-- Synchronize the BullMQ queue configurations across all environments, ensuring any
+-- manual change applied directly to an environment (e.g. the IER12 scheduler cron)
+-- is aligned and the configurations are equivalent to the legacy Bull configurations
+-- previously used in production (e.g. virus-scan retries and the hourly
+-- assessment-workflow-queue-retry scheduler).
 -- The is_active flag is intentionally not changed.
 UPDATE
     sims.queue_configurations
@@ -534,8 +536,8 @@ FROM
             {
                 "dashboardReadonly": false,
                 "defaultJobOptions": {
-                    "backoff": 180000,
-                    "attempts": 3,
+                    "backoff": 900000,
+                    "attempts": 12,
                     "removeOnComplete": {
                         "age": 604800
                     }
@@ -587,8 +589,8 @@ FROM
             {
                 "dashboardReadonly": false,
                 "defaultJobOptions": {
-                    "backoff": 180000,
-                    "attempts": 3,
+                    "backoff": 900000,
+                    "attempts": 12,
                     "removeOnComplete": {
                         "age": 604800
                     }
@@ -644,7 +646,7 @@ FROM
                 },
                 "repeatOptions": {
                     "tz": "America/Vancouver",
-                    "pattern": "0 16 * * *"
+                    "pattern": "0 * * * *"
                 },
                 "dashboardReadonly": false,
                 "defaultJobOptions": {
@@ -663,8 +665,8 @@ FROM
             {
                 "dashboardReadonly": false,
                 "defaultJobOptions": {
-                    "backoff": 180000,
-                    "attempts": 3,
+                    "backoff": 900000,
+                    "attempts": 12,
                     "removeOnComplete": {
                         "age": 604800
                     }
