@@ -247,10 +247,12 @@ export class AssessmentController {
 
   /**
    * Worker to be executed at very end of the workflow responsible for latest tasks before the `end event`.
+   * Executes multiple DB interactions, including the sequential processing checks,
+   * hence the low amount of jobs activated.
    */
   @ZeebeWorker(Workers.WorkflowWrapUp, {
     fetchVariable: [ASSESSMENT_ID, WORKFLOW_DATA, ELIGIBLE_APPLICATION_APPEALS],
-    maxJobsToActivate: MaxJobsToActivate.Normal,
+    maxJobsToActivate: MaxJobsToActivate.Medium,
   })
   async workflowWrapUp(
     job: Readonly<
@@ -372,10 +374,12 @@ export class AssessmentController {
    * If an assessment is identified to be the first in sequence to be calculated
    * then set calculation start date to hold other assessments until the calculation
    * is complete.
+   * Executes multiple DB interactions, including the sequential processing checks
+   * and the program year totals, hence the low amount of jobs activated.
    */
   @ZeebeWorker(Workers.VerifyAssessmentCalculationOrder, {
     fetchVariable: [ASSESSMENT_ID],
-    maxJobsToActivate: MaxJobsToActivate.Normal,
+    maxJobsToActivate: MaxJobsToActivate.Low,
   })
   async verifyAssessmentCalculationOrder(
     job: Readonly<
