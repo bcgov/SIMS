@@ -35,6 +35,22 @@ export function loadTestPostCall(
 }
 
 /**
+ * Call the get endpoint of load test gateway.
+ * @param endpoint load test endpoint.
+ * @param credentials load test gateway client credentials.
+ * @returns response.
+ */
+export function loadTestGetCall(
+  endpoint: string,
+  credentials: ClientSecretCredential,
+): RefinedResponse<ResponseType> {
+  return http.get(`${BASE_LOAD_TEST_GATEWAY_URL}/${endpoint}`, {
+    headers: getAuthHeader(credentials),
+    timeout: LOAD_TEST_GATEWAY_CLIENT_HTTP_TIMEOUT,
+  });
+}
+
+/**
  * Get auth header for load test gateway.
  * @param credentials load test gateway client credentials.
  * @returns auth header.

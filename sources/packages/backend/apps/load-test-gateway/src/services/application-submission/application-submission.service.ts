@@ -102,6 +102,10 @@ export interface WorkersSetupResponse {
    * Total number of submitted applications created across all fake students.
    */
   totalApplicationsCreated: number;
+  /**
+   * Ids of the student assessments created, one per submitted application.
+   */
+  studentAssessmentIds: number[];
 }
 
 @Injectable()
@@ -212,18 +216,26 @@ export class ApplicationSubmissionService {
    * Camunda process tree, enabling better parallelism in the workers.
    * @param batchSize total number of submitted applications to create in this batch.
    * @param numberOfStudents number of distinct fake students to spread applications across.
+   * @param options method options.
+   * - `studentUserNamePrefix` prefix used for the fake students user names. Allows
+   * different load tests (or different executions of the same test) to use distinct
+   * students, which keeps their assessments sequencing independent.
    * @returns summary with the total number of submitted applications created.
    */
   async createSubmittedApplications(
     batchSize: number,
     numberOfStudents: number,
+    options?: { studentUserNamePrefix?: string },
   ): Promise<WorkersSetupResponse> {
+    const studentUserNamePrefix =
+      options?.studentUserNamePrefix ?? WORKER_STRESS_STUDENT_USERNAME_PREFIX;
     const programYear = await this.getProgramYear(LOAD_TEST_PROGRAM_YEAR);
     const programConfiguration =
       await getMostRecentEducationProgramConfiguration({
         db: this.dataSources,
       });
     const appsPerStudent = Math.ceil(batchSize / numberOfStudents);
+    const studentAssessmentIds: number[] = [];
     let totalCreated = 0;
     for (
       let studentIndex = 0;
@@ -235,7 +247,7 @@ export class ApplicationSubmissionService {
         break;
       }
       const studentApps = Math.min(appsPerStudent, remaining);
-      const studentUserName = `${WORKER_STRESS_STUDENT_USERNAME_PREFIX}${studentIndex + 1}`;
+      const studentUserName = `${studentUserNamePrefix}${studentIndex + 1}`;
       const student = await this.getOrCreateStudentByUserName(studentUserName);
       // Create unique non-overlapping offerings for each application under this student.
       const offerings: EducationProgramOffering[] = [];
@@ -301,11 +313,13 @@ export class ApplicationSubmissionService {
       );
       // Create assessments in Submitted status so the workflow enqueuer
       // picks them up on its next run and puts them in the start-assessment queue.
+      // Only the application id is referenced, since the assessment cascades updates
+      // to its application and the in-memory entities still have the Draft status.
       const assessments: StudentAssessment[] = savedApplications.map((app, i) =>
         createFakeStudentAssessment(
           {
             auditUser: student.user,
-            application: app,
+            application: { id: app.id } as Application,
             offering: savedOfferings[i],
           },
           {
@@ -329,9 +343,12 @@ export class ApplicationSubmissionService {
           }),
         ),
       );
+      studentAssessmentIds.push(
+        ...savedAssessments.map((assessment) => assessment.id),
+      );
       totalCreated += studentApps;
     }
-    return { totalApplicationsCreated: totalCreated };
+    return { totalApplicationsCreated: totalCreated, studentAssessmentIds };
   }
 
   /**
