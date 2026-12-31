@@ -8,6 +8,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from "class-validator";
 import { PAGINATION_SEARCH_MAX_LENGTH } from "../../constants";
 import { FieldSortOrder } from "@sims/utilities";
@@ -32,6 +33,7 @@ import {
 import {
   AllowIf,
   IsDateAfter,
+  isNonEmptyString,
   IsValidSIN,
 } from "../../utilities/class-validation";
 /**
@@ -302,13 +304,13 @@ export class PendingReturnedLoanPaginationOptionsAPIInDTO extends PaginationOpti
 }
 
 export class ReturnedLoanPaginationOptionsAPIInDTO extends PaginationOptionsAPIInDTO {
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @IsIn(["statusUpdatedDate"])
   sortField?: string;
   @IsOptional()
   @IsEnum(ReturnedLoanEventStatus, { each: true })
   eventStatuses?: ReturnedLoanEventStatus[];
-  @IsOptional()
+  @ValidateIf(isNonEmptyString)
   @IsValidSIN()
   sin?: string;
   @IsOptional()
