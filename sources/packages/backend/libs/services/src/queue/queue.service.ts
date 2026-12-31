@@ -59,34 +59,6 @@ export class QueueService {
   }
 
   /**
-   * Get queue polling record limit.
-   * @param queueName queue name
-   * @returns queue polling record limit.
-   */
-  async getQueuePollingRecordLimit(
-    queueName: QueueNames,
-  ): Promise<number | undefined> {
-    const queueConfig = await this.queueConfigurationDetails(queueName);
-    return queueConfig.queueConfiguration.pollingRecordLimit;
-  }
-
-  /**
-   * Gets the amount of hours for the assessment retry.
-   * @param queueName queue name
-   * @returns amount of hours for the assessment retry.
-   */
-  async getAmountHoursAssessmentRetry(
-    queueName: QueueNames,
-  ): Promise<number | undefined> {
-    const queueConfig = await this.queueConfigurationDetails(queueName);
-    return (
-      queueConfig.queueConfiguration.jobData as {
-        amountHoursAssessmentRetry?: number;
-      }
-    ).amountHoursAssessmentRetry;
-  }
-
-  /**
    * Acquires a database lock that can be used for any task that requires
    * a single process to be executed exclusively at a time, even in different
    * queue-consumers instances.

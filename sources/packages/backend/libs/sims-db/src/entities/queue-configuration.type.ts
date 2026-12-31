@@ -9,31 +9,12 @@ export interface QueueConfigurationDetails {
    */
   dashboardReadonly: boolean;
   /**
-   * Maximum number of record to process per schedule.
-   */
-  pollingRecordLimit?: number;
-  /**
-   * Maximum number of calls to the external service in the window defined by externalRateLimitSeconds.
-   */
-  externalRateLimit?: number;
-  /**
-   * Time window in seconds for the external rate limit.
-   */
-  externalRateLimitSeconds?: number;
-  /**
-   * Amount of hours the assessment should be retried in case of getting stuck without processing.
-   */
-  amountHoursAssessmentRetry?: number;
-  /**
-   * Maximum number of file uploads to be processed per batch in a T4A upload process.
-   */
-  maxFileUploadsPerBatch?: number;
-  /**
    * Default job options for the queue.
    */
   defaultJobOptions: DefaultJobOptions;
   /**
-   * Job data for the queue.
+   * Job data for the queue, used as the data for the scheduled jobs
+   * (e.g. polling limits, rate limits, or batch sizes).
    */
   jobData?: unknown;
   /**
