@@ -210,9 +210,6 @@ export class ApplicationSupplementalDataAPIOutDTO extends ApplicationBaseAPIOutD
   applicationEndDate?: string;
   applicationInstitutionName?: string;
   changes?: ApplicationDataChangeAPIOutDTO[];
-  /**
-   * Whether the ministry may cancel the completed application.
-   */
   isEligibleForCancellation?: boolean;
 }
 
